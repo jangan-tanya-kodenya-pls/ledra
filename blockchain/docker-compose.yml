@@ -1,0 +1,159 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: chain
+      POSTGRES_PASSWORD: chain
+      POSTGRES_DB: postgres
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deployments/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U chain -d chain_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  node1:
+    image: golang-blockchain:dev
+    build:
+      context: .
+      dockerfile: deployments/Dockerfile
+    command: ["/app/bin/node"]
+    env_file:
+      - deployments/env/common.env
+      - deployments/env/node1.env
+    ports:
+      - "${NODE1_PORT:-9001}:9000"
+    volumes:
+      - node1blocks:/data/blocks
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9000/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  node2:
+    image: golang-blockchain:dev
+    build:
+      context: .
+      dockerfile: deployments/Dockerfile
+    command: ["/app/bin/node"]
+    env_file:
+      - deployments/env/common.env
+      - deployments/env/node2.env
+    ports:
+      - "${NODE2_PORT:-9002}:9000"
+    volumes:
+      - node2blocks:/data/blocks
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9000/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  node3:
+    image: golang-blockchain:dev
+    build:
+      context: .
+      dockerfile: deployments/Dockerfile
+    command: ["/app/bin/node"]
+    env_file:
+      - deployments/env/common.env
+      - deployments/env/node3.env
+    ports:
+      - "${NODE3_PORT:-9003}:9000"
+    volumes:
+      - node3blocks:/data/blocks
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:9000/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mockbank:
+    image: golang-blockchain:dev
+    build:
+      context: .
+      dockerfile: deployments/Dockerfile
+    command: ["/app/bin/mockbank"]
+    env_file:
+      - deployments/env/common.env
+      - deployments/env/mockbank.env
+    ports:
+      - "${MOCKBANK_PORT:-8090}:8090"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8090/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: golang-blockchain:dev
+    build:
+      context: .
+      dockerfile: deployments/Dockerfile
+    command: ["/app/bin/api"]
+    env_file:
+      - deployments/env/common.env
+      - deployments/env/api.env
+    ports:
+      - "${API_PORT:-8080}:8080"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      node1:
+        condition: service_healthy
+      node2:
+        condition: service_healthy
+      node3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    image: golang-blockchain:dev
+    build:
+      context: .
+      dockerfile: deployments/Dockerfile
+    command: ["/app/bin/worker"]
+    env_file:
+      - deployments/env/common.env
+      - deployments/env/worker.env
+    depends_on:
+      node1:
+        condition: service_healthy
+      node2:
+        condition: service_healthy
+      node3:
+        condition: service_healthy
+      mockbank:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
+  uploads:
+  node1blocks:
+  node2blocks:
+  node3blocks:

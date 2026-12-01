@@ -1,0 +1,29 @@
+{
+  "chain_id": "golang-blockchain-dev",
+  "genesis": {
+    "genesis_time_ms": 1795540620000,
+    "coinbase_hex": "4d4b52492031362f30372f32303235204b504b3a204b6572756769616e204e6567617261204d656e696e676b6174205369676e6966696b616e205469617020546168756e20416b69626174204b6f7275707369",
+    "tx_hash": "3c13d750634c5c5d34392f035be2d383be47f1e56c023e601ec8b491bc71a826",
+    "tx_root": "15959f3ac0a086e5e5aec857ba8f0b711e1187ea9a1b93e790a91db4c4a7b8ec",
+    "receipt_root": "39c8b59e698ec22b6b67987b3062d3cae8859f3348624f13c3f04a7787f464cc",
+    "hash": "d84391cdad64a1ac2cdc866d1e77630223e5062704dd35a0c71cea9cf559fc1d"
+  },
+  "transaction": {
+    "type": "PROJECT_CREATED",
+    "signer": "api-gateway",
+    "actor": "admin",
+    "actor_role": "ADMIN",
+    "nonce": "01950000-0000-7000-8000-000000000001",
+    "timestamp_ms": 1795540621000,
+    "payload_raw": "{\"project_id\":\"prj-golden-1\",\"note\":\"Jembatan \\u0026 Drainase \\u003cDesa\\u003e — Sukamaju\"}",
+    "expected_hash": "5df8bae73e7ca361306f4bda6a66c1ac3d10a987f2e65496c362f4ff347af6a4"
+  },
+  "block": {
+    "height": 1,
+    "timestamp_ms": 1795540622000,
+    "proposer": "node1",
+    "expected_tx_root": "57149796dae8b103240013f03038da8e23178a24b1e82b45241b5a402931d810",
+    "expected_receipt_root": "8a8fd0890c3374f45ef4d5432a0632d0f9e31fe94dd664629f25e6954a4be838",
+    "expected_hash": "bfe67ce24644e3e09aca8ae998f43a7b41eeb5252201512d144ecf19c79c2e66"
+  }
+}

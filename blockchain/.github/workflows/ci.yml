@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: chain
+          POSTGRES_PASSWORD: chain
+          POSTGRES_DB: chain_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U chain -d chain_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -s -l .)
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Unit tests
+        run: go test -race -count=1 ./...
+
+      - name: Integration tests
+        env:
+          TEST_DATABASE_URL: postgres://chain:chain@localhost:5432/chain_test?sslmode=disable
+        run: go test -race -count=1 -tags=integration ./...
+
+      - name: Build all binaries
+        run: go build -o bin/ ./cmd/...

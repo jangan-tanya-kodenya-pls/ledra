@@ -1,0 +1,1 @@
+{"nodes": [{"id": "pkg_github_com_you_myapp_cmd_myapp", "label": "github.com/you/myapp/cmd/myapp", "file_type": "code", "type": "package", "ecosystem": "go", "source_file": ".agents/skills/golang-cli/assets/examples/go.mod", "source_location": "L1"}], "edges": []}

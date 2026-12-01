@@ -1,0 +1,10 @@
+.git
+.agents
+.claude
+graphify-out
+bin
+coverage.out
+data
+.DS_Store
+*.test
+*.out

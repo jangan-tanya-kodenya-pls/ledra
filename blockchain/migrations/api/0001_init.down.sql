@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS citizen_reports;
+DROP TABLE IF EXISTS files;
+DROP TABLE IF EXISTS idempotency_keys;
+DROP TABLE IF EXISTS users;

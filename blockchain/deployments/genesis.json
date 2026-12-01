@@ -1,0 +1,40 @@
+{
+  "chain_id": "golang-blockchain-dev",
+  "genesis_time_ms": 1795540620000,
+  "validators": [
+    {
+      "id": "node1",
+      "public_key": "iWWGD7+gks1NfUOjZPSI2FH349f38s6beciT9P2Af1g="
+    },
+    {
+      "id": "node2",
+      "public_key": "KwhXO5dZmgvK2yOFRrr//k1o0ntPcjGGttYaqr7qYi4="
+    },
+    {
+      "id": "node3",
+      "public_key": "U8ZgKvar/v+yTlwqoz0ldRfoIZBywUyis66O0RWVgoo="
+    }
+  ],
+  "signers": [
+    {
+      "id": "api-gateway",
+      "public_key": "1Fx1oudjfGmJDaOYwSJl8/lee/l9lrXAaaldSadjoFI=",
+      "allowed_tx_types": [
+        "PROJECT_CREATED",
+        "MILESTONE_PROGRESS_UPDATED",
+        "DOCUMENT_REGISTERED",
+        "DISBURSEMENT_REQUESTED",
+        "PROJECT_FROZEN",
+        "PROJECT_UNFROZEN",
+        "CITIZEN_REPORT_FILED"
+      ]
+    },
+    {
+      "id": "payment-orchestrator",
+      "public_key": "lv43Ii5aCci4gIbPJMGbdiNCX7yzEXbDkcwxsqHniD8=",
+      "allowed_tx_types": [
+        "PAYMENT_STATUS_RECORDED"
+      ]
+    }
+  ]
+}
