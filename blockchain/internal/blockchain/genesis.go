@@ -104,6 +104,8 @@ type Genesis struct {
 	GenesisTimeMs int64              `json:"genesis_time_ms"`
 	Validators    []ValidatorGenesis `json:"validators"`
 	Signers       []SignerGenesis    `json:"signers"`
+	// SeedNodes is the last-resort bootstrap list (id -> base URL) shipped with the release, like Bitcoin Core's hardcoded seeds.
+	SeedNodes map[string]string `json:"seed_nodes,omitempty"`
 
 	validatorKeys map[string]ed25519.PublicKey
 	signerKeys    map[string]ed25519.PublicKey

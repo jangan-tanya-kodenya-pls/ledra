@@ -44,6 +44,6 @@ Sistem ini adalah **permissioned blockchain** yang beroperasi pada jaringan priv
 Keterbatasan prototype MVP saat ini:
 - **Key Dev di Repository:** `deployments/genesis.json` dan `deployments/env/*.env` berisi kunci pengembangan deterministik agar `docker compose up` langsung berjalan. Untuk produksi, wajib regenerasi kunci acak (`cmd/keygen` tanpa `-deterministic`) dan simpan di KMS/Vault/Secret Manager.
 - **Tanpa TLS/mTLS Antar Node:** komunikasi lokal Docker Compose menggunakan HTTP polos. Di produksi wajib mengaktifkan mTLS antar node, API, worker, dan bank.
-- **Leader Statis & CFT:** tidak tahan validator jahat (Byzantine) dan tidak melakukan leader failover otomatis.
+- **CFT, bukan BFT:** leader bergiliran dan lock satu-vote-per-height mencegah dua blok final di height yang sama selama validator jujur (crash-fault). Protokol ini belum tahan validator jahat (Byzantine): validator yang sengaja vote ganda bisa memicu fork. Bila voting gagal berulang kali dan setiap lock jatuh ke blok yang berbeda, chain bisa macet di satu height (dibutuhkan protokol penuh seperti Tendermint).
 - **Delegated Signing:** `api-gateway` menandatangani transaksi atas nama admin/auditor. Untuk non-repudiation penuh per individu, tanda tangan Ed25519 perlu dipindahkan ke client/HSM masing-masing user.
 - **Fork & Recovery:** fork dideteksi namun memerlukan intervensi operator; pemulihan node korup dari peer belum otomatis.

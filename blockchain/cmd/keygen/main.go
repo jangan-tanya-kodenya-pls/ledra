@@ -21,7 +21,19 @@ func main() {
 	outDir := flag.String("out", "deployments", "output directory for genesis.json and env/*.env")
 	chainID := flag.String("chain-id", defaultChainID, "chain ID")
 	genesisTimeMs := flag.Int64("genesis-time-ms", defaultGenesisTimeMs, "genesis timestamp in Unix ms UTC")
+	nodeID := flag.String("node", "", "only print a fresh random identity for a new node (e.g. -node lembaga-x)")
 	flag.Parse()
+
+	if *nodeID != "" {
+		pub, priv, err := blockchain.GenerateKeyPair()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "keygen error: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("NODE_ID=%s\nNODE_PRIVATE_KEY=%s\n# public key (goes on-chain in the join request): %s\n",
+			*nodeID, blockchain.EncodePrivateKeySeed(priv), blockchain.EncodePublicKey(pub))
+		return
+	}
 
 	if err := run(*deterministic, *outDir, *chainID, *genesisTimeMs); err != nil {
 		fmt.Fprintf(os.Stderr, "keygen error: %v\n", err)
@@ -98,6 +110,11 @@ func run(deterministic bool, outDir, chainID string, genesisTimeMs int64) error 
 		GenesisTimeMs: genesisTimeMs,
 		Validators:    validators,
 		Signers:       signers,
+		SeedNodes: map[string]string{
+			"node1": "http://node1:9000",
+			"node2": "http://node2:9000",
+			"node3": "http://node3:9000",
+		},
 	}
 	if err := genesis.Validate(); err != nil {
 		return fmt.Errorf("validate generated genesis: %w", err)
@@ -181,14 +198,15 @@ func nodeEnv(nodeID, privKey string) string {
 			"GENESIS_FILE=/app/deployments/genesis.json\n"+
 			"NODE_ID=%s\n"+
 			"NODE_PRIVATE_KEY=%s\n"+
-			"LEADER_ID=node1\n"+
 			"PEERS=node1=http://node1:9000,node2=http://node2:9000,node3=http://node3:9000\n"+
 			"BLOCK_INTERVAL_MS=1000\n"+
 			"MAX_TX_PER_BLOCK=200\n"+
 			"PROPOSE_TIMEOUT_MS=2000\n"+
-			"SYNC_INTERVAL_MS=3000\n",
+			"SYNC_INTERVAL_MS=3000\n"+
+			"PUBLIC_URL=http://%s:9000\n",
 		nodeID,
 		nodeID,
 		privKey,
+		nodeID,
 	)
 }

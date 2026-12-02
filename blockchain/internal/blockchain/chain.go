@@ -28,11 +28,11 @@ type VerifyResult struct {
 
 // Chain manages the validated append-only blockchain, in-memory indexes, and state commits.
 type Chain struct {
-	genesis   *Genesis
-	leaderID  string
-	store     BlockStore
-	executor  Executor
-	validator *Validator
+	genesis    *Genesis
+	store      BlockStore
+	executor   Executor
+	validator  *Validator
+	validators *ValidatorSet
 
 	mu             sync.RWMutex
 	initialized    bool
@@ -45,14 +45,16 @@ type Chain struct {
 	digests        [][32]byte // digests[height] = sha256 of the block as validated; catches store tampering on read
 }
 
-// NewChain constructs a Chain using genesis, leaderID, store, and executor.
-func NewChain(genesis *Genesis, leaderID string, store BlockStore, executor Executor) *Chain {
+// NewChain constructs a Chain using genesis, store, and the smart contract executor.
+// Governance transactions are routed to the chain's on-chain validator set.
+func NewChain(genesis *Genesis, store BlockStore, executor Executor) *Chain {
+	set := NewValidatorSet(genesis)
 	return &Chain{
 		genesis:        genesis,
-		leaderID:       leaderID,
 		store:          store,
-		executor:       executor,
-		validator:      NewValidator(genesis, leaderID),
+		executor:       &governanceExecutor{inner: executor, set: set},
+		validator:      NewValidator(genesis, set),
+		validators:     set,
 		txIndex:        map[string]TxLocation{},
 		nonces:         map[string]struct{}{},
 		projectTxs:     map[string][]TxLocation{},
@@ -64,6 +66,11 @@ func NewChain(genesis *Genesis, leaderID string, store BlockStore, executor Exec
 // Genesis returns the chain's genesis definition.
 func (c *Chain) Genesis() *Genesis {
 	return c.genesis
+}
+
+// Validators returns the current on-chain validator set.
+func (c *Chain) Validators() *ValidatorSet {
+	return c.validators
 }
 
 // Validator returns the chain's transaction and block validator.
@@ -398,7 +405,10 @@ func (c *Chain) VerifyFromStore(ctx context.Context, newExecutor func() Executor
 		}
 	}
 
-	exec := newExecutor()
+	// Independent validator set + executor so verification never touches live state.
+	set := NewValidatorSet(c.genesis)
+	validator := NewValidator(c.genesis, set)
+	exec := &governanceExecutor{inner: newExecutor(), set: set}
 	seenTx := map[string]struct{}{}
 	seenNonce := map[string]struct{}{}
 	prev := block0
@@ -415,7 +425,7 @@ func (c *Chain) VerifyFromStore(ctx context.Context, newExecutor func() Executor
 			}
 		}
 		blk.Normalize()
-		commitFn, err := c.validator.ValidateBlock(
+		commitFn, err := validator.ValidateBlock(
 			blk,
 			prev,
 			ValidateReplay,

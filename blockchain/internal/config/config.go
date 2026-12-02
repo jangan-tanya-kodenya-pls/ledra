@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -26,14 +27,22 @@ type NodeConfig struct {
 	ChainID          string `env:"CHAIN_ID,required"`
 	GenesisFile      string `env:"GENESIS_FILE,required"`
 	NodeID           string `env:"NODE_ID,required"`
-	NodePrivateKey   string `env:"NODE_PRIVATE_KEY,required"`
-	LeaderID         string `env:"LEADER_ID,required"`
+	NodePrivateKey   string `env:"NODE_PRIVATE_KEY"` // required only for genesis validators; empty = observer full node
 	Peers            string `env:"PEERS"`
 	NodeAPIKey       string `env:"NODE_API_KEY,required"`
 	BlockIntervalMs  int    `env:"BLOCK_INTERVAL_MS" envDefault:"1000"`
 	MaxTxPerBlock    int    `env:"MAX_TX_PER_BLOCK" envDefault:"200"`
 	ProposeTimeoutMs int    `env:"PROPOSE_TIMEOUT_MS" envDefault:"2000"`
 	SyncIntervalMs   int    `env:"SYNC_INTERVAL_MS" envDefault:"3000"`
+	RoundTimeoutMs   int    `env:"ROUND_TIMEOUT_MS" envDefault:"3000"` // proposer slot length per validator
+	LockFile         string `env:"LOCK_FILE"`                          // defaults to BLOCKS_DIR/consensus-lock.json
+
+	// Peer discovery (Bitcoin-style): PEERS_FILE -> DNS_SEEDS -> genesis seed_nodes, then peer exchange.
+	DNSSeeds            []string `env:"DNS_SEEDS" envSeparator:","` // domains whose TXT records are "id=url"
+	PeersFile           string   `env:"PEERS_FILE"`                 // defaults to BLOCKS_DIR/peers.json
+	PublicURL           string   `env:"PUBLIC_URL"`                 // URL this node advertises to peers via /p2p/peers
+	P2PPublic           bool     `env:"P2P_PUBLIC" envDefault:"false"`
+	DiscoveryIntervalMs int      `env:"DISCOVERY_INTERVAL_MS" envDefault:"30000"`
 }
 
 // APIConfig holds runtime configuration for the REST API gateway.
@@ -90,6 +99,13 @@ func LoadNodeConfig() (NodeConfig, error) {
 	if err != nil {
 		return NodeConfig{}, fmt.Errorf("parse node config: %w", err)
 	}
+	if cfg.PeersFile == "" && cfg.BlocksDir != "" {
+		cfg.PeersFile = filepath.Join(cfg.BlocksDir, "peers.json")
+	}
+	if cfg.LockFile == "" && cfg.BlocksDir != "" {
+		cfg.LockFile = filepath.Join(cfg.BlocksDir, "consensus-lock.json")
+	}
+	cfg.PublicURL = strings.TrimRight(strings.TrimSpace(cfg.PublicURL), "/")
 	if err := cfg.Validate(); err != nil {
 		return NodeConfig{}, fmt.Errorf("validate node config: %w", err)
 	}
@@ -115,6 +131,9 @@ func (c NodeConfig) Validate() error {
 	}
 	if c.SyncIntervalMs <= 0 {
 		return errors.New("SYNC_INTERVAL_MS must be > 0")
+	}
+	if c.RoundTimeoutMs < 0 {
+		return errors.New("ROUND_TIMEOUT_MS must be >= 0")
 	}
 	if _, err := c.PeerMap(); err != nil {
 		return err

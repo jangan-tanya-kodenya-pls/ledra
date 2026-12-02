@@ -148,7 +148,7 @@ func TestGenesisIdenticalAcrossThreeNodes(t *testing.T) {
 	hashes := make([]string, 3)
 	for i := range 3 {
 		g := loadDevGenesis(t)
-		chain := blockchain.NewChain(g, "node1", memstore.New(), &acceptAllExecutor{})
+		chain := blockchain.NewChain(g, memstore.New(), &acceptAllExecutor{})
 		require.NoError(t, chain.Init(ctx))
 		hashes[i] = chain.Head().Hash
 	}
@@ -164,7 +164,7 @@ func TestGenesisMessageTamperDetection(t *testing.T) {
 	ctx := context.Background()
 	g := loadDevGenesis(t)
 	store := memstore.New()
-	chain := blockchain.NewChain(g, "node1", store, &acceptAllExecutor{})
+	chain := blockchain.NewChain(g, store, &acceptAllExecutor{})
 	require.NoError(t, chain.Init(ctx))
 
 	//  genesis coinbase tx is indexed and queryable (implicit hex, not plaintext).
@@ -181,7 +181,7 @@ func TestGenesisMessageTamperDetection(t *testing.T) {
 		oldBytes:     []byte("4d4b5249"),
 		newBytes:     []byte("4d4b5248"),
 	}
-	tamperedChain := blockchain.NewChain(g, "node1", tampered, &acceptAllExecutor{})
+	tamperedChain := blockchain.NewChain(g, tampered, &acceptAllExecutor{})
 	res := tamperedChain.VerifyFromStore(ctx, func() blockchain.Executor { return &acceptAllExecutor{} })
 	assert.False(t, res.Valid)
 	require.NotNil(t, res.FirstInvalidHeight)
@@ -196,7 +196,7 @@ func TestValidateTxStateless(t *testing.T) {
 	t.Parallel()
 
 	g := loadDevGenesis(t)
-	v := blockchain.NewValidator(g, "node1")
+	v := blockchain.NewValidator(g, blockchain.NewValidatorSet(g))
 	nowMs := g.GenesisTimeMs + 60_000
 	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
 	_, workerPriv := blockchain.DeterministicKeyPair(g.ChainID, "payment-orchestrator")
@@ -320,7 +320,7 @@ func TestChainCommitVerifyAndTamperDetection(t *testing.T) {
 	g := loadDevGenesis(t)
 	store := memstore.New()
 	exec := &acceptAllExecutor{}
-	chain := blockchain.NewChain(g, "node1", store, exec)
+	chain := blockchain.NewChain(g, store, exec)
 	require.NoError(t, chain.Init(ctx))
 
 	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
@@ -361,7 +361,7 @@ func TestChainCommitVerifyAndTamperDetection(t *testing.T) {
 		oldBytes:     []byte("block-3-payload-ok"),
 		newBytes:     []byte("block-3-payload-XX"),
 	}
-	tamperedChain := blockchain.NewChain(g, "node1", tampered, &acceptAllExecutor{})
+	tamperedChain := blockchain.NewChain(g, tampered, &acceptAllExecutor{})
 	verifyTampered := tamperedChain.VerifyFromStore(ctx, func() blockchain.Executor { return &acceptAllExecutor{} })
 	assert.False(t, verifyTampered.Valid)
 	require.NotNil(t, verifyTampered.FirstInvalidHeight)
@@ -375,7 +375,7 @@ func TestChainCommitVerifyAndTamperDetection(t *testing.T) {
 
 	// Replay on fresh Chain with untampered store succeeds and matches head hash.
 	replayedExec := &acceptAllExecutor{}
-	replayed := blockchain.NewChain(g, "node1", store, replayedExec)
+	replayed := blockchain.NewChain(g, store, replayedExec)
 	require.NoError(t, replayed.Init(ctx))
 	assert.Equal(t, chain.Head().Hash, replayed.Head().Hash)
 	assert.Equal(t, 5, replayedExec.commits)
@@ -388,7 +388,7 @@ func TestBlockValidationPrevHashHeightAndQuorum(t *testing.T) {
 	ctx := context.Background()
 	g := loadDevGenesis(t)
 	store := memstore.New()
-	chain := blockchain.NewChain(g, "node1", store, &acceptAllExecutor{})
+	chain := blockchain.NewChain(g, store, &acceptAllExecutor{})
 	require.NoError(t, chain.Init(ctx))
 
 	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
@@ -446,12 +446,12 @@ func TestGenesisMismatchOnInit(t *testing.T) {
 	ctx := context.Background()
 	g1 := loadDevGenesis(t)
 	store := memstore.New()
-	c1 := blockchain.NewChain(g1, "node1", store, &acceptAllExecutor{})
+	c1 := blockchain.NewChain(g1, store, &acceptAllExecutor{})
 	require.NoError(t, c1.Init(ctx))
 
 	g2 := loadDevGenesis(t)
 	g2.GenesisTimeMs++
-	c2 := blockchain.NewChain(g2, "node1", store, &acceptAllExecutor{})
+	c2 := blockchain.NewChain(g2, store, &acceptAllExecutor{})
 	err := c2.Init(ctx)
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, blockchain.ErrGenesisMismatch))
@@ -463,7 +463,7 @@ func TestChainIndexesRejections(t *testing.T) {
 	ctx := context.Background()
 	g := loadDevGenesis(t)
 	store := memstore.New()
-	chain := blockchain.NewChain(g, "node1", store, &rejectAllExecutor{})
+	chain := blockchain.NewChain(g, store, &rejectAllExecutor{})
 	require.NoError(t, chain.Init(ctx))
 
 	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
@@ -524,7 +524,7 @@ func TestBlockValidationEdgeCasesAndPaymentIndexing(t *testing.T) {
 	ctx := context.Background()
 	g := loadDevGenesis(t)
 	store := memstore.New()
-	chain := blockchain.NewChain(g, "node1", store, &acceptAllExecutor{})
+	chain := blockchain.NewChain(g, store, &acceptAllExecutor{})
 	require.NoError(t, chain.Init(ctx))
 
 	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
@@ -544,9 +544,13 @@ func TestBlockValidationEdgeCasesAndPaymentIndexing(t *testing.T) {
 	require.Error(t, chain.Validator().ValidateVote(cand.Hash, blockchain.Vote{ValidatorID: "unknown", BlockHash: cand.Hash, Signature: vote.Signature}))
 	require.Error(t, chain.Validator().ValidateVote(cand.Hash, blockchain.Vote{ValidatorID: "node2", BlockHash: cand.Hash, Signature: vote.Signature}))
 
-	// Wrong proposer rejected.
+	// Any current validator may propose (rotation); a non-validator proposer is rejected.
+	otherProp := cand
+	otherProp.Proposer = "node2"
+	otherProp.Hash = blockchain.HashBlockHeader(otherProp)
+	require.NoError(t, chain.ValidateProposal(otherProp, nowMs+100))
 	badProp := cand
-	badProp.Proposer = "node2"
+	badProp.Proposer = "outsider"
 	badProp.Hash = blockchain.HashBlockHeader(badProp)
 	require.Error(t, chain.ValidateProposal(badProp, nowMs+100))
 
@@ -615,7 +619,7 @@ func TestChainReadDetectsStoreTamperingWhileRunning(t *testing.T) {
 		oldBytes:     []byte("block-2-payload-ok"),
 		newBytes:     []byte("block-2-payload-XX"),
 	}
-	chain := blockchain.NewChain(g, "node1", store, &acceptAllExecutor{})
+	chain := blockchain.NewChain(g, store, &acceptAllExecutor{})
 	require.NoError(t, chain.Init(ctx))
 
 	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")

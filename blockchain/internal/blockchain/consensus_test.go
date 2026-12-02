@@ -3,6 +3,7 @@ package blockchain_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"sync"
@@ -32,12 +33,23 @@ func (f *fakePeerClient) get(peerURL string) (*blockchain.Consensus, *blockchain
 	return f.nodes[peerURL], f.chains[peerURL], nil
 }
 
-func (f *fakePeerClient) ForwardTx(ctx context.Context, peerURL string, tx blockchain.Transaction) error {
+func (f *fakePeerClient) RelayTx(_ context.Context, peerURL string, tx blockchain.Transaction) error {
 	cons, _, err := f.get(peerURL)
 	if err != nil {
 		return err
 	}
-	return cons.SubmitTx(ctx, tx)
+	return cons.ReceiveTx(tx)
+}
+
+func (f *fakePeerClient) GetLock(_ context.Context, peerURL string, height uint64) (*blockchain.Block, error) {
+	cons, _, err := f.get(peerURL)
+	if err != nil {
+		return nil, err
+	}
+	if b, ok := cons.LockedBlock(height); ok {
+		return &b, nil
+	}
+	return nil, nil
 }
 
 func (f *fakePeerClient) ProposeBlock(_ context.Context, peerURL string, block blockchain.Block) (blockchain.Vote, error) {
@@ -94,12 +106,11 @@ func TestConsensusProposeCommitSyncAndForkDetection(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	for _, id := range []string{"node1", "node2", "node3"} {
 		store := memstore.New()
-		ch := blockchain.NewChain(g, "node1", store, &acceptAllExecutor{})
+		ch := blockchain.NewChain(g, store, &acceptAllExecutor{})
 		require.NoError(t, ch.Init(ctx))
 		_, priv := blockchain.DeterministicKeyPair(g.ChainID, id)
 		cons := blockchain.NewConsensus(blockchain.ConsensusOptions{
 			NodeID:         id,
-			LeaderID:       "node1",
 			PrivKey:        priv,
 			Peers:          peers,
 			Chain:          ch,
@@ -116,13 +127,19 @@ func TestConsensusProposeCommitSyncAndForkDetection(t *testing.T) {
 		peerNet.chains[id] = ch
 	}
 
-	assert.True(t, peerNet.nodes["node1"].IsLeader())
-	assert.False(t, peerNet.nodes["node2"].IsLeader())
+	// Exactly one validator holds the active proposer slot.
+	leaders := 0
+	for _, n := range peerNet.nodes {
+		if n.IsLeader() {
+			leaders++
+		}
+	}
+	assert.Equal(t, 1, leaders)
 	assert.True(t, peerNet.nodes["node1"].IsReady())
 
 	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
 
-	// Submit via follower node2 -> forwards to leader node1.
+	// Submit via node2 -> relayed to every validator's mempool, so any proposer can include it.
 	tx1 := makeSignedTx(t, g.ChainID, blockchain.TxProjectCreated, "api-gateway", "c-1", nowMs, "p1", "one", apiPriv)
 	require.NoError(t, peerNet.nodes["node2"].SubmitTx(ctx, tx1))
 	require.NoError(t, peerNet.nodes["node1"].ProduceBlockOnce(ctx))
@@ -168,24 +185,27 @@ func TestConsensusProposeCommitSyncAndForkDetection(t *testing.T) {
 	assert.Equal(t, uint64(2), peerNet.nodes["node1"].HeadInfo().Height)
 	assert.Equal(t, 1, peerNet.nodes["node1"].Mempool().Len())
 
-	// Restore followers and verify Run loop commits and cancels cleanly.
+	// node1 is now locked on its height-3 block. Restore followers and run every node's loop: whichever
+	// validator holds the slot must re-propose node1's locked block (not a conflicting one) and commit it.
+	locked, ok := peerNet.nodes["node1"].LockedBlock(3)
+	require.True(t, ok)
 	peerNet.mu.Lock()
 	peerNet.offline["node2"] = false
 	peerNet.offline["node3"] = false
 	peerNet.mu.Unlock()
 
 	runCtx, cancel := context.WithCancel(ctx)
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		peerNet.nodes["node1"].Run(runCtx)
-	}()
+	var wg sync.WaitGroup
+	for _, n := range peerNet.nodes {
+		wg.Go(func() { n.Run(runCtx) })
+	}
 
 	require.Eventually(t, func() bool {
 		return peerNet.nodes["node1"].HeadInfo().Height == 3
 	}, 2*time.Second, 10*time.Millisecond)
 	cancel()
-	<-done
+	wg.Wait()
+	assert.Equal(t, locked.Hash, peerNet.nodes["node1"].HeadInfo().Hash)
 
 	// Simulate fork: commit with different block hash at already committed height 2 -> fork_detected = true.
 	forked := b2
@@ -193,4 +213,98 @@ func TestConsensusProposeCommitSyncAndForkDetection(t *testing.T) {
 	err = peerNet.nodes["node2"].HandleCommit(ctx, forked)
 	require.Error(t, err)
 	assert.True(t, peerNet.nodes["node2"].ForkDetected())
+}
+
+func TestAddPeerTrustRulesAndObserver(t *testing.T) {
+	t.Parallel()
+
+	g := loadDevGenesis(t)
+	ch := blockchain.NewChain(g, memstore.New(), &acceptAllExecutor{})
+	require.NoError(t, ch.Init(context.Background()))
+	cons := blockchain.NewConsensus(blockchain.ConsensusOptions{
+		NodeID: "observer-x",
+		Peers:  map[string]string{"node1": "http://node1:9000"},
+		Chain:  ch,
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+
+	// Observer (no validator seat) never votes.
+	assert.False(t, cons.IsValidator())
+	_, err := cons.HandlePropose(blockchain.Block{})
+	require.Error(t, err)
+
+	// Gossip cannot hijack or add a validator id; trusted sources can.
+	assert.False(t, cons.AddPeer("node1", "http://evil:9000", false))
+	assert.False(t, cons.AddPeer("node2", "http://evil:9000", false))
+	assert.True(t, cons.AddPeer("node2", "http://node2:9000", true))
+	assert.False(t, cons.AddPeer("observer-x", "http://self:9000", true), "never add self")
+
+	// Gossip adds new non-validator peers up to the cap, without overriding existing ones.
+	for i := range blockchain.MaxGossipPeers {
+		assert.True(t, cons.AddPeer(fmt.Sprintf("obs%d", i), "http://obs:9000", false))
+	}
+	assert.False(t, cons.AddPeer("one-too-many", "http://obs:9000", false))
+	assert.False(t, cons.AddPeer("obs0", "http://other:9000", false))
+
+	peers := cons.Peers()
+	assert.Equal(t, "http://node1:9000", peers["node1"])
+	assert.Equal(t, "http://obs:9000", peers["obs0"])
+	assert.Len(t, peers, 2+blockchain.MaxGossipPeers)
+}
+
+func TestValidatorVotesOnlyOncePerHeightAndLockSurvivesRestart(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	g := loadDevGenesis(t)
+	nowMs := g.GenesisTimeMs + 100_000
+	ch := blockchain.NewChain(g, memstore.New(), &acceptAllExecutor{})
+	require.NoError(t, ch.Init(ctx))
+	lockFile := t.TempDir() + "/consensus-lock.json"
+	_, n2Priv := blockchain.DeterministicKeyPair(g.ChainID, "node2")
+	newNode2 := func() *blockchain.Consensus {
+		return blockchain.NewConsensus(blockchain.ConsensusOptions{
+			NodeID: "node2", PrivKey: n2Priv, Chain: ch, LockFile: lockFile,
+			Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), NowFn: func() int64 { return nowMs },
+		})
+	}
+	node2 := newNode2()
+
+	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
+	proposal := func(proposer, nonce string) blockchain.Block {
+		tx := makeSignedTx(t, g.ChainID, blockchain.TxProjectCreated, "api-gateway", nonce, nowMs, "p-"+nonce, nonce, apiPriv)
+		blk, err := ch.BuildCandidateBlock([]blockchain.Transaction{tx}, proposer, nowMs)
+		require.NoError(t, err)
+		_, priv := blockchain.DeterministicKeyPair(g.ChainID, proposer)
+		v, err := blockchain.SignVote(proposer, blk.Hash, priv)
+		require.NoError(t, err)
+		blk.Signatures = []blockchain.Vote{v}
+		return blk
+	}
+	a := proposal("node1", "a")
+	b := proposal("node3", "b")
+
+	// Unsigned proposals are refused: anyone could otherwise propose in a validator's name.
+	unsigned := a
+	unsigned.Signatures = nil
+	_, err := node2.HandlePropose(unsigned)
+	require.Error(t, err)
+
+	_, err = node2.HandlePropose(a)
+	require.NoError(t, err)
+	_, err = node2.HandlePropose(b)
+	var coded *blockchain.CodedError
+	require.ErrorAs(t, err, &coded)
+	assert.Equal(t, blockchain.ErrCodeLocked, coded.ErrorCode())
+	_, err = node2.HandlePropose(a)
+	require.NoError(t, err, "re-voting the same block is fine")
+
+	// After a crash/restart the lock is still there, so node2 still cannot be made to vote for b.
+	restarted := newNode2()
+	locked, ok := restarted.LockedBlock(1)
+	require.True(t, ok)
+	assert.Equal(t, a.Hash, locked.Hash)
+	_, err = restarted.HandlePropose(b)
+	require.ErrorAs(t, err, &coded)
+	assert.Equal(t, blockchain.ErrCodeLocked, coded.ErrorCode())
 }

@@ -1,6 +1,7 @@
 package blockchain
 
 import (
+	"crypto/ed25519"
 	"fmt"
 	"strings"
 )
@@ -24,15 +25,15 @@ const (
 
 // Validator verifies transactions and blocks according to Sections 8.5 and 8.7.
 type Validator struct {
-	genesis  *Genesis
-	leaderID string
+	genesis *Genesis
+	set     *ValidatorSet
 }
 
-// NewValidator constructs a Validator bound to genesis and leaderID.
-func NewValidator(genesis *Genesis, leaderID string) *Validator {
+// NewValidator constructs a Validator bound to genesis and the (on-chain) validator set.
+func NewValidator(genesis *Genesis, set *ValidatorSet) *Validator {
 	return &Validator{
-		genesis:  genesis,
-		leaderID: leaderID,
+		genesis: genesis,
+		set:     set,
 	}
 }
 
@@ -96,12 +97,10 @@ func (v *Validator) ValidateBlock(
 		return nil, fmt.Errorf("block timestamp %d is too far in the future", block.TimestampMs)
 	}
 
-	// 5. proposer == LEADER_ID and registered validator.
-	if block.Proposer != v.leaderID {
-		return nil, fmt.Errorf("invalid proposer %q: want leader %q", block.Proposer, v.leaderID)
-	}
-	if _, ok := v.genesis.ValidatorPubKey(block.Proposer); !ok {
-		return nil, fmt.Errorf("proposer %q is not a registered validator", block.Proposer)
+	// 5. proposer is a current validator. Which validator's turn it is only matters for liveness;
+	// safety comes from quorum votes plus the one-vote-per-height lock in Consensus.
+	if !v.set.IsMember(block.Proposer) {
+		return nil, fmt.Errorf("proposer %q is not a current validator", block.Proposer)
 	}
 
 	if len(block.Transactions) == 0 {
@@ -194,7 +193,7 @@ func (v *Validator) ValidateQuorumVotes(blockHash string, votes []Vote) error {
 		if vote.BlockHash != blockHash {
 			return fmt.Errorf("vote from %q references hash %q, want %q", vote.ValidatorID, vote.BlockHash, blockHash)
 		}
-		pub, ok := v.genesis.ValidatorPubKey(vote.ValidatorID)
+		pub, ok := v.set.MemberKey(vote.ValidatorID)
 		if !ok {
 			return fmt.Errorf("vote from unknown validator %q", vote.ValidatorID)
 		}
@@ -207,8 +206,8 @@ func (v *Validator) ValidateQuorumVotes(blockHash string, votes []Vote) error {
 		validValidators[vote.ValidatorID] = struct{}{}
 	}
 
-	if len(validValidators) < v.genesis.Quorum() {
-		return fmt.Errorf("insufficient quorum votes: got %d want >= %d", len(validValidators), v.genesis.Quorum())
+	if quorum := v.set.Quorum(); len(validValidators) < quorum {
+		return fmt.Errorf("insufficient quorum votes: got %d want >= %d", len(validValidators), quorum)
 	}
 	return nil
 }
@@ -218,7 +217,7 @@ func (v *Validator) ValidateVote(blockHash string, vote Vote) error {
 	if vote.BlockHash != blockHash {
 		return fmt.Errorf("vote block_hash mismatch: got %q want %q", vote.BlockHash, blockHash)
 	}
-	pub, ok := v.genesis.ValidatorPubKey(vote.ValidatorID)
+	pub, ok := v.set.MemberKey(vote.ValidatorID)
 	if !ok {
 		return fmt.Errorf("unknown validator %q", vote.ValidatorID)
 	}
@@ -232,12 +231,9 @@ func (v *Validator) validateTxBase(tx Transaction) error {
 	if tx.ChainID != v.genesis.ChainID {
 		return NewCodedError(ErrCodeChainIDMismatch, "transaction chain_id does not match genesis")
 	}
-	pub, ok := v.genesis.SignerPubKey(tx.Signer)
-	if !ok {
-		return NewCodedError(ErrCodeUnknownSigner, "transaction signer is not registered in genesis")
-	}
-	if !v.genesis.IsTxTypeAllowed(tx.Signer, tx.Type) {
-		return NewCodedError(ErrCodeSignerNotAllowed, "signer is not allowed to submit this transaction type")
+	pub, err := v.signerKey(tx)
+	if err != nil {
+		return err
 	}
 	if strings.TrimSpace(tx.Nonce) == "" {
 		return NewCodedError(ErrCodeInvalidPayload, "transaction nonce must not be empty")
@@ -253,6 +249,39 @@ func (v *Validator) validateTxBase(tx Transaction) error {
 		return NewCodedError(ErrCodeBadSignature, "transaction signature verification failed")
 	}
 	return nil
+}
+
+// signerKey resolves the verification key: join requests are self-signed by the key in their payload,
+// validator votes use the append-only validator key registry, everything else uses genesis signers.
+func (v *Validator) signerKey(tx Transaction) (ed25519.PublicKey, error) {
+	switch tx.Type {
+	case TxValidatorJoinRequested:
+		if _, isSigner := v.genesis.SignerPubKey(tx.Signer); isSigner {
+			return nil, NewCodedError(ErrCodeSignerNotAllowed, "validator id collides with a genesis signer")
+		}
+		_, pub, err := parseJoin(tx)
+		if err != nil {
+			return nil, NewCodedError(ErrCodeInvalidPayload, "invalid validator join request: "+err.Error())
+		}
+		return pub, nil
+	case TxValidatorVote:
+		if _, err := parseVote(tx); err != nil {
+			return nil, NewCodedError(ErrCodeInvalidPayload, err.Error())
+		}
+		pub, ok := v.set.knownKey(tx.Signer)
+		if !ok {
+			return nil, NewCodedError(ErrCodeUnknownSigner, "vote signer is not a known validator")
+		}
+		return pub, nil
+	}
+	pub, ok := v.genesis.SignerPubKey(tx.Signer)
+	if !ok {
+		return nil, NewCodedError(ErrCodeUnknownSigner, "transaction signer is not registered in genesis")
+	}
+	if !v.genesis.IsTxTypeAllowed(tx.Signer, tx.Type) {
+		return nil, NewCodedError(ErrCodeSignerNotAllowed, "signer is not allowed to submit this transaction type")
+	}
+	return pub, nil
 }
 
 func nonceKey(signer, nonce string) string {

@@ -82,24 +82,42 @@ func (c *Client) ForwardTx(ctx context.Context, peerURL string, tx blockchain.Tr
 	return c.doJSON(ctx, http.MethodPost, peerURL+"/internal/tx", tx, &resp)
 }
 
-// ProposeBlock implements blockchain.PeerClient by posting a candidate block to a follower.
+// RelayTx implements blockchain.PeerClient by relaying a signed tx to a peer's mempool (no re-relay).
+func (c *Client) RelayTx(ctx context.Context, peerURL string, tx blockchain.Transaction) error {
+	return c.doJSON(ctx, http.MethodPost, peerURL+"/p2p/tx", tx, nil)
+}
+
+// GetLock implements blockchain.PeerClient: the block a validator voted for at height, or nil if none.
+func (c *Client) GetLock(ctx context.Context, peerURL string, height uint64) (*blockchain.Block, error) {
+	var blk blockchain.Block
+	err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("%s/p2p/consensus/lock?height=%d", peerURL, height), nil, &blk)
+	if errors.Is(err, ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &blk, nil
+}
+
+// ProposeBlock implements blockchain.PeerClient by posting a signed candidate block to a validator.
 func (c *Client) ProposeBlock(ctx context.Context, peerURL string, block blockchain.Block) (blockchain.Vote, error) {
 	var vote blockchain.Vote
-	if err := c.doJSON(ctx, http.MethodPost, peerURL+"/internal/consensus/propose", block, &vote); err != nil {
+	if err := c.doJSON(ctx, http.MethodPost, peerURL+"/p2p/consensus/propose", block, &vote); err != nil {
 		return blockchain.Vote{}, err
 	}
 	return vote, nil
 }
 
-// CommitBlock implements blockchain.PeerClient by broadcasting a quorum-signed block to a follower.
+// CommitBlock implements blockchain.PeerClient by broadcasting a quorum-signed block to a validator.
 func (c *Client) CommitBlock(ctx context.Context, peerURL string, block blockchain.Block) error {
-	return c.doJSON(ctx, http.MethodPost, peerURL+"/internal/consensus/commit", block, nil)
+	return c.doJSON(ctx, http.MethodPost, peerURL+"/p2p/consensus/commit", block, nil)
 }
 
 // GetHead implements blockchain.PeerClient by fetching GET /internal/chain/head from peerURL.
 func (c *Client) GetHead(ctx context.Context, peerURL string) (blockchain.HeadInfo, error) {
 	var info blockchain.HeadInfo
-	if err := c.doJSON(ctx, http.MethodGet, peerURL+"/internal/chain/head", nil, &info); err != nil {
+	if err := c.doJSON(ctx, http.MethodGet, peerURL+"/p2p/head", nil, &info); err != nil {
 		return blockchain.HeadInfo{}, err
 	}
 	return info, nil
@@ -107,7 +125,7 @@ func (c *Client) GetHead(ctx context.Context, peerURL string) (blockchain.HeadIn
 
 // GetBlocks implements blockchain.PeerClient by fetching GET /internal/blocks?from=&limit= from peerURL.
 func (c *Client) GetBlocks(ctx context.Context, peerURL string, from uint64, limit int) ([]blockchain.Block, error) {
-	endpoint := fmt.Sprintf("%s/internal/blocks?from=%d&limit=%d", strings.TrimRight(peerURL, "/"), from, limit)
+	endpoint := fmt.Sprintf("%s/p2p/blocks?from=%d&limit=%d", strings.TrimRight(peerURL, "/"), from, limit)
 	var blocks []blockchain.Block
 	if err := c.doJSON(ctx, http.MethodGet, endpoint, nil, &blocks); err != nil {
 		return nil, err
@@ -116,6 +134,20 @@ func (c *Client) GetBlocks(ctx context.Context, peerURL string, from uint64, lim
 		blocks = []blockchain.Block{}
 	}
 	return blocks, nil
+}
+
+// GetPeers fetches a peer's address book from GET /p2p/peers (Bitcoin getaddr equivalent).
+// A non-empty advertise ("id=url") announces this node to the peer, like Bitcoin's self addr.
+func (c *Client) GetPeers(ctx context.Context, peerURL, advertise string) (map[string]string, error) {
+	endpoint := strings.TrimRight(peerURL, "/") + "/p2p/peers"
+	if advertise != "" {
+		endpoint += "?advertise=" + url.QueryEscape(advertise)
+	}
+	var peers map[string]string
+	if err := c.doJSON(ctx, http.MethodGet, endpoint, nil, &peers); err != nil {
+		return nil, err
+	}
+	return peers, nil
 }
 
 // VerifyChain runs full from-Store chain verification on a specific node URL.

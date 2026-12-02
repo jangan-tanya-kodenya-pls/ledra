@@ -3,13 +3,13 @@ package app_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -111,7 +111,6 @@ func newTestCluster(t *testing.T) *testCluster {
 		peerClient := nodeclient.NewWithHTTPClient(nil, apiKey, httpClient)
 		na, err := app.NewNodeApp(ctx, app.NodeDeps{
 			NodeID:         id,
-			LeaderID:       "node1",
 			PrivKey:        priv,
 			Genesis:        genesis,
 			Peers:          urls,
@@ -325,7 +324,6 @@ func TestNodeRestartReplayRestoresIdenticalState(t *testing.T) {
 	_, n1Priv := blockchain.DeterministicKeyPair(cluster.genesis.ChainID, "node1")
 	restarted, err := app.NewNodeApp(ctx, app.NodeDeps{
 		NodeID:     "node1",
-		LeaderID:   "node1",
 		PrivKey:    n1Priv,
 		Genesis:    cluster.genesis,
 		Peers:      cluster.urls,
@@ -346,17 +344,80 @@ func TestNodeRestartReplayRestoresIdenticalState(t *testing.T) {
 	assert.Equal(t, uint64(3), verifyRes.Height)
 }
 
-func TestLeaderDownReturnsLeaderUnavailable(t *testing.T) {
+func TestLeaderDownAnotherValidatorProduces(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
 	cluster := newTestCluster(t)
 	cluster.net.SetOnline("node1", false)
 
+	// No fixed leader any more: the API falls back to node2, which relays to node3, and node2 commits with node3's vote.
 	tx := makeProjectTx(t, cluster.genesis.ChainID, "no-leader", "nl-1")
 	_, err := cluster.client.SubmitTx(ctx, tx)
-	require.Error(t, err)
-	var coded *blockchain.CodedError
-	require.True(t, errors.As(err, &coded))
-	assert.Equal(t, blockchain.ErrCodeLeaderUnavailable, coded.ErrorCode())
+	require.NoError(t, err)
+	require.NoError(t, cluster.nodes["node2"].Consensus.ProduceBlockOnce(ctx))
+
+	assert.Equal(t, uint64(1), cluster.nodes["node2"].Chain.Head().Height)
+	assert.Equal(t, "node2", cluster.nodes["node2"].Chain.Head().Proposer)
+	assert.Equal(t, cluster.nodes["node2"].Chain.Head().Hash, cluster.nodes["node3"].Chain.Head().Hash)
+}
+
+func TestOutsiderAppliesGetsApprovedAndProposes(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	cluster := newTestCluster(t)
+	const apiKey = "test-node-key"
+
+	// A node run by another organization: its own random key, not in genesis.
+	_, priv, err := blockchain.GenerateKeyPair()
+	require.NoError(t, err)
+	httpClient := &http.Client{Transport: cluster.net, Timeout: 2 * time.Second}
+	outsider, err := app.NewNodeApp(ctx, app.NodeDeps{
+		NodeID:     "lembaga-x",
+		PrivKey:    priv,
+		Genesis:    cluster.genesis,
+		Peers:      cluster.urls,
+		NodeAPIKey: apiKey,
+		Store:      memstore.New(),
+		PeerClient: nodeclient.NewWithHTTPClient(nil, apiKey, httpClient),
+		Logger:     slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+	require.NoError(t, err)
+	cluster.net.Register("lembaga-x", outsider.Router)
+	require.False(t, outsider.Consensus.IsValidator())
+
+	operatorPost := func(h http.Handler, path, body string) {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+		req.Header.Set("X-Node-Key", apiKey)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+	}
+
+	// 1. The outsider applies; its node relays the signed join request to the validators.
+	operatorPost(outsider.Router, "/internal/validators/apply", `{"url":"http://lembaga-x","organization":"Lembaga X"}`)
+	require.NoError(t, cluster.nodes["node1"].Consensus.ProduceBlockOnce(ctx))
+
+	// 2. Operators of node1 and node2 approve -> majority of 3.
+	vote := `{"candidate_id":"lembaga-x","action":"ADD"}`
+	operatorPost(cluster.nodes["node1"].Router, "/internal/validators/vote", vote)
+	operatorPost(cluster.nodes["node2"].Router, "/internal/validators/vote", vote)
+	require.NoError(t, cluster.nodes["node3"].Consensus.ProduceBlockOnce(ctx))
+	require.True(t, cluster.nodes["node1"].Chain.Validators().IsMember("lembaga-x"))
+
+	// 3. The outsider syncs, sees itself in the validator set, and proposes the next block itself.
+	outsider.Consensus.SyncOnce(ctx)
+	require.True(t, outsider.Consensus.IsValidator())
+
+	tx := makeProjectTx(t, cluster.genesis.ChainID, "by-outsider", "bo-1")
+	require.NoError(t, cluster.client.ForwardTx(ctx, cluster.urls["node1"], tx))
+	require.NoError(t, outsider.Consensus.ProduceBlockOnce(ctx))
+
+	head := cluster.nodes["node1"].Chain.Head()
+	assert.Equal(t, uint64(3), head.Height)
+	assert.Equal(t, "lembaga-x", head.Proposer)
+	assert.Equal(t, head.Hash, outsider.Chain.Head().Hash)
+	assert.GreaterOrEqual(t, len(head.Signatures), 3, "quorum is now 3 of 4")
 }

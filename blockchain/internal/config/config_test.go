@@ -16,7 +16,6 @@ func TestLoadNodeConfig(t *testing.T) {
 	t.Setenv("GENESIS_FILE", "/app/deployments/genesis.json")
 	t.Setenv("NODE_ID", "node1")
 	t.Setenv("NODE_PRIVATE_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
-	t.Setenv("LEADER_ID", "node1")
 	t.Setenv("PEERS", "node1=http://node1:9000/,node2=http://node2:9000,node3=http://node3:9000/")
 	t.Setenv("NODE_API_KEY", "dev-node-key")
 

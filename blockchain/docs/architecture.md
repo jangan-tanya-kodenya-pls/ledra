@@ -39,8 +39,8 @@ sequenceDiagram
     actor Admin
     participant API as api (:8080)
     participant DB as Postgres (api)
-    participant N1 as node1 (Leader)
-    participant N2 as node2 & node3 (Validators)
+    participant N1 as Validator giliran (leader slot)
+    participant N2 as Validator lain
     participant W as worker (Orchestrator)
     participant Bank as mockbank (:8090)
 
@@ -53,11 +53,12 @@ sequenceDiagram
 
     loop Setiap BLOCK_INTERVAL_MS (1 detik)
         N1->>N1: Eksekusi smart contract (R00-R13) pada CLONE WorldState
-        N1->>N2: POST /internal/consensus/propose (candidate block)
+        N1->>N2: POST /p2p/consensus/propose (candidate block + tanda tangan proposer)
         N2->>N2: Validasi block + re-execute smart contract + cocokkan receipt_root
+        N2->>N2: Lock: hanya vote 1 blok per height
         N2-->>N1: 200 Vote (tanda tangan Ed25519 atas block.Hash)
-        N1->>N1: Kuorum >= 2 tercapai -> Append BYTEA ke DB -> Commit WorldState
-        N1->>N2: POST /internal/consensus/commit (block + signatures kuorum)
+        N1->>N1: Kuorum mayoritas tercapai -> Append BYTEA ke DB -> Commit WorldState
+        N1->>N2: POST /p2p/consensus/commit (block + signatures kuorum)
         N2->>N2: Verifikasi penuh + Append BYTEA ke DB -> Commit WorldState
     end
 
@@ -115,3 +116,101 @@ Canonical payload dijamin dengan menolak transaksi apabila `!json.Valid(payload)
 - Trigger `blocks_append_only` dan `blocks_no_truncate` menolak `UPDATE`, `DELETE`, dan `TRUNCATE` di level PostgreSQL.
 - `Append` dijalankan di dalam transaksi dengan `LOCK TABLE blocks IN SHARE ROW EXCLUSIVE MODE` untuk memastikan `height == max_height + 1`.
 - Saat startup, node memverifikasi block 0 terhadap `genesis.json` lalu melakukan replay penuh seluruh block; node menolak berjalan bila ditemukan block korup.
+
+## Jaringan Node Multi-Lembaga & Peer Discovery
+
+Jaringan dibuka seperti Bitcoin, tetapi tetap sesuai kebutuhan audit anggaran pemerintah: **siapa pun boleh menjalankan node dan memverifikasi chain, tetapi hanya validator yang terdaftar di genesis yang boleh membuat dan menandatangani blok.**
+
+| Peran | Syarat | Yang dilakukan |
+|---|---|---|
+| **Validator** | `NODE_ID` ada di validator set on-chain + `NODE_PRIVATE_KEY` yang cocok | Membuat blok saat gilirannya, vote/tanda tangan blok (kuorum mayoritas), sinkronisasi, relay |
+| **Observer (full node)** | `NODE_ID` bebas (private key opsional) | Unduh semua blok, verifikasi hash + tanda tangan kuorum sendiri dari genesis, sajikan blok ke node lain. Tidak pernah vote |
+
+### Menjadi validator (siapa pun, dengan persetujuan)
+
+Validator set dimulai dari `genesis.validators`, lalu berubah lewat transaksi on-chain. Siapa pun boleh mendaftar tanpa izin, seperti Bitcoin. Bedanya, kursi validator baru diberikan setelah mayoritas validator aktif menyetujui. Tanpa persetujuan, penyerang cukup menjalankan banyak node untuk menguasai mayoritas lalu mengotorisasi pencairan anggaran palsu, padahal transfer bank tidak bisa dibatalkan.
+
+| Transaksi | Ditandatangani oleh | Efek |
+|---|---|---|
+| `VALIDATOR_JOIN_REQUESTED` `{validator_id, public_key, url, organization}` | key calon sendiri (self-signed) | Masuk daftar `applications` |
+| `VALIDATOR_VOTE` `{candidate_id, action: ADD}` | validator aktif | Saat suara ≥ mayoritas → calon menjadi validator |
+| `VALIDATOR_VOTE` `{candidate_id, action: REJECT}` | validator aktif | Saat suara ≥ mayoritas → pendaftaran dihapus |
+| `VALIDATOR_VOTE` `{candidate_id, action: REMOVE}` | validator aktif | Saat suara ≥ mayoritas → validator dikeluarkan (minimal 1 tersisa) |
+
+Perubahan di blok H berlaku mulai blok H+1, dan kuorum dihitung ulang (`⌊N/2⌋+1`). Semua node, termasuk observer, membangun validator set yang sama dengan me-replay chain. Satu id hanya bisa dipakai oleh satu public key.
+
+Langkah untuk lembaga baru:
+
+```bash
+go run ./cmd/keygen -node lembaga-x          # NODE_ID + NODE_PRIVATE_KEY baru (simpan rahasia)
+# jalankan node dengan env tsb + PUBLIC_URL yang bisa dijangkau validator, tunggu sinkron, lalu:
+curl -H 'X-Node-Key: <key node sendiri>' -H 'Content-Type: application/json' \
+  -X POST http://localhost:9000/internal/validators/apply \
+  -d '{"url":"https://node.lembaga-x.example","organization":"Lembaga X"}'
+```
+
+Setiap operator validator yang setuju menjalankan perintah berikut di node masing-masing:
+
+```bash
+curl -H 'X-Node-Key: <key>' -H 'Content-Type: application/json' -X POST http://<node>/internal/validators/vote \
+  -d '{"candidate_id":"lembaga-x","action":"ADD"}'
+curl -H 'X-Node-Key: <key>' http://<node>/p2p/validators     # validator, pendaftar, suara, slot_leader
+```
+
+Node calon otomatis mulai vote dan membuat blok begitu ia melihat dirinya di validator set. Tidak perlu restart. Demo lokal: `docker compose --profile outsider up -d lembaga-x` (`deployments/env/lembaga-x.env`).
+
+### Leader bergiliran & keamanan konsensus
+
+- **Giliran:** `validators_terurut[(height + round) % N]`, dengan `round = (now − timestamp_head) / ROUND_TIMEOUT_MS` (default 3 dtk). Jika validator yang mendapat giliran mati, giliran berpindah ke validator berikutnya setelah satu slot.
+- **Lock satu-vote-per-height:** validator hanya menandatangani satu blok per height. Dua mayoritas pasti beririsan, jadi dua blok berbeda tidak mungkin sama-sama final. Lock disimpan ke `BLOCKS_DIR/consensus-lock.json` (`LOCK_FILE`) sebelum vote dikirim, sehingga tetap berlaku setelah restart.
+- **Re-propose:** sebelum membuat blok baru, leader menanyakan `GET /p2p/consensus/lock?height=` ke validator lain. Jika ada yang sudah terkunci pada suatu blok, blok itulah yang diajukan ulang, sehingga chain tetap berjalan setelah ronde yang gagal.
+- **Proposal ditandatangani:** proposal wajib membawa vote proposer. Karena itu RPC konsensus aman berada di `/p2p/*` tanpa API key bersama, dan validator dari lembaga lain tidak perlu mengetahui `NODE_API_KEY` lembaga lain.
+- **Transaksi:** node yang menerima tx meneruskannya ke semua validator (`POST /p2p/tx`, tanpa diteruskan ulang), sehingga validator mana pun yang mendapat giliran bisa memasukkannya ke blok.
+- **Batas:** protokol ini crash-fault tolerant, bukan BFT (lihat `docs/security.md`).
+
+### Urutan bootstrap (sama dengan Bitcoin Core)
+
+1. **`PEERS_FILE`** (default `BLOCKS_DIR/peers.json`, setara `peers.dat`): alamat peer yang pernah terhubung.
+2. **`DNS_SEEDS`**: domain yang dikelola lembaga anggota. Setiap record **TXT** berisi `id=url` (boleh beberapa entri per record, dipisah spasi). Ditunggu maksimal 60 detik.
+   ```
+   seed.kemenkeu.example.go.id.  TXT  "node1=https://node1.kemenkeu.example.go.id"
+   seed.bpk.example.go.id.       TXT  "node2=https://node2.bpk.example.go.id node3=https://node3.inspektorat.example.go.id"
+   ```
+   Bitcoin memakai record A (port tersirat). Node di sini adalah endpoint HTTP, jadi TXT membawa id + URL lengkap.
+3. **`genesis.seed_nodes`**: daftar cadangan terakhir yang dikirim bersama rilis (setara seed nodes yang di-*hardcode* di source Bitcoin Core).
+
+`PEERS` (manual, setara `-addnode`) selalu berlaku dan menang atas sumber lain.
+
+### Peer exchange (setara `getaddr`/`addr`)
+
+Setiap `DISCOVERY_INTERVAL_MS` (default 30 dtk) node memanggil `GET /p2p/peers?advertise=<id>=<PUBLIC_URL>` ke semua peer: ia mengumumkan dirinya sendiri dan belajar peer baru, lalu menyimpan buku alamat ke `PEERS_FILE`.
+
+Aturan keamanan peer yang dipelajari dari gossip (sumber tidak tepercaya):
+- tidak boleh memakai id validator genesis dan tidak boleh menimpa id yang sudah ada (mencegah pembajakan URL leader/validator);
+- dibatasi `MaxGossipPeers = 8` (Bitcoin: 8 koneksi outbound);
+- hanya URL `http(s)` absolut yang diterima;
+- propose/commit hanya dikirim ke validator; observer hanya dipakai untuk sinkronisasi;
+- blok dari peer mana pun tetap diverifikasi kuorum tanda tangan validator. Peer non-validator yang menyajikan chain berbeda hanya diblokir dari sinkronisasi, tidak menyalakan status `fork_detected` global.
+
+### Endpoint P2P
+
+| Endpoint | Fungsi |
+|---|---|
+| `GET /p2p/head` | head chain |
+| `GET /p2p/blocks?from=&limit=` | unduh blok (maks 100) |
+| `GET /p2p/peers[?advertise=id=url]` | buku alamat + umumkan diri |
+| `GET /p2p/validators` | validator set, pendaftar, suara, slot leader |
+| `POST /p2p/tx` | relay tx bertanda tangan ke mempool |
+| `POST /p2p/consensus/propose`, `/commit`, `GET /p2p/consensus/lock` | konsensus (diautentikasi tanda tangan) |
+
+**Mode konsorsium (default, `P2P_PUBLIC=false`)**: `/p2p/*` butuh header `X-Node-Key`, sehingga hanya lembaga yang diberi kunci yang bisa menjalankan observer.
+**Mode publik (`P2P_PUBLIC=true`)**: siapa pun bisa sinkron, mengirim tx yang sudah ditandatangani, dan (setelah disetujui) menjadi validator tanpa kunci bersama. Ini diperlukan bila validator berasal dari lembaga yang tidak berbagi `NODE_API_KEY`. ⚠️ Payload blok berisi nomor rekening kontraktor **tanpa masking**; aktifkan hanya bila data tersebut memang boleh dibuka ke publik.
+
+### Menjalankan observer (contoh)
+
+```bash
+docker compose --profile observer up -d observer1   # lihat deployments/env/observer1.env
+curl -H 'X-Node-Key: dev-node-key' localhost:9010/internal/chain/verify
+```
+
+Observer hanya butuh `genesis.json`, `CHAIN_ID`, `NODE_ID`, dan penyimpanan blok. Tanpa `PEERS`, ia menemukan jaringan sendiri lewat urutan bootstrap di atas.

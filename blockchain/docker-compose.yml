@@ -38,6 +38,38 @@ services:
       timeout: 3s
       retries: 30
 
+  # Optional: `docker compose --profile observer up -d observer1` to join a non-validator full node.
+  observer1:
+    image: golang-blockchain:dev
+    profiles: ["observer"]
+    command: ["/app/bin/node"]
+    env_file:
+      - deployments/env/common.env
+      - deployments/env/observer1.env
+    ports:
+      - "${OBSERVER1_PORT:-9010}:9000"
+    volumes:
+      - observer1blocks:/data/blocks
+    depends_on:
+      node1:
+        condition: service_healthy
+
+  # Optional: `docker compose --profile outsider up -d lembaga-x`, then apply + approve (see docs/architecture.md).
+  lembaga-x:
+    image: golang-blockchain:dev
+    profiles: ["outsider"]
+    command: ["/app/bin/node"]
+    env_file:
+      - deployments/env/common.env
+      - deployments/env/lembaga-x.env
+    ports:
+      - "${LEMBAGA_X_PORT:-9020}:9000"
+    volumes:
+      - lembagaxblocks:/data/blocks
+    depends_on:
+      node1:
+        condition: service_healthy
+
   node2:
     image: golang-blockchain:dev
     build:
@@ -157,3 +189,5 @@ volumes:
   node1blocks:
   node2blocks:
   node3blocks:
+  observer1blocks:
+  lembagaxblocks:

@@ -10,22 +10,25 @@ const syncBatchLimit = 100
 
 // SyncOnce queries all non-forked peers for higher chain heads, checks for forks, and pulls missing blocks (Section 8.8).
 func (c *Consensus) SyncOnce(ctx context.Context) {
-	if c.peerClient == nil || len(c.peers) == 0 {
+	peers := c.Peers()
+	for id, u := range c.validatorPeers() {
+		peers[id] = u // validators known only from the chain are sync sources too
+	}
+	if c.peerClient == nil || len(peers) == 0 {
 		return
 	}
 
 	c.syncMu.Lock()
 	defer c.syncMu.Unlock()
 
-	for _, peerID := range c.sortedPeerIDs() {
+	for _, peerID := range c.sortedPeerIDs(peers) {
 		if ctx.Err() != nil {
 			return
 		}
 		if c.isPeerForked(peerID) {
 			continue
 		}
-		peerURL := c.peers[peerID]
-		c.syncWithPeer(ctx, peerID, peerURL)
+		c.syncWithPeer(ctx, peerID, peers[peerID])
 	}
 }
 

@@ -4,7 +4,8 @@ Prototype **permissioned blockchain** berbasis Go (`1.27`) untuk mencatat, memva
 
 ## Fitur Utama
 
-- **Permissioned Blockchain (PoA 3 Validator):** leader statis (`node1`) + vote mayoritas (kuorum 2/3), SHA-256 hashing, tanda tangan Ed25519, sinkronisasi chain otomatis, dan deteksi fork.
+- **Validator Terbuka dengan Persetujuan (PoA dinamis):** awalnya 3 validator dari genesis. Siapa pun (lembaga lain) bisa mendaftar menjadi validator lewat transaksi on-chain, dan resmi masuk setelah disetujui mayoritas validator aktif. Leader bergiliran (round-robin) sehingga matinya satu node tidak menghentikan chain. Vote mayoritas, SHA-256, Ed25519, sinkronisasi otomatis, dan deteksi fork.
+- **Jaringan Multi-Lembaga ala Bitcoin:** validator dikelola lembaga berbeda (terdaftar di genesis), siapa pun bisa menjalankan **observer full node** yang memverifikasi seluruh chain. Peer discovery: `peers.json` → DNS seed (TXT) → `seed_nodes` genesis → peer exchange. Lihat [docs/architecture.md](docs/architecture.md#jaringan-node-multi-lembaga--peer-discovery).
 - **Ledger Append-Only:** raw block disimpan sebagai `BYTEA` di PostgreSQL 17 dengan trigger `BEFORE UPDATE OR DELETE` dan `BEFORE TRUNCATE` yang menolak mutasi data.
 - **Smart Contract Deterministik (Go Native):** 14 aturan validasi pencairan (`R00–R13`) meliputi cek pagu, batas termin, urutan termin, progress fisik, kelengkapan dokumen, kesesuaian rekening kontraktor, anti-duplikasi invoice & termin, serta status freeze proyek.
 - **Payment Orchestration Idempotent:** worker stateless membaca state committed, mengirim transfer dengan `Idempotency-Key = payment_id`, menangani retry eksponensial (5xx/timeout tidak pernah dianggap `FAILED`), dan rekonsiliasi status `PENDING`/`UNKNOWN` via inquiry bank.
@@ -69,7 +70,7 @@ Admin / Auditor / Warga
           │  /internal/* (X-Node-Key)
    ┌──────┼──────┐
    ▼      ▼      ▼
-node1   node2   node3   (PoA: leader node1, kuorum 2/3, smart contract deterministik)
+node1   node2   node3   (+ validator baru yang disetujui; leader bergiliran, kuorum mayoritas)
    ▲
    │ state committed & tx PAYMENT_STATUS_RECORDED
 worker (:8081) ───────▶ mockbank (:8090)
@@ -81,7 +82,7 @@ Alur pencairan end-to-end:
 3. Validator mengeksekusi smart contract (`R00–R13`) secara identik:
    - Jika melanggar aturan: transaksi tetap masuk block dengan receipt `REJECTED` + daftar kode pelanggaran (tidak ada panggilan bank).
    - Jika valid: receipt `ACCEPTED` dengan event `PAYMENT_AUTHORIZED`, `Committed += amount`, status payment `AUTHORIZED`.
-4. Setelah block mencapai kuorum (≥ 2 validator) dan tersimpan di PostgreSQL, `worker` membaca payment `AUTHORIZED`, mengecek proyek tidak frozen, lalu memanggil `BankAdapter.Transfer` dengan `Idempotency-Key = payment_id`.
+4. Setelah block mencapai kuorum (mayoritas validator aktif) dan tersimpan di PostgreSQL, `worker` membaca payment `AUTHORIZED`, mengecek proyek tidak frozen, lalu memanggil `BankAdapter.Transfer` dengan `Idempotency-Key = payment_id`.
 5. Hasil bank dicatat kembali ke blockchain sebagai transaksi `PAYMENT_STATUS_RECORDED` (`PENDING` / `UNKNOWN` / `PAID` / `FAILED`).
 
 ---
@@ -130,7 +131,7 @@ curl -s "http://localhost:8080/api/v1/explorer/verify?node=node1" | jq
 
 ## Known Limitations
 
-- **Leader statis:** bila `node1` mati, jaringan berhenti menerima transaksi baru sampai `node1` kembali aktif. Satu follower (`node2` atau `node3`) boleh mati tanpa mengganggu commit (kuorum 2/3).
+- **Ketersediaan:** leader bergiliran, jadi validator mana pun boleh mati selama mayoritas validator aktif masih online. Menambah validator yang sering offline justru menurunkan ketersediaan, karena kuorum ikut naik.
 - **Crash-Fault Tolerant (CFT):** protokol PoA sederhana ini dirancang tahan crash, bukan Byzantine-Fault Tolerant (PBFT berada di luar scope MVP).
 - **Batas kepercayaan penandatanganan:** `api-gateway` menandatangani transaksi atas nama user yang lolos autentikasi JWT; identitas user dicatat di field `actor`, namun tanda tangan per-user berada di daftar Stretch.
 - **Mock bank:** integrasi bank menggunakan simulator lokal; integrasi bank nyata (mis. SNAP BI) dapat dipasang di belakang interface `payment.BankAdapter`.
