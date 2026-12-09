@@ -125,6 +125,7 @@ curl -s "http://localhost:8080/api/v1/explorer/verify?node=node1" | jq
 
 - [Arsitektur & Diagram Sequence](docs/architecture.md)
 - [Referensi REST API & Contoh cURL](docs/api.md)
+- [Panduan Bergabung sebagai Node Baru](docs/join-network.md)
 - [Model Keamanan & Batas Kepercayaan](docs/security.md)
 
 ---
