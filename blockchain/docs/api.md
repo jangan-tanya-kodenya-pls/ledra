@@ -42,6 +42,7 @@
 | `GET` | `/api/v1/explorer/tx/{hash}` | Publik | Detail transaksi (`PENDING` atau `COMMITTED`) |
 | `GET` | `/api/v1/explorer/verify?node=node1` | Publik | Verifikasi kriptografi penuh langsung dari Store node |
 | `GET` | `/api/v1/explorer/nodes` | Publik | Status online, height, head hash, leader, fork tiap node |
+| `GET` | `/api/v1/explorer/validators` | Publik | Validator set on-chain: anggota, kuorum, pendaftar (`applications`), suara persetujuan (`votes`), dan `slot_leader` saat ini |
 | `GET` | `/api/v1/audit/projects/{id}/trail` | `ADMIN`, `AUDITOR` | Seluruh transaksi proyek (termasuk `REJECTED`), unmasked |
 | `GET` | `/api/v1/audit/rejections?project_id=` | `ADMIN`, `AUDITOR` | Daftar seluruh penolakan smart contract + kode |
 | `GET` | `/healthz`, `/readyz` | Publik | Liveness dan readiness probe (DB + min. 1 node) |
@@ -181,6 +182,21 @@ curl -s "http://localhost:8080/api/v1/audit/rejections?project_id=${PROJECT_ID}"
 - `415`: `ERR_UNSUPPORTED_MEDIA`
 - `429`: `ERR_RATE_LIMITED`
 - `503`: `ERR_LEADER_UNAVAILABLE`, `ERR_NODE_UNAVAILABLE`, `ERR_MEMPOOL_FULL`
+  - `ERR_LEADER_UNAVAILABLE` kini berarti *tidak ada satu pun node yang menerima tx* (leader bergiliran, jadi tidak ada lagi satu leader tetap yang bisa mati).
 
 ### 4.2 Kode Penolakan Smart Contract (`DISBURSEMENT_REQUESTED`, Urut R00–R13)
 `ERR_INVALID_PAYLOAD`, `ERR_PROJECT_NOT_FOUND`, `ERR_PROJECT_FROZEN`, `ERR_INVALID_AMOUNT`, `ERR_BUDGET_EXCEEDED`, `ERR_BENEFICIARY_MISMATCH`, `ERR_DUPLICATE_INVOICE`, `ERR_MILESTONE_NOT_FOUND`, `ERR_MILESTONE_ORDER`, `ERR_MILESTONE_AMOUNT_EXCEEDED`, `ERR_PROGRESS_NOT_REACHED`, `ERR_DOCUMENT_UNKNOWN`, `ERR_DOCUMENT_MISSING`, `ERR_MILESTONE_ALREADY_DISBURSED`.
+
+## 5. API Antar-Node (bukan untuk klien REST)
+
+Dipakai node, operator, dan explorer. Respons memakai envelope yang sama (`{"data": ...}`).
+
+| Route | Auth | Fungsi |
+|---|---|---|
+| `GET /p2p/head`, `/p2p/blocks`, `/p2p/peers`, `/p2p/validators` | `X-Node-Key`, kecuali `P2P_PUBLIC=true` | Replikasi, discovery (`/p2p/peers?advertise=id=url` mengumumkan diri), dan validator set |
+| `POST /p2p/tx` | idem | Relay tx bertanda tangan ke mempool (tanpa relay ulang) |
+| `POST /p2p/consensus/propose`, `/p2p/consensus/commit`; `GET /p2p/consensus/lock?height=` | idem, plus tanda tangan proposer / kuorum | Konsensus; `ERR_CONSENSUS_LOCKED` bila validator sudah memilih blok lain di height itu |
+| `POST /internal/validators/apply` `{url, organization}` | `X-Node-Key` node itu sendiri | Node mendaftar sebagai validator (ditandatangani `NODE_PRIVATE_KEY`) |
+| `POST /internal/validators/vote` `{candidate_id, action}` | `X-Node-Key` node itu sendiri | Validator memberi suara `ADD` / `REJECT` (pendaftar) atau `REMOVE` (anggota) |
+
+Penolakan governance tercatat sebagai receipt `REJECTED` dengan kode: `GOV_INVALID_PAYLOAD`, `GOV_ALREADY_MEMBER`, `GOV_ALREADY_APPLIED`, `GOV_ID_TAKEN`, `GOV_SIGNER_NOT_VALIDATOR`, `GOV_NO_APPLICATION`, `GOV_NOT_MEMBER`, `GOV_LAST_VALIDATOR`, `GOV_DUPLICATE_VOTE`.
