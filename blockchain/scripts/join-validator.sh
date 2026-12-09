@@ -7,17 +7,16 @@
 #
 # Nilai yang belum diset lewat environment akan ditanyakan (butuh terminal interaktif). Tanpa terminal,
 # set semuanya lewat environment. Hanya butuh bash, curl, grep, sed, dan go (untuk build).
-#   NODE_ID, PEERS, PUBLIC_URL, HTTP_PORT, NODE_API_KEY, GENESIS_FILE, ORGANIZATION, DATA_DIR,
+#   NODE_ID, PUBLIC_URL, HTTP_PORT, NODE_API_KEY, GENESIS_FILE, ORGANIZATION, DATA_DIR,
 #   DNS_RESOLVER, DNS_SEED_PORTS, NO_APPLY=1 (hanya jadi observer), YES=1 (lewati konfirmasi), SYNC_TIMEOUT_SECS
 # Dipakai juga di dalam container (target "validator" di deployments/Dockerfile, yang mengisi
 #   IN_DOCKER=1 FOREGROUND=1 SKIP_BUILD=1 DATA_DIR=/data): tanpa build, tanpa auto-deteksi IP,
 #   node dipertahankan di foreground, dan konfigurasi tersimpan dipakai tanpa bertanya.
 # Windows: jalankan lewat Docker (docs/join-network.md); skrip ini tidak mendukung Git Bash.
 #
-# Peer: kosongkan PEERS untuk menemukan jaringan lewat DNS seed seed.lokal.test (jalankan dnsseed/, lihat
-# docs/join-network.md). Seed harus mengembalikan SEMUA validator saat ini. Atau isi PEERS manual
-# (id=url,...) yang selalu dipakai lebih dulu: validator genesis tidak punya URL di chain, jadi node ini
-# hanya bisa kirim/terima suara dengan validator yang dikenalnya dari DNS seed atau PEERS.
+# Peer: node menemukan jaringan hanya lewat DNS seed seed.lokal.test (jalankan dnsseed/, lihat
+# docs/join-network.md). Seed harus mengembalikan SEMUA validator saat ini: validator genesis tidak punya
+# URL di chain, jadi node ini hanya bisa kirim/terima suara dengan validator yang ditemukan seed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -62,12 +61,9 @@ SYNC_TIMEOUT_SECS="${SYNC_TIMEOUT_SECS:-180}"
 NO_APPLY="${NO_APPLY:-0}"
 
 if [ "$CMD" = up ]; then
-  ask PEERS "Alamat SEMUA validator (id=url,id=url,...); kosongkan untuk pakai DNS seed seed.lokal.test" "$(saved PEERS)" opsional
-  if [ -z "$PEERS" ]; then
-    ask DNS_RESOLVER "Server DNS seed (host:port, mis. 192.168.1.5:5353); kosongkan untuk DNS sistem" "$(saved DNS_RESOLVER)" opsional
-    def_ports=$(saved DNS_SEED_PORTS)
-    ask DNS_SEED_PORTS "Port HTTP node yang dicoba pada tiap IP dari seed (pisah koma)" "${def_ports:-9000}"
-  fi
+  ask DNS_RESOLVER "Server DNS seed (host:port, mis. 192.168.1.5:5353); kosongkan untuk DNS sistem" "$(saved DNS_RESOLVER)" opsional
+  def_ports=$(saved DNS_SEED_PORTS)
+  ask DNS_SEED_PORTS "Port HTTP node yang dicoba pada tiap IP dari seed (pisah koma)" "${def_ports:-9000}"
   def_url=$(saved PUBLIC_URL)
   if [ -z "$def_url" ] && ip=$(lan_ip) && [ -n "$ip" ]; then def_url="http://$ip:$HTTP_PORT"; fi
   def_genesis=$(saved GENESIS_FILE)
@@ -77,7 +73,7 @@ if [ "$CMD" = up ]; then
   ask ORGANIZATION "Nama organisasi" "${def_org:-$NODE_ID}"
   ask GENESIS_FILE "File genesis.json jaringan" "$def_genesis"
 fi
-PEERS="${PEERS:-}"; DNS_RESOLVER="${DNS_RESOLVER:-}"; DNS_SEED_PORTS="${DNS_SEED_PORTS:-9000}"
+DNS_RESOLVER="${DNS_RESOLVER:-}"; DNS_SEED_PORTS="${DNS_SEED_PORTS:-9000}"
 PUBLIC_URL="${PUBLIC_URL:-}"; GENESIS_FILE="${GENESIS_FILE:-}"; ORGANIZATION="${ORGANIZATION:-$NODE_ID}"
 
 K="X-Node-Key: $NODE_API_KEY"
@@ -122,13 +118,6 @@ esac
 [[ "$HTTP_PORT" =~ ^[0-9]+$ ]] || die "HTTP_PORT harus angka"
 [ -f "$GENESIS_FILE" ] || die "file genesis tidak ditemukan: $GENESIS_FILE (salin genesis.json milik jaringan)"
 case "$GENESIS_FILE" in /*) ;; *) GENESIS_FILE="$PWD/$GENESIS_FILE" ;; esac
-ENTRIES=()
-if [ -n "$PEERS" ]; then
-  IFS=',' read -ra ENTRIES <<<"$PEERS"
-  for e in "${ENTRIES[@]}"; do
-    [[ "$e" =~ ^[A-Za-z0-9._-]+=https?://[^/[:space:]]+$ ]] || die "entri PEERS '$e' salah (format id=http://host:port)"
-  done
-fi
 [[ "$DNS_SEED_PORTS" =~ ^[0-9]+(,[0-9]+)*$ ]] || die "DNS_SEED_PORTS harus angka dipisah koma (mis. 9000 atau 9001,9002,9003)"
 [ -z "$DNS_RESOLVER" ] || [[ "$DNS_RESOLVER" =~ ^[^/[:space:]:]+:[0-9]+$ ]] || die "DNS_RESOLVER '$DNS_RESOLVER' salah (format host:port)"
 [ "${SKIP_BUILD:-0}" = 1 ] || command -v go >/dev/null || die "go dibutuhkan untuk build node (atau pakai versi Docker)"
@@ -141,7 +130,7 @@ Ringkasan
   ID node       : $NODE_ID
   Alamat publik : $PUBLIC_URL (port lokal $HTTP_PORT)
   Organisasi    : $ORGANIZATION
-  Peer          : ${PEERS:-DNS seed (resolver: ${DNS_RESOLVER:-sistem}, port node: $DNS_SEED_PORTS)}
+  DNS seed      : seed.lokal.test (resolver: ${DNS_RESOLVER:-sistem}, port node: $DNS_SEED_PORTS)
   Genesis       : $GENESIS_FILE
   Data          : $DATA_DIR
   Daftar jadi validator: $([ "$NO_APPLY" = 1 ] && echo tidak || echo ya)
@@ -153,18 +142,6 @@ fi
 
 # --- langkah ---------------------------------------------------------------------------------------
 target=0 reachable=0
-[ -z "$PEERS" ] || say "memeriksa peer"
-for e in ${ENTRIES[@]+"${ENTRIES[@]}"}; do
-  h=$(get "${e#*=}/p2p/head" 2>/dev/null | field height || true)
-  if [[ "$h" =~ ^[0-9]+$ ]]; then
-    echo "    ${e%%=*} ${e#*=} terjangkau, height $h"
-    reachable=1
-    [ "$h" -le "$target" ] || target=$h
-  else
-    echo "    ${e%%=*} ${e#*=} TIDAK terjangkau (cek IP, port, firewall, NODE_API_KEY)" >&2
-  fi
-done
-[ "$reachable" = 1 ] || [ -z "$PEERS" ] || die "tidak ada peer yang terjangkau"
 
 mkdir -p "$DATA_DIR/blocks"
 if [ "${SKIP_BUILD:-0}" = 1 ]; then
@@ -198,7 +175,6 @@ CHAIN_ID=$chain_id
 NODE_API_KEY=$NODE_API_KEY
 NODE_ID=$NODE_ID
 PUBLIC_URL=$PUBLIC_URL
-PEERS=$PEERS
 DNS_RESOLVER=$DNS_RESOLVER
 DNS_SEED_PORTS=$DNS_SEED_PORTS
 ORGANIZATION=$ORGANIZATION
@@ -213,7 +189,7 @@ if running; then
 else
   say "menjalankan node (log: $DATA_DIR/node.log)"
   nohup env HTTP_ADDR=":$HTTP_PORT" BLOCKS_DIR="$DATA_DIR/blocks" GENESIS_FILE="$GENESIS_FILE" CHAIN_ID="$chain_id" \
-    NODE_API_KEY="$NODE_API_KEY" NODE_ID="$NODE_ID" PUBLIC_URL="$PUBLIC_URL" PEERS="$PEERS" \
+    NODE_API_KEY="$NODE_API_KEY" NODE_ID="$NODE_ID" \
     DNS_RESOLVER="$DNS_RESOLVER" DNS_SEED_PORTS="$DNS_SEED_PORTS" NODE_PRIVATE_KEY="$node_key" \
     bin/node >>"$DATA_DIR/node.log" 2>&1 &
   echo $! >"$PID_FILE"
@@ -226,13 +202,13 @@ until [ "$(get "$LOCAL/p2p/head" 2>/dev/null | field node_id || true)" = "$NODE_
   sleep 1
 done
 
-if [ -z "$PEERS" ]; then
-  # Tanpa PEERS, node mencari peer sendiri lewat DNS seed; tunggu sampai ada yang menjawab.
+# Node mencari peer lewat DNS seed; tunggu sampai ada yang menjawab.
+{
   say "mencari peer lewat DNS seed seed.lokal.test (resolver: ${DNS_RESOLVER:-sistem}, port: $DNS_SEED_PORTS)"
   deadline=$((SECONDS + 30))
   while :; do
     found=""
-    for e in $(get "$LOCAL/p2p/peers" 2>/dev/null | grep -oE '"[A-Za-z0-9._-]+":"https?://[^"]*"' | tr -d '"' | sed 's/:http/=http/' || true); do
+    for e in $(get "$LOCAL/internal/peers" 2>/dev/null | grep -oE '"[A-Za-z0-9._-]+":"https?://[^"]*"' | tr -d '"' | sed 's/:http/=http/' || true); do
       [ "${e%%=*}" != "$NODE_ID" ] || continue
       h=$(get "${e#*=}/p2p/head" 2>/dev/null | field height || true)
       [[ "$h" =~ ^[0-9]+$ ]] || continue
@@ -241,11 +217,11 @@ if [ -z "$PEERS" ]; then
       [ "$h" -le "$target" ] || target=$h
     done
     [ "$reachable" = 1 ] && break
-    [ "$SECONDS" -lt "$deadline" ] || die "DNS seed tidak memberi peer yang aktif. Cek: seed berjalan, DNS_RESOLVER, DNS_SEED_PORTS, NODE_API_KEY; atau isi PEERS manual. Log: $DATA_DIR/node.log"
+    [ "$SECONDS" -lt "$deadline" ] || die "DNS seed tidak memberi peer yang aktif. Cek: dnsseed berjalan dan -bootstrapIPs memuat IP validator, DNS_RESOLVER, DNS_SEED_PORTS, NODE_API_KEY. Log: $DATA_DIR/node.log"
     sleep 1
   done
   echo "    peer ditemukan:$found"
-fi
+}
 
 say "sinkron sampai height >= $target"
 deadline=$((SECONDS + SYNC_TIMEOUT_SECS))
