@@ -181,7 +181,7 @@ Node mencoba sumber berikut berurutan dan memakai yang pertama berisi:
 |---|---|---|
 | (selalu) | `PEERS` | `id=url,id=url`, setara `-addnode` Bitcoin, menang atas sumber lain |
 | 1 | `peers.json` | `BLOCKS_DIR/peers.json` atau `PEERS_FILE`. Objek JSON `{"id": "url"}` |
-| 2 | DNS seed | `DNS_SEEDS=seed.contoh.go.id`, record **TXT** berformat `id=url` |
+| 2 | DNS seed | Bawaan `seed.lokal.test`. Record **A** (IP saja, dari `dnsseed/`) atau record **TXT** `id=url`. Lihat bagian 5.1 |
 | 3 | `genesis.seed_nodes` | bawaan genesis, pilihan terakhir |
 
 Contoh `peers.json` (sudah ada di `deployments/peers.json`):
@@ -196,6 +196,40 @@ Contoh `peers.json` (sudah ada di `deployments/peers.json`):
 **Penting:** alamat di `genesis.seed_nodes` pada deployment dev memakai hostname Docker (`http://node1:9000`) yang hanya terselesaikan di dalam jaringan compose. Dari komputer lain, wajib mengisi `PEERS` atau `peers.json` dengan IP atau domain yang benar. Setelah berjalan, node menyimpan buku alamat hasil peer exchange ke `peers.json` sehingga start berikutnya tidak perlu DNS atau seed.
 
 Batas: peer yang dipelajari dari gossip dibatasi 8 dan tidak boleh memakai id validator. Alamat validator hanya berasal dari sumber tepercaya di atas atau dari URL yang terdaftar di chain.
+
+### 5.1 DNS seed `seed.lokal.test`
+
+Domain `seed.lokal.test` tertanam di node (`DNS_SEEDS`), jadi node yang dijalankan tanpa `PEERS` dan tanpa `peers.json` otomatis menanyakannya. Alurnya:
+
+1. Node meminta record A `seed.lokal.test`; server `dnsseed/` menjawab hingga 10 IP node yang aktif.
+2. Record A tidak memuat port dan id, jadi node mencoba tiap `IP:port` dari `DNS_SEED_PORTS` lewat `GET /p2p/head` (dengan `X-Node-Key` miliknya) dan membaca `node_id` dari jawabannya.
+3. Node yang menjawab menjadi peer awal, lalu peer exchange berjalan seperti biasa dan hasilnya disimpan ke `peers.json`.
+4. Bila DNS seed gagal atau kosong, node jatuh ke `genesis.seed_nodes`. `PEERS` tetap dapat dipakai kapan saja sebagai cadangan manual dan selalu didahulukan.
+
+**Seed harus mengembalikan semua validator.** Peer hasil gossip tidak boleh memakai id validator (lihat batas di atas), jadi validator yang tidak muncul dari DNS seed atau `PEERS` tidak akan dikenal node ini, dan node ini tidak bisa memberi atau menerima suara darinya.
+
+**Menjalankan seed** (di mesin yang bisa dijangkau semua node):
+```bash
+cd dnsseed
+go run . -dnsPort 15353 -p2pPort 9000 -bootstrapIPs 192.168.1.10,192.168.1.11,192.168.1.12
+```
+- `-p2pPort` harus sama dengan port HTTP node. Bawaan `8333` salah untuk proyek ini.
+- `-bootstrapIPs` harus IP LAN node, bukan `127.0.0.1`. Dengan `127.0.0.1`, mesin lain akan menghubungi dirinya sendiri.
+- Crawler hanya memeriksa IP yang tercantum dan tidak belajar IP baru. Validator baru baru bisa ditemukan joiner berikutnya setelah operator seed menambahkan IP-nya dan seed dijalankan ulang.
+- Satu IP dengan beberapa node (layout dev 9001 sampai 9003 di satu mesin) tidak bisa dibedakan lewat record A. Isi `DNS_SEED_PORTS=9001,9002,9003` di node yang bergabung, dan `-p2pPort` salah satunya.
+- Port 5353 dipakai mDNSResponder di macOS (`bind: address already in use`). Pakai port lain seperti `15353`. Port standar `53` butuh hak akses root.
+
+**Mengarahkan node ke seed lokal.** Pilih salah satu:
+- `DNS_RESOLVER=<ip-seed>:15353`, cara paling andal. Node mengirim query langsung ke server itu dan tidak bergantung pada `/etc/resolver`, `hosts`, atau resolver sistem. Di dalam container, jangan pakai `127.0.0.1`; pakai `host.docker.internal:15353` atau IP LAN mesin seed.
+- DNS sistem: teruskan domain itu ke seed, mis. dnsmasq `server=/seed.lokal.test/192.168.1.5#15353`, atau di macOS file `/etc/resolver/seed.lokal.test` berisi `nameserver 192.168.1.5` dan `port 15353`. Node versi `CGO_ENABLED=0` (image Docker) memakai resolver Go yang mengabaikan `/etc/resolver`, jadi untuk Docker tetap pakai `DNS_RESOLVER`.
+
+**Bergabung tanpa mengetik IP peer:**
+```bash
+DNS_RESOLVER=192.168.1.5:15353 DNS_SEED_PORTS=9000 ./scripts/join-validator.sh up
+```
+Kosongkan isian `PEERS` saat ditanya (skrip lalu menanyakan `DNS_RESOLVER` dan `DNS_SEED_PORTS`). Skrip menunggu sampai ada peer yang menjawab, mencetak id yang ditemukan, lalu melanjutkan seperti biasa. Periksa daftar itu: bila ada validator yang tidak tercantum, tambahkan IP-nya ke seed atau isi `PEERS`.
+
+Dengan `DNS_SEEDS` bawaan dan resolver yang menjatuhkan query TXT, boot pertama tanpa `PEERS` bisa menunggu sekitar 10 detik sebelum jatuh ke sumber berikutnya. Itu hanya terjadi sekali karena hasilnya disimpan di `peers.json`.
 
 ## 6. Jalur B: Validator
 
@@ -304,7 +338,9 @@ Konsensus tetap aman di kedua mode: proposal harus membawa tanda tangan proposer
 | `PUBLIC_URL` | kosong | Alamat yang diumumkan ke peer |
 | `PEERS` | kosong | `id=url,...`, selalu menang |
 | `PEERS_FILE` | `BLOCKS_DIR/peers.json` | Buku alamat tersimpan |
-| `DNS_SEEDS` | kosong | Domain dipisah koma, TXT `id=url` |
+| `DNS_SEEDS` | `seed.lokal.test` | Domain seed dipisah koma. `none` = matikan DNS seed. Bawaan dilewati bila `PEERS` terisi, kecuali `DNS_SEEDS` diisi eksplisit |
+| `DNS_RESOLVER` | kosong | `host:port` server DNS seed, mis. `127.0.0.1:15353`. Kosong = DNS sistem |
+| `DNS_SEED_PORTS` | `9000` | Port HTTP node yang dicoba pada tiap IP hasil record A, dipisah koma |
 | `P2P_PUBLIC` | `false` | `true` = `/p2p/*` tanpa `X-Node-Key` |
 | `HTTP_ADDR` | `:9000` | Alamat listen |
 | `SYNC_INTERVAL_MS` | `3000` | Jeda sinkron berkala |
