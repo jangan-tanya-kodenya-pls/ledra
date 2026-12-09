@@ -26,19 +26,27 @@ Jalur validator adalah jalur observer ditambah tiga langkah (pendaftaran, voting
 
 ## Jalan pintas: skrip otomatis untuk validator
 
-`scripts/join-validator.sh` menjalankan jalur validator dari awal: cek peer, build, buat identitas, tulis env, start node, tunggu sinkron, lalu apply. Ia aman dijalankan ulang (identitas tidak ditimpa, apply tidak dikirim dua kali).
+`scripts/join-validator.sh` menjalankan jalur validator dari awal: cek peer, build, buat identitas, start node, tunggu sinkron, lalu apply. Skrip ini bash murni (butuh `bash`, `curl`, `grep`, `sed`, dan `go` untuk build), dan aman dijalankan ulang: identitas tidak ditimpa dan apply tidak dikirim dua kali.
 
 ```bash
-PEERS=node1=http://<ip-a>:9001,node2=http://<ip-a>:9002,node3=http://<ip-a>:9003 \
-NODE_ID=device-b ./scripts/join-validator.sh        # sama dengan: up
-./scripts/join-validator.sh status                  # perlu PEERS dan NODE_ID yang sama
+./scripts/join-validator.sh            # sama dengan: up. Nilai yang belum diset akan ditanyakan
+./scripts/join-validator.sh status     # height, status Anda (member/applied), anggota, pemohon, suara
 ./scripts/join-validator.sh stop
 ```
 
+Di terminal interaktif skrip menanyakan: ID node, port, `NODE_API_KEY`, alamat semua validator (`PEERS`), alamat publik node ini, nama organisasi, dan file genesis. Tiap pertanyaan punya default (alamat publik diisi IP LAN yang terdeteksi, genesis `deployments/genesis.json`) dan di akhir ada ringkasan untuk dikonfirmasi. Saat dijalankan ulang, defaultnya diambil dari jalan sebelumnya.
+
+Tanpa terminal (CI, SSH tanpa tty), set lewat environment:
+```bash
+NODE_ID=device-b YES=1 \
+PEERS=node1=http://<ip-a>:9001,node2=http://<ip-a>:9002,node3=http://<ip-a>:9003 \
+PUBLIC_URL=http://<ip-b>:9000 ./scripts/join-validator.sh
+```
+
 - `PEERS` harus memuat **semua** validator saat ini, karena validator genesis tidak punya URL di chain.
-- Opsional: `PUBLIC_URL` (default: IP LAN + `HTTP_PORT`), `HTTP_PORT` (9000), `NODE_API_KEY` (`dev-node-key`), `GENESIS_FILE`, `DATA_DIR` (`data/validator-<id>`), `ORGANIZATION`, `NO_APPLY=1` (hanya jalan sebagai observer).
-- Skrip **tidak bisa menyetujui dirinya sendiri**: operator validator yang ada tetap harus memberi suara `ADD` (perintahnya dicetak di akhir).
-- Key disimpan di `DATA_DIR/identity.env` (izin 600). Cadangkan dan jangan dibagikan.
+- Variabel lain: `HTTP_PORT` (9000), `NODE_API_KEY` (`dev-node-key`), `GENESIS_FILE`, `ORGANIZATION`, `DATA_DIR` (`data/validator-<id>`), `NO_APPLY=1` (hanya jadi observer), `YES=1` (lewati konfirmasi), `SYNC_TIMEOUT_SECS` (180).
+- Skrip **tidak bisa menyetujui dirinya sendiri**: operator validator yang ada tetap harus memberi suara `ADD`. Jumlah suara yang dibutuhkan dan perintahnya dicetak di akhir.
+- Key disimpan di `DATA_DIR/identity.env` (izin 600). Cadangkan dan jangan dibagikan. `DATA_DIR/node.env` hanya catatan nilai terakhir dan bukan untuk di-source.
 
 Bagian berikut menjelaskan langkah yang sama secara manual.
 
