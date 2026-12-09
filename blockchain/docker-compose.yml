@@ -1,14 +1,4 @@
 services:
-  # DNS seed (dnsseed/): the only way nodes find each other. It answers seed.lokal.test with the IPs of the
-  # validators below that accept TCP on the node port, so those IPs are pinned on the compose network.
-  dnsseed:
-    build:
-      context: ../dnsseed
-    command: ["-dnsPort", "5353", "-p2pPort", "9000", "-crawlInterval", "2s", "-bootstrapIPs", "172.28.0.11,172.28.0.12,172.28.0.13"]
-    networks:
-      default:
-        ipv4_address: 172.28.0.5
-
   postgres:
     image: postgres:17-alpine
     environment:
@@ -32,12 +22,11 @@ services:
       context: .
       dockerfile: deployments/Dockerfile
     command: ["/app/bin/node"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # dnsseed runs on the host, see common.env
     env_file:
       - deployments/env/common.env
       - deployments/env/node1.env
-    networks:
-      default:
-        ipv4_address: 172.28.0.11
     ports:
       - "${NODE1_PORT:-9001}:9000"
     volumes:
@@ -45,8 +34,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      dnsseed:
-        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:9000/healthz"]
       interval: 2s
@@ -58,6 +45,8 @@ services:
     image: golang-blockchain:dev
     profiles: ["observer"]
     command: ["/app/bin/node"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # dnsseed runs on the host, see common.env
     env_file:
       - deployments/env/common.env
       - deployments/env/observer1.env
@@ -74,6 +63,8 @@ services:
     image: golang-blockchain:dev
     profiles: ["outsider"]
     command: ["/app/bin/node"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # dnsseed runs on the host, see common.env
     env_file:
       - deployments/env/common.env
       - deployments/env/lembaga-x.env
@@ -91,12 +82,11 @@ services:
       context: .
       dockerfile: deployments/Dockerfile
     command: ["/app/bin/node"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # dnsseed runs on the host, see common.env
     env_file:
       - deployments/env/common.env
       - deployments/env/node2.env
-    networks:
-      default:
-        ipv4_address: 172.28.0.12
     ports:
       - "${NODE2_PORT:-9002}:9000"
     volumes:
@@ -104,8 +94,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      dnsseed:
-        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:9000/healthz"]
       interval: 2s
@@ -118,12 +106,11 @@ services:
       context: .
       dockerfile: deployments/Dockerfile
     command: ["/app/bin/node"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # dnsseed runs on the host, see common.env
     env_file:
       - deployments/env/common.env
       - deployments/env/node3.env
-    networks:
-      default:
-        ipv4_address: 172.28.0.13
     ports:
       - "${NODE3_PORT:-9003}:9000"
     volumes:
@@ -131,8 +118,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      dnsseed:
-        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:9000/healthz"]
       interval: 2s
@@ -207,12 +192,6 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
-
-networks:
-  default:
-    ipam:
-      config:
-        - subnet: 172.28.0.0/24
 
 volumes:
   pgdata:

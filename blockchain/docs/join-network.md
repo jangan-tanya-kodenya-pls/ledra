@@ -298,7 +298,7 @@ Konsensus tetap aman di kedua mode: proposal harus membawa tanda tangan proposer
 ## 8. Skenario dua komputer di LAN
 
 1. Di komputer utama, cari IP LAN (`ipconfig getifaddr en0` di macOS) dan jalankan stack. Pakai port host default 9001–9003, atau samakan dengan override Anda.
-2. Jalankan seed yang menjangkau komputer utama (bagian 5.1), di komputer mana pun di LAN: `go run . -dnsPort 15353 -p2pPort 9001 -bootstrapIPs <ip-utama>` dari folder `dnsseed`. Ketiga node ada di satu IP dengan port 9001–9003, jadi di komputer kedua isi `DNS_RESOLVER=<ip-seed>:15353` dan `DNS_SEED_PORTS=9001,9002,9003`. (Service `dnsseed` di compose hanya terjangkau dari dalam jaringan compose.)
+2. Jalankan seed yang menjangkau komputer utama (bagian 5.1), di komputer mana pun di LAN: `go run . -dnsPort 15353 -p2pPort 9001 -bootstrapIPs <ip-utama>` dari folder `dnsseed`. Ketiga node ada di satu IP dengan port 9001–9003, jadi di komputer kedua isi `DNS_RESOLVER=<ip-seed>:15353` dan `DNS_SEED_PORTS=9001,9002,9003`. Untuk stack compose di komputer utama, jalankan `dnsseed` di host dengan `-bootstrapIPs <ip-LAN-komputer-utama>` (bukan `127.0.0.1`) dan `-p2pPort 9001`; node di compose sudah diarahkan ke `host.docker.internal:15353` dan port 9001–9003 oleh `deployments/env/common.env`.
 3. Jalankan node (bagian 4.2), lalu verifikasi (4.4).
 4. Kalau gagal tersambung: cek firewall komputer utama, Wi-Fi dengan *client isolation* (umum di jaringan kantor atau kampus), dan jam kedua komputer.
 

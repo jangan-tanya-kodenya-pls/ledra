@@ -357,7 +357,7 @@ File: `deployments/env/common.env`, `node1.env`, `node2.env`, `node3.env`, `api.
 | `NODE_PRIVATE_KEY` | node | hasil keygen | base64 seed 32 byte |
 | `LEADER_ID` | node | `node1` | |
 | `DNS_SEEDS` | node | `seed.lokal.test` | Satu-satunya sumber peer; `none` mematikan |
-| `DNS_RESOLVER` | node | `172.28.0.5:5353` | Server DNS seed (host:port); kosong = DNS sistem |
+| `DNS_RESOLVER` | node | `host.docker.internal:15353` | Server DNS seed (host:port); kosong = DNS sistem |
 | `DNS_SEED_PORTS` | node | `9000` | Port HTTP node yang dicoba pada tiap IP hasil record A |
 | `NODE_API_KEY` | node, api, worker | `dev-node-key` | Header `X-Node-Key` |
 | `BLOCK_INTERVAL_MS` | node | `1000` | |

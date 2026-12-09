@@ -203,4 +203,4 @@ docker compose --profile observer up -d observer1   # lihat deployments/env/obse
 curl -H 'X-Node-Key: dev-node-key' localhost:9010/internal/chain/verify
 ```
 
-Observer hanya butuh `genesis.json`, `CHAIN_ID`, `NODE_ID`, dan penyimpanan blok. Ia menemukan validator lewat DNS seed (compose menjalankan service `dnsseed`).
+Observer hanya butuh `genesis.json`, `CHAIN_ID`, `NODE_ID`, dan penyimpanan blok. Ia menemukan validator lewat DNS seed (jalankan `dnsseed/` di host; compose mengarahkan node ke sana lewat `host.docker.internal`, lihat `deployments/env/common.env`).
