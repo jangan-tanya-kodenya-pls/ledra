@@ -26,7 +26,7 @@ Jalur validator adalah jalur observer ditambah tiga langkah (pendaftaran, voting
 
 ## Jalan pintas: skrip otomatis untuk validator
 
-`scripts/join-validator.sh` menjalankan jalur validator dari awal: cek peer, build, buat identitas, start node, tunggu sinkron, lalu apply. Skrip ini bash murni (butuh `bash`, `curl`, `grep`, `sed`, dan `go` untuk build), dan aman dijalankan ulang: identitas tidak ditimpa dan apply tidak dikirim dua kali.
+`scripts/join-validator.sh` (Linux dan macOS; untuk Windows pakai versi Docker di bawah) menjalankan jalur validator dari awal: cek peer, build, buat identitas, start node, tunggu sinkron, lalu apply. Skrip ini bash murni (butuh `bash`, `curl`, `grep`, `sed`, dan `go` untuk build), dan aman dijalankan ulang: identitas tidak ditimpa dan apply tidak dikirim dua kali.
 
 ```bash
 ./scripts/join-validator.sh            # sama dengan: up. Nilai yang belum diset akan ditanyakan
@@ -47,6 +47,56 @@ PUBLIC_URL=http://<ip-b>:9000 ./scripts/join-validator.sh
 - Variabel lain: `HTTP_PORT` (9000), `NODE_API_KEY` (`dev-node-key`), `GENESIS_FILE`, `ORGANIZATION`, `DATA_DIR` (`data/validator-<id>`), `NO_APPLY=1` (hanya jadi observer), `YES=1` (lewati konfirmasi), `SYNC_TIMEOUT_SECS` (180).
 - Skrip **tidak bisa menyetujui dirinya sendiri**: operator validator yang ada tetap harus memberi suara `ADD`. Jumlah suara yang dibutuhkan dan perintahnya dicetak di akhir.
 - Key disimpan di `DATA_DIR/identity.env` (izin 600). Cadangkan dan jangan dibagikan. `DATA_DIR/node.env` hanya catatan nilai terakhir dan bukan untuk di-source.
+
+## Jalan pintas lintas-OS: Docker (Linux, macOS, Windows)
+
+Skrip yang sama tersedia sebagai image Docker, jadi satu-satunya syarat adalah Docker (Docker Desktop di macOS dan Windows). Tidak perlu Go, bash, atau PowerShell.
+
+**1. Build image sekali** (di folder repo, perintah sama di semua OS):
+```bash
+docker build -f deployments/Dockerfile --target validator -t join-validator .
+```
+
+**2. Jalankan pertama kali, interaktif** (skrip menanyakan ID node, `NODE_API_KEY`, alamat semua validator, alamat publik, organisasi, genesis):
+```bash
+docker run -it --name validator -v validator-data:/data -p 9000:9000 join-validator
+```
+Di Linux tambahkan `--add-host=host.docker.internal:host-gateway` kalau peer berada di mesin yang sama dengan Docker ini.
+
+- **Alamat publik** harus alamat yang bisa dijangkau validator lain, yaitu IP LAN mesin ini dan port yang dipublikasikan, misalnya `http://192.168.1.20:9000`. Dari dalam container, IP container tidak berguna sehingga skrip sengaja tidak menebaknya. Cari IP: macOS `ipconfig getifaddr en0`, Linux `hostname -I`, Windows `ipconfig`.
+- **Alamat validator (`PEERS`)** adalah alamat host validator yang ada, misalnya `node1=http://192.168.137.88:9001,node2=http://192.168.137.88:9002,node3=http://192.168.137.88:9003`.
+- **Genesis** default adalah `deployments/genesis.json` yang ikut di image. Untuk genesis lain: `-v "$PWD/genesis.json:/genesis.json:ro" -e GENESIS_FILE=/genesis.json`.
+
+Setelah pendaftaran terkirim, skrip mencetak jumlah suara yang dibutuhkan dan perintah voting untuk validator lain, lalu menahan container di foreground sambil menampilkan log node.
+
+**3. Jalankan seterusnya di latar belakang.** Konfigurasi dan identitas tersimpan di volume `validator-data`, jadi tidak ditanyakan lagi:
+```bash
+docker start validator
+docker update --restart unless-stopped validator     # opsional: hidup lagi setelah reboot
+```
+
+**Operasi sehari-hari**
+```bash
+docker logs -f validator                                              # log node
+docker exec validator /app/scripts/join-validator.sh status          # height, status anggota/pemohon, suara
+docker stop validator                                                 # berhenti dengan rapi
+```
+
+**Tanpa terminal** (otomasi atau server tanpa tty), semua nilai lewat `-e`:
+```bash
+docker run -d --name validator -v validator-data:/data -p 9000:9000 --restart unless-stopped \
+  -e NODE_ID=device-b -e YES=1 -e PUBLIC_URL=http://192.168.1.20:9000 \
+  -e PEERS=node1=http://192.168.137.88:9001,node2=http://192.168.137.88:9002,node3=http://192.168.137.88:9003 \
+  join-validator
+```
+Di PowerShell, ganti `\` di akhir baris dengan backtick (`` ` ``) atau tulis dalam satu baris.
+
+**Yang perlu diketahui**
+- Gunakan **named volume** (`validator-data`) seperti di atas. Bind mount dari host Linux dimiliki root dan tidak bisa ditulis user `app` di dalam container.
+- **Identitas (private key) ada di volume**, di `/data/identity.env`. Cadangkan: `docker run --rm -v validator-data:/data -v "$PWD":/backup alpine cp /data/identity.env /backup/`. Menghapus volume berarti kehilangan identitas, dan ID itu tidak bisa dipakai lagi dengan key baru (`GOV_ID_TAKEN`).
+- **Firewall:** port yang dipublikasikan harus bisa dimasuki dari LAN. Di Windows, izinkan lewat Windows Defender Firewall (PowerShell sebagai Administrator: `New-NetFirewallRule -DisplayName validator-9000 -Direction Inbound -Protocol TCP -LocalPort 9000 -Action Allow`).
+- **Ctrl+C** pada container interaktif menghentikan node dengan rapi, tetapi `docker stop` lebih baik (exit code 0).
+- Mengganti port host (`-p 9100:9000`) berarti `PUBLIC_URL` harus memakai 9100. Port di dalam container tetap 9000.
 
 Bagian berikut menjelaskan langkah yang sama secara manual.
 
