@@ -31,6 +31,12 @@ type TxStatusResponse struct {
 	Receipt     *blockchain.Receipt    `json:"receipt,omitempty"`
 }
 
+// ValidatorsResponse matches GET /p2p/validators: the on-chain validator set plus the current slot leader.
+type ValidatorsResponse struct {
+	blockchain.ValidatorSetSnapshot
+	SlotLeader string `json:"slot_leader"`
+}
+
 // Client talks to internal node endpoints over HTTP using X-Node-Key authentication.
 type Client struct {
 	nodeURLs   []string
@@ -239,6 +245,15 @@ func (c *Client) GetAnyHead(ctx context.Context) (blockchain.HeadInfo, error) {
 	var out blockchain.HeadInfo
 	err := c.withFallback(ctx, func(base string) error {
 		return c.doJSON(ctx, http.MethodGet, base+"/internal/chain/head", nil, &out)
+	})
+	return out, err
+}
+
+// GetValidators fetches the on-chain validator set, applications and votes from the first reachable node.
+func (c *Client) GetValidators(ctx context.Context) (ValidatorsResponse, error) {
+	var out ValidatorsResponse
+	err := c.withFallback(ctx, func(base string) error {
+		return c.doJSON(ctx, http.MethodGet, base+"/p2p/validators", nil, &out)
 	})
 	return out, err
 }

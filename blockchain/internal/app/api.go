@@ -35,6 +35,7 @@ type APINodeClient interface {
 	GetTx(ctx context.Context, hash string) (nodeclient.TxStatusResponse, error)
 	GetHead(ctx context.Context, peerURL string) (blockchain.HeadInfo, error)
 	GetAnyHead(ctx context.Context) (blockchain.HeadInfo, error)
+	GetValidators(ctx context.Context) (nodeclient.ValidatorsResponse, error)
 	VerifyChain(ctx context.Context, nodeURL string) (blockchain.VerifyResult, error)
 	GetRangeBlocks(ctx context.Context, from uint64, limit int) ([]blockchain.Block, error)
 	GetBlock(ctx context.Context, height uint64) (blockchain.Block, error)
@@ -278,6 +279,7 @@ func NewAPIApp(deps APIDeps) *APIApp {
 		v1.GET("/explorer/tx/:hash", optionalAuth, explorerHandler.HandleGetTx)
 		v1.GET("/explorer/verify", explorerHandler.HandleVerify)
 		v1.GET("/explorer/nodes", explorerHandler.HandleNodes)
+		v1.GET("/explorer/validators", explorerHandler.HandleValidators)
 
 		v1.GET("/audit/projects/:id/trail", requireAdminOrAuditor, explorerHandler.HandleAuditProjectTrail)
 		v1.GET("/audit/rejections", requireAdminOrAuditor, explorerHandler.HandleAuditRejections)

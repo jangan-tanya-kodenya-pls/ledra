@@ -74,3 +74,38 @@ func TestClientFallbackAndAuth(t *testing.T) {
 	require.ErrorAs(t, err, &coded)
 	assert.Equal(t, internalhttp.ErrUnauthorized, coded.ErrorCode())
 }
+
+func TestGetValidatorsDecodesSetAndFallsBack(t *testing.T) {
+	t.Parallel()
+
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	// Same shape as the node's handleGetValidators response.
+	r.GET("/p2p/validators", internalhttp.NodeKeyMiddleware("k"), func(c *gin.Context) {
+		internalhttp.WriteData(c, http.StatusOK, gin.H{
+			"quorum":       2,
+			"validators":   []gin.H{{"id": "node1"}, {"id": "lembaga-x", "url": "http://x:9000"}},
+			"applications": []gin.H{{"id": "lembaga-y"}},
+			"votes":        gin.H{"ADD:lembaga-y": []string{"node1"}},
+			"slot_leader":  "lembaga-x",
+		})
+	})
+	transport := fnTransport(func(req *http.Request) (*http.Response, error) {
+		if req.URL.Host == "down" {
+			return nil, assert.AnError
+		}
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		return rec.Result(), nil
+	})
+	client := nodeclient.NewWithHTTPClient([]string{"http://down", "http://up"}, "k", &http.Client{Transport: transport})
+
+	got, err := client.GetValidators(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, 2, got.Quorum)
+	require.Len(t, got.Validators, 2)
+	assert.Equal(t, "http://x:9000", got.Validators[1].URL)
+	require.Len(t, got.Applications, 1)
+	assert.Equal(t, []string{"node1"}, got.Votes["ADD:lembaga-y"])
+	assert.Equal(t, "lembaga-x", got.SlotLeader)
+}

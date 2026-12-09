@@ -286,6 +286,16 @@ func (f *fakeNodeClient) GetAnyHead(ctx context.Context) (blockchain.HeadInfo, e
 	return f.GetHead(ctx, "http://node1:9000")
 }
 
+func (f *fakeNodeClient) GetValidators(context.Context) (nodeclient.ValidatorsResponse, error) {
+	return nodeclient.ValidatorsResponse{
+		ValidatorSetSnapshot: blockchain.ValidatorSetSnapshot{
+			Quorum:     2,
+			Validators: []blockchain.ValidatorInfo{{ID: "node1"}, {ID: "node2"}, {ID: "node3"}},
+		},
+		SlotLeader: "node1",
+	}, nil
+}
+
 func (f *fakeNodeClient) VerifyChain(_ context.Context, _ string) (blockchain.VerifyResult, error) {
 	return blockchain.VerifyResult{Valid: true, Height: 1}, nil
 }
@@ -473,6 +483,7 @@ func TestAPIAccessControlMatrix(t *testing.T) {
 		{"explorer block 0", http.MethodGet, "/api/v1/explorer/blocks/0", http.StatusOK, true, true},
 		{"explorer verify", http.MethodGet, "/api/v1/explorer/verify?node=node1", http.StatusOK, true, true},
 		{"explorer nodes", http.MethodGet, "/api/v1/explorer/nodes", http.StatusOK, true, true},
+		{"explorer validators", http.MethodGet, "/api/v1/explorer/validators", http.StatusOK, true, true},
 		{"audit trail", http.MethodGet, "/api/v1/audit/projects/prj-1/trail", http.StatusUnauthorized, true, true},
 		{"audit rejections", http.MethodGet, "/api/v1/audit/rejections", http.StatusUnauthorized, true, true},
 	}

@@ -23,6 +23,7 @@ type NodeClient interface {
 	NodeURLs() []string
 	GetHead(ctx context.Context, peerURL string) (blockchain.HeadInfo, error)
 	GetAnyHead(ctx context.Context) (blockchain.HeadInfo, error)
+	GetValidators(ctx context.Context) (nodeclient.ValidatorsResponse, error)
 	GetRangeBlocks(ctx context.Context, from uint64, limit int) ([]blockchain.Block, error)
 	GetBlock(ctx context.Context, height uint64) (blockchain.Block, error)
 	GetTx(ctx context.Context, hash string) (nodeclient.TxStatusResponse, error)
@@ -200,6 +201,17 @@ func (h *Handler) HandleNodes(c *gin.Context) {
 	wg.Wait()
 
 	internalhttp.WriteData(c, nethttp.StatusOK, statuses)
+}
+
+// HandleValidators handles GET /api/v1/explorer/validators (public): validator set, quorum,
+// pending applications and approval votes, read from the chain through any reachable node.
+func (h *Handler) HandleValidators(c *gin.Context) {
+	res, err := h.nodes.GetValidators(c.Request.Context())
+	if err != nil {
+		internalhttp.WriteDomainError(c, err)
+		return
+	}
+	internalhttp.WriteData(c, nethttp.StatusOK, res)
 }
 
 // HandleAuditProjectTrail handles GET /api/v1/audit/projects/:id/trail (ADMIN, AUDITOR; unmasked).
