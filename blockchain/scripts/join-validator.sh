@@ -9,6 +9,10 @@
 # set semuanya lewat environment. Hanya butuh bash, curl, grep, sed, dan go (untuk build).
 #   NODE_ID, PEERS, PUBLIC_URL, HTTP_PORT, NODE_API_KEY, GENESIS_FILE, ORGANIZATION, DATA_DIR,
 #   NO_APPLY=1 (hanya jadi observer), YES=1 (lewati konfirmasi), SYNC_TIMEOUT_SECS
+# Dipakai juga di dalam container (target "validator" di deployments/Dockerfile, yang mengisi
+#   IN_DOCKER=1 FOREGROUND=1 SKIP_BUILD=1 DATA_DIR=/data): tanpa build, tanpa auto-deteksi IP,
+#   node dipertahankan di foreground, dan konfigurasi tersimpan dipakai tanpa bertanya.
+# Windows: jalankan lewat Docker (docs/join-network.md); skrip ini tidak mendukung Git Bash.
 #
 # PEERS harus memuat SEMUA validator saat ini (id=url,...): validator genesis tidak punya URL di chain,
 # jadi node ini hanya bisa kirim/terima suara dengan yang ia kenal di sini.
@@ -19,15 +23,19 @@ CMD="${1:-up}"
 die() { echo "ERROR: $*" >&2; exit 1; }
 say() { echo "==> $*"; }
 case "$CMD" in up | status | stop) ;; *) die "pemakaian: $0 [up|status|stop]" ;; esac
+case "$(uname -s)" in MINGW* | MSYS* | CYGWIN*) die "Windows: jalankan lewat Docker (lihat docs/join-network.md), bukan skrip bash ini" ;; esac
 
-lan_ip() { ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | { read -r first _; echo "$first"; } || true; }
+lan_ip() { [ "${IN_DOCKER:-0}" != 1 ] || return 0; ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | { read -r first _; echo "$first"; } || true; }
 
 # --- input ---------------------------------------------------------------------------------------
-# ask VAR "pertanyaan" "default": lewati bila VAR sudah diset; tanya bila ada terminal; selain itu pakai default.
+# Bertanya hanya di terminal interaktif. Di container, konfigurasi yang sudah tersimpan dipakai apa adanya,
+# karena container yang dijalankan ulang dengan -t punya terminal tetapi tidak ada yang mengetik.
+interactive() { [ -t 0 ] && ! { [ "${IN_DOCKER:-0}" = 1 ] && [ -f "${DATA_DIR:-/nonexistent}/node.env" ]; }; }
+# ask VAR "pertanyaan" "default": lewati bila VAR sudah diset; tanya bila interaktif; selain itu pakai default.
 ask() {
   local var=$1 prompt=$2 def=${3:-} ans=
   if [ -z "${!var:-}" ]; then
-    if [ -t 0 ]; then
+    if interactive; then
       read -r -p "$prompt${def:+ [$def]}: " ans
     fi
     printf -v "$var" '%s' "${ans:-$def}"
@@ -37,6 +45,7 @@ ask() {
 # saved KEY: nilai dari node.env hasil jalan sebelumnya (jadi default saat dijalankan ulang).
 saved() { [ -f "$DATA_DIR/node.env" ] || return 0; sed -n "s/^$1=//p" "$DATA_DIR/node.env" | head -1; }
 
+if [ -z "${NODE_ID:-}" ] && [ -n "${DATA_DIR:-}" ]; then NODE_ID=$(saved NODE_ID); fi
 ask NODE_ID "ID node (huruf, angka, . _ - ; maks 64)" ""
 [[ "$NODE_ID" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "NODE_ID harus sesuai [A-Za-z0-9._-]{1,64}"
 DATA_DIR="${DATA_DIR:-data/validator-$NODE_ID}"
@@ -109,10 +118,10 @@ IFS=',' read -ra ENTRIES <<<"$PEERS"
 for e in "${ENTRIES[@]}"; do
   [[ "$e" =~ ^[A-Za-z0-9._-]+=https?://[^/[:space:]]+$ ]] || die "entri PEERS '$e' salah (format id=http://host:port)"
 done
-command -v go >/dev/null || die "go dibutuhkan untuk build node"
+[ "${SKIP_BUILD:-0}" = 1 ] || command -v go >/dev/null || die "go dibutuhkan untuk build node (atau pakai versi Docker)"
 command -v curl >/dev/null || die "curl dibutuhkan"
 
-if [ -t 0 ] && [ "${YES:-0}" != 1 ]; then
+if interactive && [ "${YES:-0}" != 1 ]; then
   cat <<EOF
 
 Ringkasan
@@ -144,9 +153,14 @@ for e in "${ENTRIES[@]}"; do
 done
 [ "$reachable" = 1 ] || die "tidak ada peer yang terjangkau"
 
-say "build node dan keygen"
-mkdir -p bin "$DATA_DIR/blocks"
-go build -o bin/ ./cmd/node ./cmd/keygen
+mkdir -p "$DATA_DIR/blocks"
+if [ "${SKIP_BUILD:-0}" = 1 ]; then
+  [ -x bin/node ] && [ -x bin/keygen ] || die "SKIP_BUILD=1 tetapi bin/node atau bin/keygen tidak ada"
+else
+  say "build node dan keygen"
+  mkdir -p bin
+  go build -o bin/ ./cmd/node ./cmd/keygen
+fi
 
 ID_FILE="$DATA_DIR/identity.env"
 if [ ! -s "$ID_FILE" ]; then
@@ -177,6 +191,8 @@ NODE_PRIVATE_KEY=$node_key
 EOF
 )
 
+# Di container, pid dari run sebelumnya bisa kebetulan dipakai proses lain; container baru selalu mulai bersih.
+[ "${FOREGROUND:-0}" != 1 ] || rm -f "$PID_FILE"
 if running; then
   say "node sudah berjalan (pid $(cat "$PID_FILE"))"
 else
@@ -241,6 +257,7 @@ snapshot
 me=$(status_of_me)
 if [ "$me" != member ]; then
   members=$(seg validators votes | list_ids | grep -c . || true)
+  if [ "${IN_DOCKER:-0}" = 1 ]; then status_hint="docker exec <nama-container> $0 status"; else status_hint="NODE_ID=$NODE_ID $0 status"; fi
   cat <<EOF
 
 Berikutnya: validator yang ada harus menyetujui $NODE_ID; ADD butuh $((members / 2 + 1)) suara.
@@ -249,8 +266,18 @@ Operator tiap validator menjalankan, ke node mereka sendiri:
   curl -s -H 'X-Node-Key: <NODE_API_KEY mereka>' -H 'Content-Type: application/json' \\
     -X POST <url-node-mereka>/internal/validators/vote -d '{"candidate_id":"$NODE_ID","action":"ADD"}'
 
-Cek progres: NODE_ID=$NODE_ID $0 status
+Cek progres: $status_hint
 EOF
 else
   say "selesai: $NODE_ID adalah validator dan akan mengusulkan dan memberi suara pada gilirannya"
+fi
+
+if [ "${FOREGROUND:-0}" = 1 ]; then
+  pid=$(cat "$PID_FILE")
+  trap 'stopping=1; kill "$pid" 2>/dev/null || true' TERM INT
+  say "node berjalan di foreground (Ctrl+C atau docker stop untuk berhenti); log node:"
+  tail -n 0 -F "$DATA_DIR/node.log" &
+  while kill -0 "$pid" 2>/dev/null; do sleep 1; done
+  [ "${stopping:-0}" = 1 ] && exit 0
+  die "node berhenti; lihat log di atas"
 fi
