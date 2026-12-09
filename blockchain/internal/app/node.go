@@ -43,8 +43,7 @@ type NodeDeps struct {
 	Genesis        *blockchain.Genesis
 	Peers          map[string]string
 	NodeAPIKey     string
-	P2PPublic      bool   // serve /p2p/* without X-Node-Key so anyone can run a full node
-	PublicURL      string // advertised in /p2p/peers
+	P2PPublic      bool // serve /p2p/* without X-Node-Key so anyone can run a full node
 	Store          blockchain.BlockStore
 	PeerClient     blockchain.PeerClient
 	Logger         *slog.Logger
@@ -93,7 +92,7 @@ func NewNodeApp(ctx context.Context, deps NodeDeps) (*NodeApp, error) {
 		nodeID:    deps.NodeID,
 		privKey:   deps.PrivKey,
 	}
-	app.Router = app.buildRouter(deps.NodeAPIKey, deps.P2PPublic, deps.PublicURL)
+	app.Router = app.buildRouter(deps.NodeAPIKey, deps.P2PPublic)
 	return app, nil
 }
 
@@ -117,32 +116,22 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 		}
 	}
 
-	peers, err := cfg.PeerMap()
-	if err != nil {
-		return fmt.Errorf("parse peers: %w", err)
-	}
-	// Explicit PEERS (like -addnode) always apply; discovery fills the rest.
+	// Discovery is DNS seeds only, like Bitcoin's first contact. It is asked again in the background, so a seed
+	// that is down or has not seen the other nodes yet just means this node starts alone and catches up later.
 	resolver := p2p.NewResolver(cfg.DNSResolver)
-	// The hardcoded default seed is a fallback for nodes with nothing configured. With explicit PEERS it is
-	// skipped, so a resolver that drops TXT queries cannot delay boot by seconds for networks that never use it.
-	dnsSeeds := cfg.DNSSeeds
-	if len(peers) > 0 && !cfg.DNSSeedsSet {
-		dnsSeeds = nil
+	discover := func(ctx context.Context) map[string]string {
+		return p2p.Discover(ctx, p2p.Sources{
+			DNSSeeds: cfg.DNSSeeds, LookupHost: resolver.LookupHost, Probe: p2p.NewHTTPProbe(cfg.NodeAPIKey),
+			SeedPorts: cfg.DNSSeedPorts, Logger: logger,
+		})
 	}
-	for id, u := range p2p.Bootstrap(ctx, p2p.Sources{
-		PeersFile:  cfg.PeersFile,
-		DNSSeeds:   dnsSeeds,
-		SeedNodes:  genesis.SeedNodes,
-		LookupTXT:  resolver.LookupTXT,
-		LookupHost: resolver.LookupHost,
-		Probe:      p2p.NewHTTPProbe(cfg.NodeAPIKey),
-		SeedPorts:  cfg.DNSSeedPorts,
-		Logger:     logger,
-	}) {
-		if _, set := peers[id]; !set && id != cfg.NodeID {
+	peers := map[string]string{}
+	for id, u := range discover(ctx) {
+		if id != cfg.NodeID {
 			peers[id] = u
 		}
 	}
+	logger.Info("p2p: initial peers from DNS seed", slog.Int("peers", len(peers)))
 
 	var store blockchain.BlockStore
 	if cfg.BlocksDir != "" {
@@ -173,7 +162,6 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 		Peers:          peers,
 		NodeAPIKey:     cfg.NodeAPIKey,
 		P2PPublic:      cfg.P2PPublic,
-		PublicURL:      cfg.PublicURL,
 		Store:          store,
 		PeerClient:     peerClient,
 		Logger:         logger,
@@ -207,12 +195,7 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 		defer close(loopDone)
 		nodeApp.Consensus.Run(loopCtx)
 	}()
-	advertise := ""
-	if cfg.PublicURL != "" {
-		advertise = cfg.NodeID + "=" + cfg.PublicURL
-	}
-	go runPeerExchange(loopCtx, nodeApp.Consensus, peerClient, cfg.PeersFile, advertise,
-		time.Duration(cfg.DiscoveryIntervalMs)*time.Millisecond, logger)
+	go runDiscovery(loopCtx, nodeApp.Consensus, discover, time.Duration(cfg.DiscoveryIntervalMs)*time.Millisecond, logger)
 
 	srvErr := internalhttp.RunServer(ctx, cfg.HTTPAddr, nodeApp.Router, logger)
 	cancelLoop()
@@ -220,46 +203,33 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 	return srvErr
 }
 
-// runPeerExchange periodically asks every known peer for its address book (Bitcoin getaddr/addr)
-// and persists the merged book to PEERS_FILE so restarts skip DNS seeds.
-func runPeerExchange(ctx context.Context, cons *blockchain.Consensus, client *nodeclient.Client,
-	peersFile, advertise string, interval time.Duration, logger *slog.Logger) {
-	exchange := func() {
-		for _, u := range cons.Peers() {
-			reqCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			learned, err := client.GetPeers(reqCtx, u, advertise)
-			cancel()
-			if err != nil {
-				continue
-			}
-			for id, raw := range learned {
-				if pu, err := p2p.NormalizeURL(raw); err == nil && cons.AddPeer(id, pu, false) {
-					logger.Info("p2p: learned peer", slog.String("peer_id", id), slog.String("url", pu))
-					cons.TriggerSync()
-				}
-			}
-		}
-		if err := p2p.SavePeersFile(peersFile, cons.Peers()); err != nil {
-			logger.Warn("p2p: cannot save peers file", slog.Any("error", err))
-		}
-	}
-	exchange()
+// runDiscovery asks the DNS seed again so nodes that start later (or that the seed only just saw) are
+// added to the address book. With no peers yet it retries every 2s instead of waiting a full interval.
+func runDiscovery(ctx context.Context, cons *blockchain.Consensus, discover func(context.Context) map[string]string,
+	interval time.Duration, logger *slog.Logger) {
 	if interval <= 0 {
 		interval = 30 * time.Second
 	}
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
 	for {
+		for id, u := range discover(ctx) {
+			if cons.AddPeer(id, u) {
+				logger.Info("p2p: discovered peer", slog.String("peer_id", id), slog.String("url", u))
+				cons.TriggerSync()
+			}
+		}
+		wait := interval
+		if len(cons.Peers()) == 0 {
+			wait = 2 * time.Second
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
-			exchange()
+		case <-time.After(wait):
 		}
 	}
 }
 
-func (a *NodeApp) buildRouter(nodeAPIKey string, p2pPublic bool, publicURL string) *gin.Engine {
+func (a *NodeApp) buildRouter(nodeAPIKey string, p2pPublic bool) *gin.Engine {
 	r := internalhttp.NewEngine(a.Logger)
 
 	// /p2p/* is the read-only replication surface (head, blocks, peer list). Blocks are quorum-signed,
@@ -277,17 +247,6 @@ func (a *NodeApp) buildRouter(nodeAPIKey string, p2pPublic bool, publicURL strin
 	p2pGroup.POST("/consensus/propose", a.handlePropose)
 	p2pGroup.POST("/consensus/commit", a.handleCommit)
 	p2pGroup.GET("/consensus/lock", a.handleGetLock)
-	p2pGroup.GET("/peers", func(c *gin.Context) {
-		// Untrusted announcement: AddPeer refuses validator ids and caps gossip peers.
-		if id, u, err := p2p.ParseEntry(c.Query("advertise")); err == nil {
-			a.Consensus.AddPeer(id, u, false)
-		}
-		peers := a.Consensus.Peers()
-		if publicURL != "" {
-			peers[a.Consensus.HeadInfo().NodeID] = publicURL
-		}
-		internalhttp.WriteData(c, nethttp.StatusOK, peers)
-	})
 
 	r.GET("/readyz", func(c *gin.Context) {
 		if !a.Consensus.IsReady() {

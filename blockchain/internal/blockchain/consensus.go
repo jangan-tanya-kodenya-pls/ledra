@@ -589,9 +589,6 @@ func (c *Consensus) sortedPeerIDs(peers map[string]string) []string {
 	return ids
 }
 
-// MaxGossipPeers caps peers learned from untrusted peer exchange (Bitcoin keeps ~8 outbound).
-const MaxGossipPeers = 8
-
 func (c *Consensus) isValidatorID(id string) bool {
 	return c.chain.Validators().IsMember(id)
 }
@@ -607,8 +604,8 @@ func (c *Consensus) Peers() map[string]string {
 	return out
 }
 
-// validatorPeers maps every other current validator to its URL: the address book wins (PEERS/DNS/seed
-// config may point to a closer address), otherwise the URL registered on-chain in its join request.
+// validatorPeers maps every other current validator to its URL: the address book (DNS seed discovery)
+// wins, otherwise the URL registered on-chain in its join request.
 func (c *Consensus) validatorPeers() map[string]string {
 	peers := c.Peers()
 	out := map[string]string{}
@@ -625,31 +622,16 @@ func (c *Consensus) validatorPeers() map[string]string {
 	return out
 }
 
-// AddPeer adds a peer to the address book. Trusted sources (PEERS, peers file, DNS seeds, genesis seed
-// nodes) may set any id; untrusted gossip may only add new non-validator ids, capped at MaxGossipPeers,
-// so a public peer can never hijack a validator's URL.
-func (c *Consensus) AddPeer(id, url string, trusted bool) bool {
+// AddPeer records or updates a peer found by DNS seed discovery. It reports whether the address book changed;
+// self is never added.
+func (c *Consensus) AddPeer(id, url string) bool {
 	if id == "" || url == "" || id == c.nodeID {
 		return false
 	}
 	c.peersMu.Lock()
 	defer c.peersMu.Unlock()
-	if _, exists := c.peers[id]; exists && !trusted {
+	if c.peers[id] == url {
 		return false
-	}
-	if !trusted {
-		if c.isValidatorID(id) {
-			return false
-		}
-		gossiped := 0
-		for pid := range c.peers {
-			if !c.isValidatorID(pid) {
-				gossiped++
-			}
-		}
-		if gossiped >= MaxGossipPeers {
-			return false
-		}
 	}
 	c.peers[id] = url
 	return true

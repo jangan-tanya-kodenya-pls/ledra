@@ -16,7 +16,6 @@ func TestLoadNodeConfig(t *testing.T) {
 	t.Setenv("GENESIS_FILE", "/app/deployments/genesis.json")
 	t.Setenv("NODE_ID", "node1")
 	t.Setenv("NODE_PRIVATE_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
-	t.Setenv("PEERS", "node1=http://node1:9000/,node2=http://node2:9000,node3=http://node3:9000/")
 	t.Setenv("NODE_API_KEY", "dev-node-key")
 
 	cfg, err := config.LoadNodeConfig()
@@ -25,13 +24,6 @@ func TestLoadNodeConfig(t *testing.T) {
 	assert.Equal(t, 1000, cfg.BlockIntervalMs)
 	assert.Equal(t, 200, cfg.MaxTxPerBlock)
 	assert.True(t, cfg.AutoMigrate)
-
-	peers, err := cfg.PeerMap()
-	require.NoError(t, err)
-	assert.Equal(t, map[string]string{
-		"node2": "http://node2:9000",
-		"node3": "http://node3:9000",
-	}, peers)
 }
 
 func TestLoadNodeConfigMissingRequired(t *testing.T) {
@@ -121,7 +113,6 @@ func TestNodeConfigDNSSeedDefaults(t *testing.T) {
 	assert.Equal(t, []string{"seed.lokal.test"}, cfg.DNSSeeds)
 	assert.Equal(t, []string{"9000"}, cfg.DNSSeedPorts)
 	assert.Empty(t, cfg.DNSResolver)
-	assert.False(t, cfg.DNSSeedsSet)
 
 	// An empty value falls back to the default, so DNS seeding is switched off with "none".
 	t.Setenv("DNS_SEEDS", "none")
@@ -130,7 +121,6 @@ func TestNodeConfigDNSSeedDefaults(t *testing.T) {
 	cfg, err = config.LoadNodeConfig()
 	require.NoError(t, err)
 	assert.Empty(t, cfg.DNSSeeds)
-	assert.True(t, cfg.DNSSeedsSet)
 	assert.Equal(t, "127.0.0.1:5353", cfg.DNSResolver)
 	assert.Equal(t, []string{"9001", "9002"}, cfg.DNSSeedPorts)
 }

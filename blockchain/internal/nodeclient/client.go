@@ -142,20 +142,6 @@ func (c *Client) GetBlocks(ctx context.Context, peerURL string, from uint64, lim
 	return blocks, nil
 }
 
-// GetPeers fetches a peer's address book from GET /p2p/peers (Bitcoin getaddr equivalent).
-// A non-empty advertise ("id=url") announces this node to the peer, like Bitcoin's self addr.
-func (c *Client) GetPeers(ctx context.Context, peerURL, advertise string) (map[string]string, error) {
-	endpoint := strings.TrimRight(peerURL, "/") + "/p2p/peers"
-	if advertise != "" {
-		endpoint += "?advertise=" + url.QueryEscape(advertise)
-	}
-	var peers map[string]string
-	if err := c.doJSON(ctx, http.MethodGet, endpoint, nil, &peers); err != nil {
-		return nil, err
-	}
-	return peers, nil
-}
-
 // VerifyChain runs full from-Store chain verification on a specific node URL.
 func (c *Client) VerifyChain(ctx context.Context, nodeURL string) (blockchain.VerifyResult, error) {
 	var res blockchain.VerifyResult

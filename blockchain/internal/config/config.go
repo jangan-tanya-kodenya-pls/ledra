@@ -3,7 +3,6 @@ package config
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -30,7 +29,6 @@ type NodeConfig struct {
 	GenesisFile      string `env:"GENESIS_FILE,required"`
 	NodeID           string `env:"NODE_ID,required"`
 	NodePrivateKey   string `env:"NODE_PRIVATE_KEY"` // required only for genesis validators; empty = observer full node
-	Peers            string `env:"PEERS"`
 	NodeAPIKey       string `env:"NODE_API_KEY,required"`
 	BlockIntervalMs  int    `env:"BLOCK_INTERVAL_MS" envDefault:"1000"`
 	MaxTxPerBlock    int    `env:"MAX_TX_PER_BLOCK" envDefault:"200"`
@@ -39,15 +37,12 @@ type NodeConfig struct {
 	RoundTimeoutMs   int    `env:"ROUND_TIMEOUT_MS" envDefault:"3000"` // proposer slot length per validator
 	LockFile         string `env:"LOCK_FILE"`                          // defaults to BLOCKS_DIR/consensus-lock.json
 
-	// Peer discovery (Bitcoin-style): PEERS_FILE -> DNS_SEEDS -> genesis seed_nodes, then peer exchange.
-	// Seed domains: TXT records "id=url", or A records (dnsseed/) probed on DNS_SEED_PORTS. Hardcoded
-	// default; DNS_SEEDS=none turns DNS seeding off. Keep in step with p2p.DefaultDNSSeed.
+	// Peer discovery: DNS seeds only (dnsseed/), asked again every DISCOVERY_INTERVAL_MS. A records carry
+	// IPs, so each IP is probed on DNS_SEED_PORTS for its node id. DNS_SEEDS=none turns discovery off
+	// (single-node dev). Keep the default in step with p2p.DefaultDNSSeed.
 	DNSSeeds            []string `env:"DNS_SEEDS" envSeparator:"," envDefault:"seed.lokal.test"`
-	DNSSeedsSet         bool     `env:"-"`                                                 // DNS_SEEDS was given explicitly rather than defaulted
 	DNSResolver         string   `env:"DNS_RESOLVER"`                                      // host:port of the seed's DNS server, e.g. 127.0.0.1:5353; empty = system resolver
 	DNSSeedPorts        []string `env:"DNS_SEED_PORTS" envSeparator:"," envDefault:"9000"` // HTTP ports tried on each A-record IP
-	PeersFile           string   `env:"PEERS_FILE"`                                        // defaults to BLOCKS_DIR/peers.json
-	PublicURL           string   `env:"PUBLIC_URL"`                                        // URL this node advertises to peers via /p2p/peers
 	P2PPublic           bool     `env:"P2P_PUBLIC" envDefault:"false"`
 	DiscoveryIntervalMs int      `env:"DISCOVERY_INTERVAL_MS" envDefault:"30000"`
 }
@@ -106,17 +101,12 @@ func LoadNodeConfig() (NodeConfig, error) {
 	if err != nil {
 		return NodeConfig{}, fmt.Errorf("parse node config: %w", err)
 	}
-	if cfg.PeersFile == "" && cfg.BlocksDir != "" {
-		cfg.PeersFile = filepath.Join(cfg.BlocksDir, "peers.json")
-	}
 	if cfg.LockFile == "" && cfg.BlocksDir != "" {
 		cfg.LockFile = filepath.Join(cfg.BlocksDir, "consensus-lock.json")
 	}
-	_, cfg.DNSSeedsSet = os.LookupEnv("DNS_SEEDS")
 	if slices.Contains(cfg.DNSSeeds, "none") { // an empty DNS_SEEDS cannot disable the default, so "none" does
 		cfg.DNSSeeds = nil
 	}
-	cfg.PublicURL = strings.TrimRight(strings.TrimSpace(cfg.PublicURL), "/")
 	if err := cfg.Validate(); err != nil {
 		return NodeConfig{}, fmt.Errorf("validate node config: %w", err)
 	}
@@ -146,61 +136,7 @@ func (c NodeConfig) Validate() error {
 	if c.RoundTimeoutMs < 0 {
 		return errors.New("ROUND_TIMEOUT_MS must be >= 0")
 	}
-	if _, err := c.PeerMap(); err != nil {
-		return err
-	}
 	return nil
-}
-
-// PeerMap parses PEERS into a nodeID -> baseURL map, excluding this node's own entry.
-func (c NodeConfig) PeerMap() (map[string]string, error) {
-	peers := map[string]string{}
-	if strings.TrimSpace(c.Peers) == "" {
-		return peers, nil
-	}
-
-	for _, entry := range strings.Split(c.Peers, ",") {
-		entry = strings.TrimSpace(entry)
-		if entry == "" {
-			continue
-		}
-		id, rawURL, ok := strings.Cut(entry, "=")
-		id = strings.TrimSpace(id)
-		rawURL = strings.TrimRight(strings.TrimSpace(rawURL), "/")
-		if !ok || id == "" || rawURL == "" {
-			return nil, fmt.Errorf("invalid PEERS entry %q: expected id=url", entry)
-		}
-		if id == c.NodeID {
-			continue
-		}
-		peers[id] = rawURL
-	}
-
-	return peers, nil
-}
-
-// AllNodeMap parses PEERS including this node's own entry.
-func (c NodeConfig) AllNodeMap() (map[string]string, error) {
-	nodes := map[string]string{}
-	if strings.TrimSpace(c.Peers) == "" {
-		return nodes, nil
-	}
-
-	for _, entry := range strings.Split(c.Peers, ",") {
-		entry = strings.TrimSpace(entry)
-		if entry == "" {
-			continue
-		}
-		id, rawURL, ok := strings.Cut(entry, "=")
-		id = strings.TrimSpace(id)
-		rawURL = strings.TrimRight(strings.TrimSpace(rawURL), "/")
-		if !ok || id == "" || rawURL == "" {
-			return nil, fmt.Errorf("invalid PEERS entry %q: expected id=url", entry)
-		}
-		nodes[id] = rawURL
-	}
-
-	return nodes, nil
 }
 
 // LoadAPIConfig parses and validates APIConfig from environment variables.

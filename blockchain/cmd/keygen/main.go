@@ -110,11 +110,6 @@ func run(deterministic bool, outDir, chainID string, genesisTimeMs int64) error 
 		GenesisTimeMs: genesisTimeMs,
 		Validators:    validators,
 		Signers:       signers,
-		SeedNodes: map[string]string{
-			"node1": "http://node1:9000",
-			"node2": "http://node2:9000",
-			"node3": "http://node3:9000",
-		},
 	}
 	if err := genesis.Validate(); err != nil {
 		return fmt.Errorf("validate generated genesis: %w", err)

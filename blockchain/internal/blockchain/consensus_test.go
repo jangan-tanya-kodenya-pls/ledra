@@ -216,7 +216,7 @@ func TestConsensusProposeCommitSyncAndForkDetection(t *testing.T) {
 	assert.True(t, peerNet.nodes["node2"].ForkDetected())
 }
 
-func TestAddPeerTrustRulesAndObserver(t *testing.T) {
+func TestAddPeerAndObserver(t *testing.T) {
 	t.Parallel()
 
 	g := loadDevGenesis(t)
@@ -234,23 +234,13 @@ func TestAddPeerTrustRulesAndObserver(t *testing.T) {
 	_, err := cons.HandlePropose(blockchain.Block{})
 	require.Error(t, err)
 
-	// Gossip cannot hijack or add a validator id; trusted sources can.
-	assert.False(t, cons.AddPeer("node1", "http://evil:9000", false))
-	assert.False(t, cons.AddPeer("node2", "http://evil:9000", false))
-	assert.True(t, cons.AddPeer("node2", "http://node2:9000", true))
-	assert.False(t, cons.AddPeer("observer-x", "http://self:9000", true), "never add self")
+	// Discovery adds new peers, updates a moved one, and never adds self.
+	assert.True(t, cons.AddPeer("node2", "http://node2:9000"))
+	assert.False(t, cons.AddPeer("node2", "http://node2:9000"), "unchanged")
+	assert.True(t, cons.AddPeer("node2", "http://node2-new:9000"))
+	assert.False(t, cons.AddPeer("observer-x", "http://self:9000"), "never add self")
 
-	// Gossip adds new non-validator peers up to the cap, without overriding existing ones.
-	for i := range blockchain.MaxGossipPeers {
-		assert.True(t, cons.AddPeer(fmt.Sprintf("obs%d", i), "http://obs:9000", false))
-	}
-	assert.False(t, cons.AddPeer("one-too-many", "http://obs:9000", false))
-	assert.False(t, cons.AddPeer("obs0", "http://other:9000", false))
-
-	peers := cons.Peers()
-	assert.Equal(t, "http://node1:9000", peers["node1"])
-	assert.Equal(t, "http://obs:9000", peers["obs0"])
-	assert.Len(t, peers, 2+blockchain.MaxGossipPeers)
+	assert.Equal(t, map[string]string{"node1": "http://node1:9000", "node2": "http://node2-new:9000"}, cons.Peers())
 }
 
 func TestValidatorVotesOnlyOncePerHeightAndLockSurvivesRestart(t *testing.T) {

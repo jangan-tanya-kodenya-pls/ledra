@@ -36,10 +36,5 @@
         "PAYMENT_STATUS_RECORDED"
       ]
     }
-  ],
-  "seed_nodes": {
-    "node1": "http://node1:9000",
-    "node2": "http://node2:9000",
-    "node3": "http://node3:9000"
-  }
+  ]
 }
