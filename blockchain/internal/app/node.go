@@ -261,6 +261,7 @@ func (a *NodeApp) buildRouter(nodeAPIKey string, p2pPublic bool) *gin.Engine {
 		internal.POST("/tx", a.handleSubmitTx)
 		internal.GET("/tx/:hash", a.handleGetTx)
 		internal.GET("/chain/head", a.handleGetHead)
+		internal.GET("/peers", func(c *gin.Context) { internalhttp.WriteData(c, nethttp.StatusOK, a.Consensus.Peers()) }) // address book from DNS seed discovery
 		internal.GET("/chain/verify", a.handleVerifyChain)
 		internal.GET("/blocks", a.handleRangeBlocks)
 		internal.GET("/blocks/:height", a.handleGetBlock)

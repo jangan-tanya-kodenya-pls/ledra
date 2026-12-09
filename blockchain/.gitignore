@@ -5,4 +5,3 @@ data/
 *.test
 *.out
 .DS_Store
-peers.json
