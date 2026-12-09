@@ -123,9 +123,15 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 	}
 	// Explicit PEERS (like -addnode) always apply; discovery fills the rest.
 	resolver := p2p.NewResolver(cfg.DNSResolver)
+	// The hardcoded default seed is a fallback for nodes with nothing configured. With explicit PEERS it is
+	// skipped, so a resolver that drops TXT queries cannot delay boot by seconds for networks that never use it.
+	dnsSeeds := cfg.DNSSeeds
+	if len(peers) > 0 && !cfg.DNSSeedsSet {
+		dnsSeeds = nil
+	}
 	for id, u := range p2p.Bootstrap(ctx, p2p.Sources{
 		PeersFile:  cfg.PeersFile,
-		DNSSeeds:   cfg.DNSSeeds,
+		DNSSeeds:   dnsSeeds,
 		SeedNodes:  genesis.SeedNodes,
 		LookupTXT:  resolver.LookupTXT,
 		LookupHost: resolver.LookupHost,

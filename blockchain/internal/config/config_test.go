@@ -121,6 +121,7 @@ func TestNodeConfigDNSSeedDefaults(t *testing.T) {
 	assert.Equal(t, []string{"seed.lokal.test"}, cfg.DNSSeeds)
 	assert.Equal(t, []string{"9000"}, cfg.DNSSeedPorts)
 	assert.Empty(t, cfg.DNSResolver)
+	assert.False(t, cfg.DNSSeedsSet)
 
 	// An empty value falls back to the default, so DNS seeding is switched off with "none".
 	t.Setenv("DNS_SEEDS", "none")
@@ -129,6 +130,7 @@ func TestNodeConfigDNSSeedDefaults(t *testing.T) {
 	cfg, err = config.LoadNodeConfig()
 	require.NoError(t, err)
 	assert.Empty(t, cfg.DNSSeeds)
+	assert.True(t, cfg.DNSSeedsSet)
 	assert.Equal(t, "127.0.0.1:5353", cfg.DNSResolver)
 	assert.Equal(t, []string{"9001", "9002"}, cfg.DNSSeedPorts)
 }

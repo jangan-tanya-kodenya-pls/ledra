@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -42,6 +43,7 @@ type NodeConfig struct {
 	// Seed domains: TXT records "id=url", or A records (dnsseed/) probed on DNS_SEED_PORTS. Hardcoded
 	// default; DNS_SEEDS=none turns DNS seeding off. Keep in step with p2p.DefaultDNSSeed.
 	DNSSeeds            []string `env:"DNS_SEEDS" envSeparator:"," envDefault:"seed.lokal.test"`
+	DNSSeedsSet         bool     `env:"-"`                                                 // DNS_SEEDS was given explicitly rather than defaulted
 	DNSResolver         string   `env:"DNS_RESOLVER"`                                      // host:port of the seed's DNS server, e.g. 127.0.0.1:5353; empty = system resolver
 	DNSSeedPorts        []string `env:"DNS_SEED_PORTS" envSeparator:"," envDefault:"9000"` // HTTP ports tried on each A-record IP
 	PeersFile           string   `env:"PEERS_FILE"`                                        // defaults to BLOCKS_DIR/peers.json
@@ -110,6 +112,7 @@ func LoadNodeConfig() (NodeConfig, error) {
 	if cfg.LockFile == "" && cfg.BlocksDir != "" {
 		cfg.LockFile = filepath.Join(cfg.BlocksDir, "consensus-lock.json")
 	}
+	_, cfg.DNSSeedsSet = os.LookupEnv("DNS_SEEDS")
 	if slices.Contains(cfg.DNSSeeds, "none") { // an empty DNS_SEEDS cannot disable the default, so "none" does
 		cfg.DNSSeeds = nil
 	}
