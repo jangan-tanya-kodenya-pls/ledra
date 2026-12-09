@@ -143,7 +143,7 @@ Langkah untuk lembaga baru:
 
 ```bash
 go run ./cmd/keygen -node lembaga-x          # NODE_ID + NODE_PRIVATE_KEY baru (simpan rahasia)
-# jalankan node dengan env tsb + PUBLIC_URL yang bisa dijangkau validator, tunggu sinkron, lalu:
+# jalankan node dengan env tsb (alamatnya harus bisa dijangkau validator), tunggu sinkron, lalu:
 curl -H 'X-Node-Key: <key node sendiri>' -H 'Content-Type: application/json' \
   -X POST http://localhost:9000/internal/validators/apply \
   -d '{"url":"https://node.lembaga-x.example","organization":"Lembaga X"}'
@@ -168,29 +168,20 @@ Node calon otomatis mulai vote dan membuat blok begitu ia melihat dirinya di val
 - **Transaksi:** node yang menerima tx meneruskannya ke semua validator (`POST /p2p/tx`, tanpa diteruskan ulang), sehingga validator mana pun yang mendapat giliran bisa memasukkannya ke blok.
 - **Batas:** protokol ini crash-fault tolerant, bukan BFT (lihat `docs/security.md`).
 
-### Urutan bootstrap (sama dengan Bitcoin Core)
+### Menemukan peer: DNS seed saja
 
-1. **`PEERS_FILE`** (default `BLOCKS_DIR/peers.json`, setara `peers.dat`): alamat peer yang pernah terhubung.
-2. **`DNS_SEEDS`**: domain yang dikelola lembaga anggota. Setiap record **TXT** berisi `id=url` (boleh beberapa entri per record, dipisah spasi). Ditunggu maksimal 60 detik.
-   ```
-   seed.kemenkeu.example.go.id.  TXT  "node1=https://node1.kemenkeu.example.go.id"
-   seed.bpk.example.go.id.       TXT  "node2=https://node2.bpk.example.go.id node3=https://node3.inspektorat.example.go.id"
-   ```
-   Bitcoin memakai record A (port tersirat). Node di sini adalah endpoint HTTP, jadi TXT membawa id + URL lengkap.
-3. **`genesis.seed_nodes`**: daftar cadangan terakhir yang dikirim bersama rilis (setara seed nodes yang di-*hardcode* di source Bitcoin Core).
+Seperti kontak pertama node Bitcoin, satu-satunya sumber peer adalah **DNS seed** (`dnsseed/`, domain bawaan `seed.lokal.test`, diubah lewat `DNS_SEEDS`). Tidak ada daftar peer di konfigurasi, tidak ada `peers.json`, dan tidak ada gossip antar-node.
 
-`PEERS` (manual, setara `-addnode`) selalu berlaku dan menang atas sumber lain.
+1. Node meminta record **A** domain seed. Seed menjawab hingga 10 IP node yang aktif (crawler seed memeriksa TCP ke port node).
+2. Record A tidak membawa port dan id, jadi node mencoba tiap `IP:port` dari `DNS_SEED_PORTS` lewat `GET /p2p/head` dan membaca `node_id`.
+3. Node yang menjawab masuk ke buku alamat (`GET /internal/peers` menampilkannya). Seed ditanya ulang tiap `DISCOVERY_INTERVAL_MS` (dan tiap 2 detik selama belum ada peer), sehingga node yang start belakangan atau yang baru terlihat crawler tetap ditemukan.
+4. `DNS_RESOLVER=host:port` mengirim query ke server DNS pada port nonstandar; kosong berarti DNS sistem.
 
-### Peer exchange (setara `getaddr`/`addr`)
-
-Setiap `DISCOVERY_INTERVAL_MS` (default 30 dtk) node memanggil `GET /p2p/peers?advertise=<id>=<PUBLIC_URL>` ke semua peer: ia mengumumkan dirinya sendiri dan belajar peer baru, lalu menyimpan buku alamat ke `PEERS_FILE`.
-
-Aturan keamanan peer yang dipelajari dari gossip (sumber tidak tepercaya):
-- tidak boleh memakai id validator genesis dan tidak boleh menimpa id yang sudah ada (mencegah pembajakan URL leader/validator);
-- dibatasi `MaxGossipPeers = 8` (Bitcoin: 8 koneksi outbound);
-- hanya URL `http(s)` absolut yang diterima;
-- propose/commit hanya dikirim ke validator; observer hanya dipakai untuk sinkronisasi;
-- blok dari peer mana pun tetap diverifikasi kuorum tanda tangan validator. Peer non-validator yang menyajikan chain berbeda hanya diblokir dari sinkronisasi, tidak menyalakan status `fork_detected` global.
+Konsekuensi yang disengaja:
+- **Seed harus memuat semua validator.** Validator genesis tidak punya URL di chain, jadi node hanya mengenal validator yang dikembalikan seed. Validator yang bergabung lewat chain membawa URL on-chain, sehingga tetap dikenal.
+- **Seed adalah titik kepercayaan dan titik gagal untuk penemuan.** Seed mati berarti node baru tidak menemukan siapa pun; node yang sudah berjalan memakai buku alamat di memori sampai restart. Jalankan lebih dari satu seed dengan `DNS_SEEDS=a,b`.
+- Crawler seed hanya memeriksa IP yang didaftarkan operator; IP baru harus ditambahkan manual.
+- Blok dari peer mana pun tetap diverifikasi kuorum tanda tangan validator. Peer non-validator yang menyajikan chain berbeda hanya diblokir dari sinkronisasi, tidak menyalakan status `fork_detected` global. Propose/commit hanya dikirim ke validator.
 
 ### Endpoint P2P
 
@@ -198,7 +189,6 @@ Aturan keamanan peer yang dipelajari dari gossip (sumber tidak tepercaya):
 |---|---|
 | `GET /p2p/head` | head chain |
 | `GET /p2p/blocks?from=&limit=` | unduh blok (maks 100) |
-| `GET /p2p/peers[?advertise=id=url]` | buku alamat + umumkan diri |
 | `GET /p2p/validators` | validator set, pendaftar, suara, slot leader |
 | `POST /p2p/tx` | relay tx bertanda tangan ke mempool |
 | `POST /p2p/consensus/propose`, `/commit`, `GET /p2p/consensus/lock` | konsensus (diautentikasi tanda tangan) |
@@ -213,4 +203,4 @@ docker compose --profile observer up -d observer1   # lihat deployments/env/obse
 curl -H 'X-Node-Key: dev-node-key' localhost:9010/internal/chain/verify
 ```
 
-Observer hanya butuh `genesis.json`, `CHAIN_ID`, `NODE_ID`, dan penyimpanan blok. Tanpa `PEERS`, ia menemukan jaringan sendiri lewat urutan bootstrap di atas.
+Observer hanya butuh `genesis.json`, `CHAIN_ID`, `NODE_ID`, dan penyimpanan blok. Ia menemukan validator lewat DNS seed (compose menjalankan service `dnsseed`).

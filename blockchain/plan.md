@@ -356,7 +356,9 @@ File: `deployments/env/common.env`, `node1.env`, `node2.env`, `node3.env`, `api.
 | `NODE_ID` | node | `node1` | |
 | `NODE_PRIVATE_KEY` | node | hasil keygen | base64 seed 32 byte |
 | `LEADER_ID` | node | `node1` | |
-| `PEERS` | node | `node1=http://node1:9000,node2=http://node2:9000,node3=http://node3:9000` | Entri diri sendiri diabaikan |
+| `DNS_SEEDS` | node | `seed.lokal.test` | Satu-satunya sumber peer; `none` mematikan |
+| `DNS_RESOLVER` | node | `172.28.0.5:5353` | Server DNS seed (host:port); kosong = DNS sistem |
+| `DNS_SEED_PORTS` | node | `9000` | Port HTTP node yang dicoba pada tiap IP hasil record A |
 | `NODE_API_KEY` | node, api, worker | `dev-node-key` | Header `X-Node-Key` |
 | `BLOCK_INTERVAL_MS` | node | `1000` | |
 | `MAX_TX_PER_BLOCK` | node | `200` | |
@@ -1154,6 +1156,7 @@ Status terakhir: MVP selesai (Phase 0–8 lulus penuh; `make fmt vet test build`
 | D18 | 2026-12-02 | Node dapat diikuti siapa pun: `NODE_PRIVATE_KEY` opsional (tanpa key = observer yang memverifikasi dan me-relay), bootstrap peers file → DNS seed (TXT `id=url`) → `genesis.seed_nodes`, peer exchange `GET /p2p/peers?advertise=`; gossip tidak boleh membajak id validator dan maks 8 peer | Meniru discovery Bitcoin, tetapi node di sini adalah endpoint HTTP + id sehingga DNS memakai TXT, bukan A |
 | D19 | 2026-12-02 | RPC konsensus dipindah dari `/internal/consensus/*` ke `/p2p/*` dan diautentikasi tanda tangan (proposal wajib membawa vote proposer); `X-Node-Key` di `/p2p` hanya bila `P2P_PUBLIC=false` (default) | Validator lembaga lain tidak memegang `NODE_API_KEY` lembaga lain. Mode publik membuka nomor rekening tanpa masking, sehingga default tertutup |
 | D20 | 2026-12 | Explorer membaca validator set lewat `GET /api/v1/explorer/validators` (proxy `GET /p2p/validators` ke node mana pun yang hidup); `/explorer/nodes` tetap hanya menampilkan `NODE_URLS` | Perubahan terkecil; daftar node dinamis belum dibutuhkan |
+| D21 | 2026-12-09 | Penemuan peer hanya lewat DNS seed (`dnsseed/`, record A + probe `/p2p/head` per IP dan port `DNS_SEED_PORTS`), ditanya ulang berkala. Dihapus: `PEERS`, `PEERS_FILE`/`peers.json`, `genesis.seed_nodes`, TXT seed, `PUBLIC_URL`, gossip `GET /p2p/peers`. Menggantikan sebagian D18 | Satu sumber yang jelas ala kontak pertama Bitcoin; gossip dan aturan kepercayaannya tidak lagi dibutuhkan. Harga: seed menjadi titik gagal untuk penemuan dan harus memuat semua validator genesis; hash genesis tidak berubah |
 
 ---
 

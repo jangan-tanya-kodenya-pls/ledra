@@ -193,7 +193,7 @@ Dipakai node, operator, dan explorer. Respons memakai envelope yang sama (`{"dat
 
 | Route | Auth | Fungsi |
 |---|---|---|
-| `GET /p2p/head`, `/p2p/blocks`, `/p2p/peers`, `/p2p/validators` | `X-Node-Key`, kecuali `P2P_PUBLIC=true` | Replikasi, discovery (`/p2p/peers?advertise=id=url` mengumumkan diri), dan validator set |
+| `GET /p2p/head`, `/p2p/blocks`, `/p2p/validators` | `X-Node-Key`, kecuali `P2P_PUBLIC=true` | Replikasi dan validator set. `/p2p/head` juga dipakai probe DNS seed untuk membaca `node_id` |
 | `POST /p2p/tx` | idem | Relay tx bertanda tangan ke mempool (tanpa relay ulang) |
 | `POST /p2p/consensus/propose`, `/p2p/consensus/commit`; `GET /p2p/consensus/lock?height=` | idem, plus tanda tangan proposer / kuorum | Konsensus; `ERR_CONSENSUS_LOCKED` bila validator sudah memilih blok lain di height itu |
 | `POST /internal/validators/apply` `{url, organization}` | `X-Node-Key` node itu sendiri | Node mendaftar sebagai validator (ditandatangani `NODE_PRIVATE_KEY`) |
