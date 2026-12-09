@@ -1,176 +1,256 @@
 #!/usr/bin/env bash
-# Run this machine as a validator from scratch: build, create an identity, start the node,
-# wait until it is synced, then apply on-chain. The existing validators must still vote ADD
-# (the commands are printed at the end).
+# Jalankan mesin ini sebagai validator dari awal: cek peer, build, buat identitas, start node,
+# tunggu sinkron, lalu apply on-chain. Validator yang sudah ada tetap harus memberi suara ADD
+# (perintahnya dicetak di akhir).
 #
-#   PEERS=node1=http://192.168.137.88:9001,node2=http://192.168.137.88:9002,node3=http://192.168.137.88:9003 \
-#   NODE_ID=device-b ./scripts/join-validator.sh [up|status|stop]
+#   ./scripts/join-validator.sh [up|status|stop]
 #
-# PEERS must list every current validator: genesis validators have no URL on-chain, so this node can
-# only send and receive votes with the ones it knows here.
+# Nilai yang belum diset lewat environment akan ditanyakan (butuh terminal interaktif). Tanpa terminal,
+# set semuanya lewat environment. Hanya butuh bash, curl, grep, sed, dan go (untuk build).
+#   NODE_ID, PEERS, PUBLIC_URL, HTTP_PORT, NODE_API_KEY, GENESIS_FILE, ORGANIZATION, DATA_DIR,
+#   NO_APPLY=1 (hanya jadi observer), YES=1 (lewati konfirmasi), SYNC_TIMEOUT_SECS
+#
+# PEERS harus memuat SEMUA validator saat ini (id=url,...): validator genesis tidak punya URL di chain,
+# jadi node ini hanya bisa kirim/terima suara dengan yang ia kenal di sini.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CMD="${1:-up}"
-: "${PEERS:?set PEERS=id=url,... (every current validator)}"
-: "${NODE_ID:?set NODE_ID (letters, digits, . _ - ; max 64 chars)}"
-NODE_API_KEY="${NODE_API_KEY:-dev-node-key}"
-GENESIS_FILE="${GENESIS_FILE:-deployments/genesis.json}"
-HTTP_PORT="${HTTP_PORT:-9000}"
+die() { echo "ERROR: $*" >&2; exit 1; }
+say() { echo "==> $*"; }
+case "$CMD" in up | status | stop) ;; *) die "pemakaian: $0 [up|status|stop]" ;; esac
+
+lan_ip() { ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | { read -r first _; echo "$first"; } || true; }
+
+# --- input ---------------------------------------------------------------------------------------
+# ask VAR "pertanyaan" "default": lewati bila VAR sudah diset; tanya bila ada terminal; selain itu pakai default.
+ask() {
+  local var=$1 prompt=$2 def=${3:-} ans=
+  if [ -z "${!var:-}" ]; then
+    if [ -t 0 ]; then
+      read -r -p "$prompt${def:+ [$def]}: " ans
+    fi
+    printf -v "$var" '%s' "${ans:-$def}"
+  fi
+  [ -n "${!var}" ] || die "$var wajib diisi (set lewat environment atau jalankan di terminal interaktif)"
+}
+# saved KEY: nilai dari node.env hasil jalan sebelumnya (jadi default saat dijalankan ulang).
+saved() { [ -f "$DATA_DIR/node.env" ] || return 0; sed -n "s/^$1=//p" "$DATA_DIR/node.env" | head -1; }
+
+ask NODE_ID "ID node (huruf, angka, . _ - ; maks 64)" ""
+[[ "$NODE_ID" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "NODE_ID harus sesuai [A-Za-z0-9._-]{1,64}"
 DATA_DIR="${DATA_DIR:-data/validator-$NODE_ID}"
-ORGANIZATION="${ORGANIZATION:-$NODE_ID}"
-SYNC_TIMEOUT_SECS="${SYNC_TIMEOUT_SECS:-180}"
 case "$DATA_DIR" in /*) ;; *) DATA_DIR="$PWD/$DATA_DIR" ;; esac
+PID_FILE="$DATA_DIR/node.pid"
+
+saved_port=$(saved HTTP_ADDR); saved_port=${saved_port##*:}
+ask HTTP_PORT "Port HTTP node ini" "${saved_port:-9000}"
+def_key=$(saved NODE_API_KEY)
+ask NODE_API_KEY "NODE_API_KEY jaringan (harus sama dengan validator lain)" "${def_key:-dev-node-key}"
+SYNC_TIMEOUT_SECS="${SYNC_TIMEOUT_SECS:-180}"
 NO_APPLY="${NO_APPLY:-0}"
 
-lan_ip() { ipconfig getifaddr en0 2>/dev/null || hostname -I 2>/dev/null | awk '{print $1}' || true; }
-PUBLIC_URL="${PUBLIC_URL:-http://$(lan_ip):$HTTP_PORT}"
-export NODE_ID PUBLIC_URL ORGANIZATION
+if [ "$CMD" = up ]; then
+  ask PEERS "Alamat SEMUA validator saat ini (id=url,id=url,...)" "$(saved PEERS)"
+  def_url=$(saved PUBLIC_URL)
+  if [ -z "$def_url" ] && ip=$(lan_ip) && [ -n "$ip" ]; then def_url="http://$ip:$HTTP_PORT"; fi
+  def_genesis=$(saved GENESIS_FILE)
+  if [ -z "$def_genesis" ] && [ -f deployments/genesis.json ]; then def_genesis=deployments/genesis.json; fi
+  ask PUBLIC_URL "Alamat publik node ini (harus terjangkau validator lain)" "$def_url"
+  def_org=$(saved ORGANIZATION)
+  ask ORGANIZATION "Nama organisasi" "${def_org:-$NODE_ID}"
+  ask GENESIS_FILE "File genesis.json jaringan" "$def_genesis"
+fi
+PUBLIC_URL="${PUBLIC_URL:-}"; GENESIS_FILE="${GENESIS_FILE:-}"; ORGANIZATION="${ORGANIZATION:-$NODE_ID}"
 
 K="X-Node-Key: $NODE_API_KEY"
 LOCAL="http://127.0.0.1:$HTTP_PORT"
-PID_FILE="$DATA_DIR/node.pid"
 
-die() { echo "ERROR: $*" >&2; exit 1; }
-say() { echo "==> $*"; }
+# --- parsing JSON dengan bash murni (respons node satu baris, kunci terurut abjad) -------------------
 get() { curl -sf -m 5 -H "$K" "$1"; }
-# jget '<python expr over d>' reads the "data" object of a node response from stdin.
-jget() { python3 -c "import sys,json,os; d=json.load(sys.stdin)['data']; print($1)"; }
+# field KUNCI: nilai pertama dari "KUNCI":... di stdin (angka, true/false, atau string tanpa tanda kutip di dalamnya).
+field() { { grep -oE "\"$1\":(\"[^\"]*\"|[^,}]*)" || true; } | head -1 | sed 's/^[^:]*://; s/^"//; s/"$//'; }
+list_ids() { { grep -oE '"id":"[^"]*"' || true; } | sed 's/^"id":"//; s/"$//'; }
+# seg KUNCI KUNCI_BERIKUTNYA: isi array KUNCI dari $SNAP (/p2p/validators: applications,quorum,...,validators,votes).
+seg() { local s=${SNAP#*\"$1\":\[}; printf '%s' "${s%%\],\"$2\"*}"; }
+snapshot() { SNAP=$(get "$LOCAL/p2p/validators") || die "tidak bisa membaca validator set dari node lokal"; }
 running() { [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; }
-status_of_me() { # prints: member | applied | none
-  get "$LOCAL/p2p/validators" | jget "'member' if any(v['id']==os.environ['NODE_ID'] for v in d['validators']) else ('applied' if any(a['id']==os.environ['NODE_ID'] for a in d['applications']) else 'none')"
+status_of_me() { # member | applied | none; pakai $SNAP, jadi panggil snapshot dulu (bukan di dalam $(...))
+  if seg validators votes | list_ids | grep -qx "$NODE_ID"; then echo member
+  elif seg applications quorum | list_ids | grep -qx "$NODE_ID"; then echo applied
+  else echo none; fi
 }
-
-[[ "$NODE_ID" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die "NODE_ID must match [A-Za-z0-9._-]{1,64}"
-[[ "$PUBLIC_URL" =~ ^https?://[^/:]+(:[0-9]+)?$ ]] || die "PUBLIC_URL '$PUBLIC_URL' is not valid; set PUBLIC_URL=http://<this-machine-ip>:$HTTP_PORT"
 
 case "$CMD" in
 stop)
-  if running; then kill "$(cat "$PID_FILE")" && rm -f "$PID_FILE" && say "node stopped"; else say "node is not running"; fi
+  if running; then kill "$(cat "$PID_FILE")" && rm -f "$PID_FILE" && say "node dihentikan"; else say "node tidak berjalan"; fi
   exit 0
   ;;
 status)
-  running || die "node is not running (start it with: $0 up)"
-  echo "local : $(get "$LOCAL/p2p/head" | jget "'height=%s hash=%s fork=%s' % (d['height'], d['hash'][:12], d['fork_detected'])")"
-  echo "me    : $(status_of_me)"
-  get "$LOCAL/p2p/validators" | jget "'validators=%s quorum=%s applications=%s votes=%s' % ([v['id'] for v in d['validators']], d['quorum'], [a['id'] for a in d['applications']], d['votes'])"
+  running || die "node tidak berjalan (jalankan: $0 up)"
+  head=$(get "$LOCAL/p2p/head")
+  echo "lokal  : height=$(field height <<<"$head") hash=$(field hash <<<"$head" | cut -c1-12) fork=$(field fork_detected <<<"$head")"
+  snapshot
+  echo "saya   : $(status_of_me)"
+  echo "anggota: $(seg validators votes | list_ids | tr '\n' ' ') (kuorum $(field quorum <<<"$SNAP"))"
+  echo "pemohon: $(seg applications quorum | list_ids | tr '\n' ' ')"
+  votes=${SNAP#*\"votes\":}
+  echo "suara  : ${votes%%\},\"error\"*}"
   exit 0
   ;;
-up) ;;
-*) die "usage: $0 [up|status|stop]" ;;
 esac
 
-command -v go >/dev/null || die "go is required to build the node"
-command -v python3 >/dev/null || die "python3 is required"
-[ -f "$GENESIS_FILE" ] || die "genesis file not found: $GENESIS_FILE (copy the network's genesis.json)"
-[ "$NODE_API_KEY" != dev-node-key ] || echo "WARN: using the dev NODE_API_KEY; fine only on a trusted dev LAN" >&2
-
-say "checking peers"
-target=0
+# --- validasi input (up) ---------------------------------------------------------------------------
+[[ "$PUBLIC_URL" =~ ^https?://[^/[:space:]:]+(:[0-9]+)?$ ]] || die "PUBLIC_URL '$PUBLIC_URL' tidak valid (contoh: http://192.168.1.20:$HTTP_PORT)"
+[[ "$HTTP_PORT" =~ ^[0-9]+$ ]] || die "HTTP_PORT harus angka"
+[ -f "$GENESIS_FILE" ] || die "file genesis tidak ditemukan: $GENESIS_FILE (salin genesis.json milik jaringan)"
+case "$GENESIS_FILE" in /*) ;; *) GENESIS_FILE="$PWD/$GENESIS_FILE" ;; esac
 IFS=',' read -ra ENTRIES <<<"$PEERS"
 for e in "${ENTRIES[@]}"; do
-  [[ "$e" == *=http* ]] || die "bad PEERS entry '$e' (expected id=http://host:port)"
-  if h=$(get "${e#*=}/p2p/head" | jget "d['height']" 2>/dev/null); then
-    echo "    ${e%%=*} ${e#*=} reachable, height $h"
-    [ "$h" -gt "$target" ] && target=$h
+  [[ "$e" =~ ^[A-Za-z0-9._-]+=https?://[^/[:space:]]+$ ]] || die "entri PEERS '$e' salah (format id=http://host:port)"
+done
+command -v go >/dev/null || die "go dibutuhkan untuk build node"
+command -v curl >/dev/null || die "curl dibutuhkan"
+
+if [ -t 0 ] && [ "${YES:-0}" != 1 ]; then
+  cat <<EOF
+
+Ringkasan
+  ID node       : $NODE_ID
+  Alamat publik : $PUBLIC_URL (port lokal $HTTP_PORT)
+  Organisasi    : $ORGANIZATION
+  Peer          : $PEERS
+  Genesis       : $GENESIS_FILE
+  Data          : $DATA_DIR
+  Daftar jadi validator: $([ "$NO_APPLY" = 1 ] && echo tidak || echo ya)
+EOF
+  read -r -p "Lanjutkan? [Y/n] " ok
+  case "${ok:-y}" in [Yy]*) ;; *) die "dibatalkan" ;; esac
+fi
+[ "$NODE_API_KEY" != dev-node-key ] || echo "PERINGATAN: memakai NODE_API_KEY dev; hanya untuk LAN dev yang tepercaya" >&2
+
+# --- langkah ---------------------------------------------------------------------------------------
+say "memeriksa peer"
+target=0 reachable=0
+for e in "${ENTRIES[@]}"; do
+  h=$(get "${e#*=}/p2p/head" 2>/dev/null | field height || true)
+  if [[ "$h" =~ ^[0-9]+$ ]]; then
+    echo "    ${e%%=*} ${e#*=} terjangkau, height $h"
     reachable=1
+    [ "$h" -le "$target" ] || target=$h
   else
-    echo "    ${e%%=*} ${e#*=} NOT reachable (check IP, port, firewall, NODE_API_KEY)" >&2
+    echo "    ${e%%=*} ${e#*=} TIDAK terjangkau (cek IP, port, firewall, NODE_API_KEY)" >&2
   fi
 done
-[ "${reachable:-0}" = 1 ] || die "no peer is reachable"
+[ "$reachable" = 1 ] || die "tidak ada peer yang terjangkau"
 
-say "building node and keygen"
+say "build node dan keygen"
 mkdir -p bin "$DATA_DIR/blocks"
 go build -o bin/ ./cmd/node ./cmd/keygen
 
 ID_FILE="$DATA_DIR/identity.env"
 if [ ! -s "$ID_FILE" ]; then
-  say "creating identity $NODE_ID (kept in $ID_FILE; back it up, never share it)"
-  key=$(bin/keygen -node "$NODE_ID" | grep '^NODE_PRIVATE_KEY=') || die "keygen did not print a key"
+  say "membuat identitas $NODE_ID (disimpan di $ID_FILE; cadangkan, jangan dibagikan)"
+  key=$(bin/keygen -node "$NODE_ID" | grep '^NODE_PRIVATE_KEY=') || die "keygen tidak mencetak key"
   (umask 077; printf '%s\n' "$key" >"$ID_FILE")
 fi
 
-chain_id=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['chain_id'])" "$GENESIS_FILE")
-case "$GENESIS_FILE" in /*) genesis_abs="$GENESIS_FILE" ;; *) genesis_abs="$PWD/$GENESIS_FILE" ;; esac
+chain_id=$(sed -n 's/^[[:space:]]*"chain_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$GENESIS_FILE" | head -1)
+[ -n "$chain_id" ] || die "chain_id tidak ditemukan di $GENESIS_FILE"
+node_key=$(sed -n 's/^NODE_PRIVATE_KEY=//p' "$ID_FILE" | head -1)
+[ -n "$node_key" ] || die "NODE_PRIVATE_KEY tidak ada di $ID_FILE"
+# Catatan nilai terakhir (jadi default saat dijalankan ulang). Bukan untuk di-source: nilainya bisa berisi spasi atau kutip.
 (
   umask 077
   cat >"$DATA_DIR/node.env" <<EOF
+# dicatat oleh join-validator.sh; jangan di-source
 HTTP_ADDR=:$HTTP_PORT
 BLOCKS_DIR=$DATA_DIR/blocks
-GENESIS_FILE=$genesis_abs
+GENESIS_FILE=$GENESIS_FILE
 CHAIN_ID=$chain_id
 NODE_API_KEY=$NODE_API_KEY
 NODE_ID=$NODE_ID
 PUBLIC_URL=$PUBLIC_URL
 PEERS=$PEERS
-$(cat "$ID_FILE")
+ORGANIZATION=$ORGANIZATION
+NODE_PRIVATE_KEY=$node_key
 EOF
 )
 
 if running; then
-  say "node already running (pid $(cat "$PID_FILE"))"
+  say "node sudah berjalan (pid $(cat "$PID_FILE"))"
 else
-  say "starting node (log: $DATA_DIR/node.log)"
-  (set -a; . "$DATA_DIR/node.env"; set +a; nohup bin/node >>"$DATA_DIR/node.log" 2>&1 & echo $! >"$PID_FILE")
+  say "menjalankan node (log: $DATA_DIR/node.log)"
+  nohup env HTTP_ADDR=":$HTTP_PORT" BLOCKS_DIR="$DATA_DIR/blocks" GENESIS_FILE="$GENESIS_FILE" CHAIN_ID="$chain_id" \
+    NODE_API_KEY="$NODE_API_KEY" NODE_ID="$NODE_ID" PUBLIC_URL="$PUBLIC_URL" PEERS="$PEERS" NODE_PRIVATE_KEY="$node_key" \
+    bin/node >>"$DATA_DIR/node.log" 2>&1 &
+  echo $! >"$PID_FILE"
 fi
 
 deadline=$((SECONDS + 60))
-until [ "$(get "$LOCAL/p2p/head" 2>/dev/null | jget "d['node_id']" 2>/dev/null || true)" = "$NODE_ID" ]; do
-  running || { tail -5 "$DATA_DIR/node.log" >&2; die "node exited; see $DATA_DIR/node.log"; }
-  [ "$SECONDS" -lt "$deadline" ] || die "node did not answer on $LOCAL (is port $HTTP_PORT used by something else?)"
+until [ "$(get "$LOCAL/p2p/head" 2>/dev/null | field node_id || true)" = "$NODE_ID" ]; do
+  running || { tail -5 "$DATA_DIR/node.log" >&2; die "node berhenti; lihat $DATA_DIR/node.log"; }
+  [ "$SECONDS" -lt "$deadline" ] || die "node tidak menjawab di $LOCAL (port $HTTP_PORT dipakai proses lain?)"
   sleep 1
 done
 
-say "syncing to height >= $target"
+say "sinkron sampai height >= $target"
 deadline=$((SECONDS + SYNC_TIMEOUT_SECS))
 while :; do
-  lh=$(get "$LOCAL/p2p/head" | jget "d['height']")
+  lh=$(get "$LOCAL/p2p/head" | field height)
   [ "$lh" -ge "$target" ] && break
-  [ "$SECONDS" -lt "$deadline" ] || die "sync timeout at height $lh (peers at $target). Wrong genesis, or peers unreachable; see $DATA_DIR/node.log"
+  [ "$SECONDS" -lt "$deadline" ] || die "sinkron habis waktu di height $lh (peer di $target). Genesis salah atau peer tak terjangkau; lihat $DATA_DIR/node.log"
   sleep 1
 done
-get "$LOCAL/internal/chain/verify" | jget "d['valid']" | grep -qx True || die "local chain failed verification"
-say "synced: height $lh, chain verified"
+get "$LOCAL/internal/chain/verify" | grep -q '"valid":true' || die "verifikasi chain lokal gagal"
+say "sinkron: height $lh, chain terverifikasi"
 
-curl -sf -m 5 "$PUBLIC_URL/healthz" >/dev/null || echo "WARN: $PUBLIC_URL is not reachable from this machine; other validators must be able to reach it" >&2
+curl -sf -m 5 "$PUBLIC_URL/healthz" >/dev/null || echo "PERINGATAN: $PUBLIC_URL tidak terjangkau dari mesin ini; validator lain harus bisa menjangkaunya" >&2
 
+snapshot
 me=$(status_of_me)
 if [ "$me" = member ]; then
-  say "$NODE_ID is already a validator"
+  say "$NODE_ID sudah menjadi validator"
 elif [ "$NO_APPLY" = 1 ]; then
-  say "NO_APPLY=1: running as observer, not applying"
+  say "NO_APPLY=1: berjalan sebagai observer, tidak mendaftar"
 elif [ "$me" = applied ]; then
-  say "application already on-chain; waiting for votes"
+  say "pendaftaran sudah ada on-chain; menunggu suara"
 else
-  say "applying for a validator seat (url $PUBLIC_URL)"
-  body=$(python3 -c 'import json,os; print(json.dumps({"url": os.environ["PUBLIC_URL"], "organization": os.environ["ORGANIZATION"]}))')
-  hash=$(curl -sf -m 10 -H "$K" -H 'Content-Type: application/json' -X POST "$LOCAL/internal/validators/apply" -d "$body" | jget "d['tx_hash']") || die "apply request failed"
+  say "mendaftar sebagai validator (url $PUBLIC_URL)"
+  org=${ORGANIZATION//\\/\\\\}; org=${org//\"/\\\"}
+  resp=$(curl -sf -m 10 -H "$K" -H 'Content-Type: application/json' -X POST "$LOCAL/internal/validators/apply" \
+    -d "{\"url\":\"$PUBLIC_URL\",\"organization\":\"$org\"}") || die "permintaan apply gagal"
+  hash=$(field tx_hash <<<"$resp")
+  [ -n "$hash" ] || die "respons apply tidak berisi tx_hash: $resp"
   deadline=$((SECONDS + 30))
   while :; do
-    if r=$(get "$LOCAL/internal/tx/$hash" 2>/dev/null | jget "d['status'] + ' ' + (d['receipt'] or {}).get('status','') + ' ' + ','.join((d['receipt'] or {}).get('codes') or [])" 2>/dev/null) && [[ "$r" == COMMITTED* ]]; then
-      echo "    tx $hash: $r"
-      [[ "$r" == *ACCEPTED* ]] || die "application rejected on-chain (see code above; docs/join-network.md has the list)"
+    tx=$(get "$LOCAL/internal/tx/$hash" 2>/dev/null || true)
+    if [ "$(field status <<<"$tx")" = COMMITTED ]; then
+      rec=${tx#*\"receipt\":}
+      rstatus=$(field status <<<"$rec")
+      echo "    tx $hash: $rstatus $(grep -oE '"codes":\[[^]]*\]' <<<"$rec" | head -1 | sed 's/^"codes"://' || true)"
+      [ "$rstatus" = ACCEPTED ] || die "pendaftaran ditolak on-chain (lihat kode di atas; daftar kode ada di docs/join-network.md)"
       break
     fi
-    [ "$SECONDS" -lt "$deadline" ] || die "application tx $hash not in a block after 30s; is this node connected to the validators?"
+    [ "$SECONDS" -lt "$deadline" ] || die "tx $hash belum masuk blok setelah 30 detik; node ini terhubung ke validator?"
     sleep 1
   done
 fi
 
+snapshot
 me=$(status_of_me)
 if [ "$me" != member ]; then
-  needed=$(get "$LOCAL/p2p/validators" | jget "len(d['validators'])//2+1")
+  members=$(seg validators votes | list_ids | grep -c . || true)
   cat <<EOF
 
-Next: the current validators must approve $NODE_ID; ADD needs $needed votes.
-Each validator operator runs, against their own node:
+Berikutnya: validator yang ada harus menyetujui $NODE_ID; ADD butuh $((members / 2 + 1)) suara.
+Operator tiap validator menjalankan, ke node mereka sendiri:
 
-  curl -s -H 'X-Node-Key: <their NODE_API_KEY>' -H 'Content-Type: application/json' \\
-    -X POST <their-node-url>/internal/validators/vote -d '{"candidate_id":"$NODE_ID","action":"ADD"}'
+  curl -s -H 'X-Node-Key: <NODE_API_KEY mereka>' -H 'Content-Type: application/json' \\
+    -X POST <url-node-mereka>/internal/validators/vote -d '{"candidate_id":"$NODE_ID","action":"ADD"}'
 
-Check progress with: PEERS=... NODE_ID=$NODE_ID $0 status
+Cek progres: NODE_ID=$NODE_ID $0 status
 EOF
 else
-  say "done: $NODE_ID is a validator and will propose and vote in its turn"
+  say "selesai: $NODE_ID adalah validator dan akan mengusulkan dan memberi suara pada gilirannya"
 fi
