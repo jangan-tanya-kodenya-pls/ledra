@@ -1138,7 +1138,7 @@ Status terakhir: MVP selesai (Phase 0–8 lulus penuh; `make fmt vet test build`
 | D2 | 2026-11-24 | `pgx` + SQL manual + golang-migrate, bukan sqlc/GORM | Kontrol penuh atas `BYTEA` dan trigger append-only, tanpa codegen |
 | D3 | 2026-11-24 | `log/slog`, bukan Zerolog/Zap | Stdlib, tanpa dependency |
 | D4 | 2026-11-24 | `caarlos0/env`, bukan Viper | Config cukup dari env |
-| D5 | 2026-11-24 | PoA leader statis + vote mayoritas | PBFT out of scope; failover masuk Stretch |
+| D5 | 2026-11-24 | PoA leader statis + vote mayoritas (leader statis **digantikan D16**; vote mayoritas tetap) | PBFT out of scope; failover masuk Stretch |
 | D6 | 2026-11-24 | Go 1.27 mengikuti `go.mod` | Versi yang terpasang di mesin dev |
 | D7 | 2026-11-24 | Smart contract = rules engine Go native, bukan VM/bahasa skrip | Deterministik, mudah dites |
 | D8 | 2026-11-24 | Penolakan contract tetap dicatat on-chain (receipt REJECTED) | Audit trail transparan |
@@ -1148,11 +1148,17 @@ Status terakhir: MVP selesai (Phase 0–8 lulus penuh; `make fmt vet test build`
 | D12 | 2026-11-24 | Port host di `docker-compose.yml` dapat di-override via env (`${POSTGRES_PORT:-5432}`, dst.) | Default tetap sesuai Section 7.3, namun tetap bisa jalan berdampingan bila port 5432/9001 sudah dipakai container lain di host dev |
 | D13 | 2026-11-24 | `WorldState` mengindeks dokumen secara per-project (`ProjectDocuments[project_id][sha256]`) sekaligus indeks global `Documents[sha256]` | Sesuai Section 9.4 (`ERR_DUPLICATE_DOCUMENT`: hash sudah terdaftar di project), sehingga file fixture yang sama tetap dapat dipakai pada proyek berbeda sementara verifikasi global `/documents/verify` tetap bekerja |
 | D14 | 2026-11-25 | Genesis block di-hardcode bergaya Bitcoin di `internal/blockchain/genesis.go` dengan payload coinbase hex implisit (bukan plaintext) bertimestamp `2026-11-25T00:17:00+07:00` (`1795540620000` ms UTC) dan hash tetap `d84391cdad64a1ac2cdc866d1e77630223e5062704dd35a0c71cea9cf559fc1d` | Permintaan eksplisit user agar pesan genesis tersimpan secara implisit seperti coinbase scriptSig Bitcoin; format hash header tetap sama (Section 8.3), golden vector diperbarui & diverifikasi ulang |
+| D15 | 2026-12-02 | Validator terbuka tetapi bergerbang persetujuan: pendaftaran lewat tx on-chain `VALIDATOR_JOIN_REQUESTED` (self-signed), masuk setelah mayoritas validator aktif `VALIDATOR_VOTE` ADD; kuorum = `⌊N/2⌋+1` dari anggota saat ini; perubahan di blok H berlaku untuk blok H+1 | Otomatis tanpa persetujuan rentan Sybil (penyerang menguasai mayoritas lalu mengotorisasi pencairan palsu); PoW bisa reorg padahal transfer bank tidak bisa dibatalkan |
+| D16 | 2026-12-02 | Leader bergiliran: `SlotLeader = members[(height+1+round) % N]`, `round = (now − head.timestamp) / ROUND_TIMEOUT_MS`; `LEADER_ID` dihapus | Menghapus single point of failure (node1 mati, blok tetap final ≤3 dtk) |
+| D17 | 2026-12-02 | Keselamatan dari lock satu-vote-per-height (dipersist ke `LOCK_FILE` sebelum vote keluar); slot hanya untuk liveness; leader baru mengajukan ulang blok yang paling banyak di-lock. Ditolak: adopsi lock round tertinggi (bisa fork) dan cek slot di follower (hampa saat chain idle) | Dua mayoritas pasti beririsan. Konsekuensi: CFT bukan BFT, dan ada deadlock langka bila suara terpecah ≥3 ronde |
+| D18 | 2026-12-02 | Node dapat diikuti siapa pun: `NODE_PRIVATE_KEY` opsional (tanpa key = observer yang memverifikasi dan me-relay), bootstrap peers file → DNS seed (TXT `id=url`) → `genesis.seed_nodes`, peer exchange `GET /p2p/peers?advertise=`; gossip tidak boleh membajak id validator dan maks 8 peer | Meniru discovery Bitcoin, tetapi node di sini adalah endpoint HTTP + id sehingga DNS memakai TXT, bukan A |
+| D19 | 2026-12-02 | RPC konsensus dipindah dari `/internal/consensus/*` ke `/p2p/*` dan diautentikasi tanda tangan (proposal wajib membawa vote proposer); `X-Node-Key` di `/p2p` hanya bila `P2P_PUBLIC=false` (default) | Validator lembaga lain tidak memegang `NODE_API_KEY` lembaga lain. Mode publik membuka nomor rekening tanpa masking, sehingga default tertutup |
+| D20 | 2026-12 | Explorer membaca validator set lewat `GET /api/v1/explorer/validators` (proxy `GET /p2p/validators` ke node mana pun yang hidup); `/explorer/nodes` tetap hanya menampilkan `NODE_URLS` | Perubahan terkecil; daftar node dinamis belum dibutuhkan |
 
 ---
 
 ## 19. Known Limitations (untuk README & presentasi)
-- Leader statis: bila `node1` mati, chain berhenti menerima tx sampai leader kembali. Follower boleh mati satu (quorum 2/3).
+- Leader bergiliran (D16): validator mana pun boleh mati selama mayoritas validator aktif online; menambah validator menaikkan kuorum (N=4 → 3). (Section 8.6 dan 12.4 masih menggambarkan desain awal leader statis; D15–D19 yang berlaku.)
 - Hanya tahan crash (crash-fault tolerant), bukan Byzantine-fault tolerant.
 - Batas kepercayaan: `api-gateway` menandatangani tx atas nama user; identitas user dicatat di `actor`, tetapi signature per user masuk Stretch.
 - Integrasi bank hanya mock; adapter bank nyata di belakang interface yang sama.
