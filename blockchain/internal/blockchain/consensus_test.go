@@ -2,6 +2,7 @@ package blockchain_test
 
 import (
 	"context"
+	"crypto/ed25519"
 	"errors"
 	"fmt"
 	"io"
@@ -307,4 +308,59 @@ func TestValidatorVotesOnlyOncePerHeightAndLockSurvivesRestart(t *testing.T) {
 	_, err = restarted.HandlePropose(b)
 	require.ErrorAs(t, err, &coded)
 	assert.Equal(t, blockchain.ErrCodeLocked, coded.ErrorCode())
+}
+
+// A brand-new node (no key, empty store, one known peer) must download and verify the whole chain by itself,
+// across several sync batches.
+func TestFreshObserverDownloadsWholeChainFromPeers(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	g := loadDevGenesis(t)
+	nowMs := g.GenesisTimeMs + 100_000
+	nowFn := func() int64 { return nowMs }
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	peerNet := &fakePeerClient{
+		nodes:   map[string]*blockchain.Consensus{},
+		chains:  map[string]*blockchain.Chain{},
+		offline: map[string]bool{},
+	}
+	newNode := func(id string, priv ed25519.PrivateKey, peers map[string]string) *blockchain.Consensus {
+		ch := blockchain.NewChain(g, memstore.New(), &acceptAllExecutor{})
+		require.NoError(t, ch.Init(ctx))
+		cons := blockchain.NewConsensus(blockchain.ConsensusOptions{
+			NodeID: id, PrivKey: priv, Peers: peers, Chain: ch, PeerClient: peerNet,
+			Logger: logger, NowFn: nowFn, ProposeTimeout: time.Second,
+		})
+		peerNet.nodes[id], peerNet.chains[id] = cons, ch
+		return cons
+	}
+	validators := map[string]string{"node1": "node1", "node2": "node2", "node3": "node3"}
+	for _, id := range []string{"node1", "node2", "node3"} {
+		_, priv := blockchain.DeterministicKeyPair(g.ChainID, id)
+		newNode(id, priv, validators)
+	}
+
+	const blocks = 250 // > 2 full sync batches (100) plus a remainder
+	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
+	for i := range blocks {
+		nowMs += 1000
+		tx := makeSignedTx(t, g.ChainID, blockchain.TxProjectCreated, "api-gateway", fmt.Sprintf("n-%d", i), nowMs, fmt.Sprintf("p%d", i), "x", apiPriv)
+		require.NoError(t, peerNet.nodes["node1"].SubmitTx(ctx, tx))
+		require.NoError(t, peerNet.nodes["node1"].ProduceBlockOnce(ctx))
+	}
+	want := peerNet.nodes["node1"].HeadInfo()
+	require.Equal(t, uint64(blocks), want.Height)
+
+	// Joins knowing only node1; no private key, so it can never vote.
+	obs := newNode("observer-new", nil, map[string]string{"node1": "node1"})
+	require.Equal(t, uint64(0), obs.HeadInfo().Height)
+	obs.SyncOnce(ctx)
+
+	got := obs.HeadInfo()
+	assert.Equal(t, want.Height, got.Height)
+	assert.Equal(t, want.Hash, got.Hash)
+	assert.False(t, obs.IsValidator())
+	assert.False(t, obs.ForkDetected())
 }
