@@ -25,19 +25,29 @@ wait_url() {
 wait_url "mockbank" "${MOCKBANK_URL}/healthz"
 wait_url "api readiness" "${API_URL}/readyz"
 
-echo "Waiting for all 3 validator nodes to report online..."
+# The validator set is dynamic, so wait for a quorum (majority) of nodes instead of a fixed 3.
+# Override with MIN_ONLINE_NODES, e.g. to run the demo while a node is deliberately down.
+# Note: /explorer/nodes only lists the nodes in the API's NODE_URLS, so a validator outside that
+# list does not count as online here.
+quorum=$(curl -sf "${API_URL}/api/v1/explorer/validators" | python3 -c '
+import sys, json
+print(json.load(sys.stdin)["data"]["quorum"])
+' 2>/dev/null || echo 2)
+need="${MIN_ONLINE_NODES:-${quorum}}"
+
+echo "Waiting for ${need} validator node(s) to report online..."
 while [ "$SECONDS" -lt "$deadline" ]; do
   online_count=$(curl -sf "${API_URL}/api/v1/explorer/nodes" | python3 -c '
 import sys, json
 data = json.load(sys.stdin).get("data", [])
 print(sum(1 for n in data if n.get("online")))
 ' 2>/dev/null || echo 0)
-  if [ "${online_count}" -ge 3 ]; then
-    echo "  [OK] All ${online_count} validator nodes are online"
+  if [ "${online_count}" -ge "${need}" ]; then
+    echo "  [OK] ${online_count} validator node(s) online (need ${need})"
     exit 0
   fi
   sleep 1
 done
 
-echo "  [FAIL] Timed out waiting for 3 online validator nodes" >&2
+echo "  [FAIL] Timed out waiting for ${need} online validator node(s)" >&2
 exit 1
