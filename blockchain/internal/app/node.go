@@ -122,11 +122,16 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 		return fmt.Errorf("parse peers: %w", err)
 	}
 	// Explicit PEERS (like -addnode) always apply; discovery fills the rest.
+	resolver := p2p.NewResolver(cfg.DNSResolver)
 	for id, u := range p2p.Bootstrap(ctx, p2p.Sources{
-		PeersFile: cfg.PeersFile,
-		DNSSeeds:  cfg.DNSSeeds,
-		SeedNodes: genesis.SeedNodes,
-		Logger:    logger,
+		PeersFile:  cfg.PeersFile,
+		DNSSeeds:   cfg.DNSSeeds,
+		SeedNodes:  genesis.SeedNodes,
+		LookupTXT:  resolver.LookupTXT,
+		LookupHost: resolver.LookupHost,
+		Probe:      p2p.NewHTTPProbe(cfg.NodeAPIKey),
+		SeedPorts:  cfg.DNSSeedPorts,
+		Logger:     logger,
 	}) {
 		if _, set := peers[id]; !set && id != cfg.NodeID {
 			peers[id] = u

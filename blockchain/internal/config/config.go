@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -38,9 +39,13 @@ type NodeConfig struct {
 	LockFile         string `env:"LOCK_FILE"`                          // defaults to BLOCKS_DIR/consensus-lock.json
 
 	// Peer discovery (Bitcoin-style): PEERS_FILE -> DNS_SEEDS -> genesis seed_nodes, then peer exchange.
-	DNSSeeds            []string `env:"DNS_SEEDS" envSeparator:","` // domains whose TXT records are "id=url"
-	PeersFile           string   `env:"PEERS_FILE"`                 // defaults to BLOCKS_DIR/peers.json
-	PublicURL           string   `env:"PUBLIC_URL"`                 // URL this node advertises to peers via /p2p/peers
+	// Seed domains: TXT records "id=url", or A records (dnsseed/) probed on DNS_SEED_PORTS. Hardcoded
+	// default; DNS_SEEDS=none turns DNS seeding off. Keep in step with p2p.DefaultDNSSeed.
+	DNSSeeds            []string `env:"DNS_SEEDS" envSeparator:"," envDefault:"seed.lokal.test"`
+	DNSResolver         string   `env:"DNS_RESOLVER"`                                      // host:port of the seed's DNS server, e.g. 127.0.0.1:5353; empty = system resolver
+	DNSSeedPorts        []string `env:"DNS_SEED_PORTS" envSeparator:"," envDefault:"9000"` // HTTP ports tried on each A-record IP
+	PeersFile           string   `env:"PEERS_FILE"`                                        // defaults to BLOCKS_DIR/peers.json
+	PublicURL           string   `env:"PUBLIC_URL"`                                        // URL this node advertises to peers via /p2p/peers
 	P2PPublic           bool     `env:"P2P_PUBLIC" envDefault:"false"`
 	DiscoveryIntervalMs int      `env:"DISCOVERY_INTERVAL_MS" envDefault:"30000"`
 }
@@ -104,6 +109,9 @@ func LoadNodeConfig() (NodeConfig, error) {
 	}
 	if cfg.LockFile == "" && cfg.BlocksDir != "" {
 		cfg.LockFile = filepath.Join(cfg.BlocksDir, "consensus-lock.json")
+	}
+	if slices.Contains(cfg.DNSSeeds, "none") { // an empty DNS_SEEDS cannot disable the default, so "none" does
+		cfg.DNSSeeds = nil
 	}
 	cfg.PublicURL = strings.TrimRight(strings.TrimSpace(cfg.PublicURL), "/")
 	if err := cfg.Validate(); err != nil {

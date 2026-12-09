@@ -5,6 +5,8 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	nethttp "net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"testing"
 
@@ -61,4 +63,68 @@ func TestParseEntryRejectsNonHTTP(t *testing.T) {
 		_, _, err := p2p.ParseEntry(bad)
 		assert.Error(t, err, bad)
 	}
+}
+
+func TestDNSSeedARecordsAreProbedOnEveryPort(t *testing.T) {
+	t.Parallel()
+
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	lookup := func(_ context.Context, name string) ([]string, error) {
+		if name == "seed.lokal.test" {
+			return []string{"10.0.0.5", "fe80::1", "10.0.0.9"}, nil // IPv6 is skipped, 10.0.0.9 is dead
+		}
+		return nil, errors.New("NXDOMAIN")
+	}
+	probe := func(_ context.Context, base string) (string, error) {
+		ids := map[string]string{"http://10.0.0.5:9001": "node1", "http://10.0.0.5:9002": "node2", "http://10.0.0.5:9003": "node3"}
+		if id, ok := ids[base]; ok {
+			return id, nil
+		}
+		return "", errors.New("connection refused")
+	}
+
+	got := p2p.QueryDNSSeedIPs(context.Background(), []string{"down.example", "seed.lokal.test"}, lookup, probe,
+		[]string{"9001", "9002", "9003", "9004"}, logger)
+	assert.Equal(t, map[string]string{
+		"node1": "http://10.0.0.5:9001", "node2": "http://10.0.0.5:9002", "node3": "http://10.0.0.5:9003",
+	}, got)
+
+	// Bootstrap: A-record discovery feeds the DNS step, explicit TXT entries win on a clashing id,
+	// and a seed that resolves to nothing falls through to the genesis seed nodes.
+	txt := func(_ context.Context, name string) ([]string, error) {
+		if name == "seed.lokal.test" {
+			return []string{"node1=https://n1.example"}, nil
+		}
+		return nil, errors.New("NXDOMAIN")
+	}
+	b := p2p.Sources{
+		PeersFile: filepath.Join(t.TempDir(), "peers.json"), DNSSeeds: []string{"seed.lokal.test"},
+		LookupTXT: txt, LookupHost: lookup, Probe: probe, SeedPorts: []string{"9001", "9002"}, Logger: logger,
+	}
+	assert.Equal(t, map[string]string{"node1": "https://n1.example", "node2": "http://10.0.0.5:9002"},
+		p2p.Bootstrap(context.Background(), b))
+
+	b.DNSSeeds = []string{"down.example"}
+	b.SeedNodes = map[string]string{"node1": "http://seed-node1:9000"}
+	assert.Equal(t, b.SeedNodes, p2p.Bootstrap(context.Background(), b))
+}
+
+func TestHTTPProbeReadsNodeIDAndSendsKey(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(nethttp.HandlerFunc(func(w nethttp.ResponseWriter, r *nethttp.Request) {
+		if r.URL.Path != "/p2p/head" || r.Header.Get("X-Node-Key") != "secret" {
+			w.WriteHeader(nethttp.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(`{"data":{"node_id":"node7","height":3},"error":null}`))
+	}))
+	defer srv.Close()
+
+	id, err := p2p.NewHTTPProbe("secret")(context.Background(), srv.URL)
+	require.NoError(t, err)
+	assert.Equal(t, "node7", id)
+
+	_, err = p2p.NewHTTPProbe("wrong")(context.Background(), srv.URL)
+	assert.Error(t, err)
 }

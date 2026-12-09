@@ -108,3 +108,27 @@ func TestNodeConfigRequiresBlockStorage(t *testing.T) {
 	cfg.BlocksDir = "/data/blocks"
 	require.NoError(t, cfg.Validate())
 }
+
+func TestNodeConfigDNSSeedDefaults(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://x")
+	t.Setenv("CHAIN_ID", "c")
+	t.Setenv("GENESIS_FILE", "g.json")
+	t.Setenv("NODE_ID", "n")
+	t.Setenv("NODE_API_KEY", "k")
+
+	cfg, err := config.LoadNodeConfig()
+	require.NoError(t, err)
+	assert.Equal(t, []string{"seed.lokal.test"}, cfg.DNSSeeds)
+	assert.Equal(t, []string{"9000"}, cfg.DNSSeedPorts)
+	assert.Empty(t, cfg.DNSResolver)
+
+	// An empty value falls back to the default, so DNS seeding is switched off with "none".
+	t.Setenv("DNS_SEEDS", "none")
+	t.Setenv("DNS_RESOLVER", "127.0.0.1:5353")
+	t.Setenv("DNS_SEED_PORTS", "9001,9002")
+	cfg, err = config.LoadNodeConfig()
+	require.NoError(t, err)
+	assert.Empty(t, cfg.DNSSeeds)
+	assert.Equal(t, "127.0.0.1:5353", cfg.DNSResolver)
+	assert.Equal(t, []string{"9001", "9002"}, cfg.DNSSeedPorts)
+}
