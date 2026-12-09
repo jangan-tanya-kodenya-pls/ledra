@@ -24,6 +24,24 @@ Jalur validator adalah jalur observer ditambah tiga langkah (pendaftaran, voting
 - **Port HTTP node (default 9000) bisa dijangkau dari peer lain**, kalau Anda ingin node lain mengirim blok dan relay tx ke Anda. Wajib untuk validator.
 - Salah satu dari: **Go 1.27** (untuk `go build`) atau **Docker**.
 
+## Jalan pintas: skrip otomatis untuk validator
+
+`scripts/join-validator.sh` menjalankan jalur validator dari awal: cek peer, build, buat identitas, tulis env, start node, tunggu sinkron, lalu apply. Ia aman dijalankan ulang (identitas tidak ditimpa, apply tidak dikirim dua kali).
+
+```bash
+PEERS=node1=http://<ip-a>:9001,node2=http://<ip-a>:9002,node3=http://<ip-a>:9003 \
+NODE_ID=device-b ./scripts/join-validator.sh        # sama dengan: up
+./scripts/join-validator.sh status                  # perlu PEERS dan NODE_ID yang sama
+./scripts/join-validator.sh stop
+```
+
+- `PEERS` harus memuat **semua** validator saat ini, karena validator genesis tidak punya URL di chain.
+- Opsional: `PUBLIC_URL` (default: IP LAN + `HTTP_PORT`), `HTTP_PORT` (9000), `NODE_API_KEY` (`dev-node-key`), `GENESIS_FILE`, `DATA_DIR` (`data/validator-<id>`), `ORGANIZATION`, `NO_APPLY=1` (hanya jalan sebagai observer).
+- Skrip **tidak bisa menyetujui dirinya sendiri**: operator validator yang ada tetap harus memberi suara `ADD` (perintahnya dicetak di akhir).
+- Key disimpan di `DATA_DIR/identity.env` (izin 600). Cadangkan dan jangan dibagikan.
+
+Bagian berikut menjelaskan langkah yang sama secara manual.
+
 ## 3. Menyiapkan binary
 
 ```bash
