@@ -5,3 +5,6 @@ data/
 *.test
 *.out
 .DS_Store
+deployments/prod/*.env
+deployments/prod/.env.prod
+deployments/prod/genesis.json

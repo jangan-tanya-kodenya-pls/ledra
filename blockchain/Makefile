@@ -1,4 +1,4 @@
-.PHONY: tidy fmt vet lint test test-integration cover build keygen up down logs reset e2e demo
+.PHONY: tidy fmt vet lint test test-integration cover build keygen up down logs reset e2e demo prod-build prod-up prod-down prod-logs
 
 TEST_DATABASE_URL ?= postgres://chain:chain@localhost:5432/chain_test?sslmode=disable
 API_URL ?= http://localhost:8080
@@ -56,3 +56,15 @@ e2e:
 
 demo:
 	./scripts/demo.sh
+
+prod-build:
+	docker compose -f docker-compose.prod.yml --env-file deployments/prod/.env.prod build
+
+prod-up:
+	docker compose -f docker-compose.prod.yml --env-file deployments/prod/.env.prod up -d --build
+
+prod-down:
+	docker compose -f docker-compose.prod.yml --env-file deployments/prod/.env.prod down
+
+prod-logs:
+	docker compose -f docker-compose.prod.yml --env-file deployments/prod/.env.prod logs -f

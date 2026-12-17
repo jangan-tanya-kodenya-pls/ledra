@@ -1,0 +1,29 @@
+# Multi-stage production Dockerfile for Golang Blockchain services (api, node, worker, mockbank, migrate, keygen).
+# Deliberately excludes deployments/env/*.env and deployments/genesis.json so secrets/genesis are mounted at runtime.
+
+FROM golang:1.27-alpine AS builder
+
+WORKDIR /src
+
+COPY go.mod go.sum* ./
+RUN go mod download
+
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /app/bin/ \
+    ./cmd/api ./cmd/node ./cmd/worker ./cmd/mockbank ./cmd/migrate ./cmd/keygen
+
+FROM alpine:3.22
+
+RUN apk add --no-cache ca-certificates wget tzdata \
+    && addgroup -S app \
+    && adduser -S -G app app
+
+WORKDIR /app
+
+COPY --from=builder /app/bin/ /app/bin/
+
+RUN mkdir -p /data/uploads /data/blocks && chown -R app:app /app /data
+
+USER app
+
+CMD ["/app/bin/api"]

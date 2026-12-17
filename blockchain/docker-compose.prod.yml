@@ -1,0 +1,217 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardened: &default-hardened
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+  logging: *default-logging
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deployments/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 128m
+    networks:
+      - internal
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=40"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.prod}
+      POSTGRES_DB: api
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U ${POSTGRES_USER:-chain} -d api"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 256m
+    networks:
+      - internal
+
+  node1:
+    <<: *default-hardened
+    image: golang-blockchain:prod
+    build:
+      context: .
+      dockerfile: deployments/Dockerfile.prod
+    command: ["/app/bin/node"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - ./deployments/prod/common.env
+      - ./deployments/prod/node1.env
+    ports:
+      - "${NODE_BIND:-0.0.0.0}:${NODE1_PORT:-9001}:9000"
+    volumes:
+      - ${PROD_GENESIS_FILE:-./deployments/prod/genesis.json}:/app/genesis.json:ro
+      - node1blocks:/data/blocks
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+    networks:
+      - internal
+
+  node2:
+    <<: *default-hardened
+    image: golang-blockchain:prod
+    command: ["/app/bin/node"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - ./deployments/prod/common.env
+      - ./deployments/prod/node2.env
+    ports:
+      - "${NODE_BIND:-0.0.0.0}:${NODE2_PORT:-9002}:9000"
+    volumes:
+      - ${PROD_GENESIS_FILE:-./deployments/prod/genesis.json}:/app/genesis.json:ro
+      - node2blocks:/data/blocks
+    depends_on:
+      node1:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+    networks:
+      - internal
+
+  node3:
+    <<: *default-hardened
+    image: golang-blockchain:prod
+    command: ["/app/bin/node"]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - ./deployments/prod/common.env
+      - ./deployments/prod/node3.env
+    ports:
+      - "${NODE_BIND:-0.0.0.0}:${NODE3_PORT:-9003}:9000"
+    volumes:
+      - ${PROD_GENESIS_FILE:-./deployments/prod/genesis.json}:/app/genesis.json:ro
+      - node3blocks:/data/blocks
+    depends_on:
+      node1:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+    networks:
+      - internal
+
+  api:
+    <<: *default-hardened
+    image: golang-blockchain:prod
+    command: ["/app/bin/api"]
+    env_file:
+      - ./deployments/prod/common.env
+      - ./deployments/prod/api.env
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      node1:
+        condition: service_healthy
+      node2:
+        condition: service_healthy
+      node3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 192m
+    networks:
+      - internal
+
+  worker:
+    <<: *default-hardened
+    image: golang-blockchain:prod
+    command: ["/app/bin/worker"]
+    env_file:
+      - ./deployments/prod/common.env
+      - ./deployments/prod/worker.env
+    depends_on:
+      node1:
+        condition: service_healthy
+      node2:
+        condition: service_healthy
+      node3:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+    networks:
+      - internal
+
+  # Optional sandbox bank for staging/demo; omit --profile mockbank when pointing BANK_BASE_URL to a real bank adapter.
+  mockbank:
+    <<: *default-hardened
+    profiles: ["mockbank"]
+    image: golang-blockchain:prod
+    command: ["/app/bin/mockbank"]
+    env_file:
+      - ./deployments/prod/common.env
+      - ./deployments/prod/mockbank.env
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8090/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 64m
+    networks:
+      - internal
+
+volumes:
+  pgdata:
+  uploads:
+  node1blocks:
+  node2blocks:
+  node3blocks:
+  caddy_data:
+  caddy_config:
+
+networks:
+  internal:
+    driver: bridge
