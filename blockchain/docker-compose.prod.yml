@@ -5,6 +5,10 @@ x-logging: &default-logging
     max-file: "3"
 
 x-hardened: &default-hardened
+  image: golang-blockchain:prod
+  build:
+    context: .
+    dockerfile: deployments/Dockerfile.prod
   read_only: true
   tmpfs:
     - /tmp
@@ -89,10 +93,6 @@ services:
 
   node1:
     <<: *default-hardened
-    image: golang-blockchain:prod
-    build:
-      context: .
-      dockerfile: deployments/Dockerfile.prod
     command: ["/app/bin/node"]
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -115,7 +115,6 @@ services:
 
   node2:
     <<: *default-hardened
-    image: golang-blockchain:prod
     command: ["/app/bin/node"]
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -141,7 +140,6 @@ services:
 
   node3:
     <<: *default-hardened
-    image: golang-blockchain:prod
     command: ["/app/bin/node"]
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -167,7 +165,6 @@ services:
 
   api:
     <<: *default-hardened
-    image: golang-blockchain:prod
     command: ["/app/bin/api"]
     env_file:
       - ./deployments/prod/common.env
@@ -194,7 +191,6 @@ services:
 
   worker:
     <<: *default-hardened
-    image: golang-blockchain:prod
     command: ["/app/bin/worker"]
     env_file:
       - ./deployments/prod/common.env
@@ -219,7 +215,6 @@ services:
   mockbank:
     <<: *default-hardened
     profiles: ["mockbank"]
-    image: golang-blockchain:prod
     command: ["/app/bin/mockbank"]
     env_file:
       - ./deployments/prod/common.env

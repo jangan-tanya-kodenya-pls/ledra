@@ -1782,9 +1782,9 @@
     "semantic_hash": ""
   },
   "plan.md": {
-    "mtime": 1795541367.726421,
-    "seen": 1796119284.265994,
-    "ast_hash": "5997ed336be12c22003334b81e8d505d",
+    "mtime": 1796814599.639457,
+    "seen": 1797481943.321656,
+    "ast_hash": "c517b62c8a994b91ce9577f3b534b4df",
     "semantic_hash": ""
   },
   "cmd/api/main.go": {
@@ -1794,9 +1794,9 @@
     "semantic_hash": ""
   },
   "cmd/keygen/main.go": {
-    "mtime": 1795540790.2155302,
-    "seen": 1796119284.2618492,
-    "ast_hash": "d114842fd4cefff2e354fd57170233bc",
+    "mtime": 1796814175.6535804,
+    "seen": 1797481943.3161752,
+    "ast_hash": "4e3334a5276d5374eab84c4fc184dee9",
     "semantic_hash": ""
   },
   "cmd/migrate/main.go": {
@@ -1824,38 +1824,38 @@
     "semantic_hash": ""
   },
   "deployments/genesis.json": {
-    "mtime": 1795540817.9173539,
-    "seen": 1796119284.261853,
+    "mtime": 1796814175.6540804,
+    "seen": 1797481943.3162408,
     "ast_hash": "edf1b28c189d8e53b792854ae1b1f625",
     "semantic_hash": ""
   },
   "internal/app/api.go": {
-    "mtime": 1795539389.0699656,
-    "seen": 1796119284.261855,
-    "ast_hash": "057eed42c12c3ceae8a6a03482f706cc",
+    "mtime": 1796799211.489247,
+    "seen": 1797481943.316256,
+    "ast_hash": "1ce63cc11c2f0347038e092d03d331d3",
     "semantic_hash": ""
   },
   "internal/app/api_test.go": {
-    "mtime": 1795539525.6059136,
-    "seen": 1796119284.261856,
-    "ast_hash": "f6d890fe8292c9646ed016010bfa41f7",
+    "mtime": 1796799211.517548,
+    "seen": 1797481943.316257,
+    "ast_hash": "1c02b1e855de2116c16caedfd0e2f9a3",
     "semantic_hash": ""
   },
   "internal/app/node.go": {
-    "mtime": 1795538839.132233,
-    "seen": 1796119284.261856,
-    "ast_hash": "72a7f54ea74cb1b7a315c7a895539356",
+    "mtime": 1796814273.468074,
+    "seen": 1797481943.316258,
+    "ast_hash": "f61aed33c9b026fe03dd4ce153ce0e2d",
     "semantic_hash": ""
   },
   "internal/app/node_cluster_test.go": {
-    "mtime": 1795538906.5013409,
-    "seen": 1796119284.261857,
-    "ast_hash": "d4e5252ee84ded1456fbc7728aa1f479",
+    "mtime": 1796127819.4037383,
+    "seen": 1797481943.316258,
+    "ast_hash": "80129064a29dc232b92fa3ad48069cc5",
     "semantic_hash": ""
   },
   "internal/app/worker.go": {
-    "mtime": 1795539771.9404018,
-    "seen": 1796119284.261858,
+    "mtime": 1796127597.5926385,
+    "seen": 1797481943.3162591,
     "ast_hash": "82a82971baf21992d7d9d2c4142dce9f",
     "semantic_hash": ""
   },
@@ -1872,38 +1872,38 @@
     "semantic_hash": ""
   },
   "internal/blockchain/chain.go": {
-    "mtime": 1795540787.8779204,
-    "seen": 1796119284.2618601,
-    "ast_hash": "a9f994d7a8e917c835bcba328c0cf0b4",
+    "mtime": 1796127597.5814505,
+    "seen": 1797481943.316294,
+    "ast_hash": "085bec12c325caacd1855e43a6568f81",
     "semantic_hash": ""
   },
   "internal/blockchain/chain_test.go": {
-    "mtime": 1795581319.0730512,
-    "seen": 1796119284.2618601,
-    "ast_hash": "8d93ebf0f191414368afafd50b1562aa",
+    "mtime": 1796127760.027739,
+    "seen": 1797481943.316294,
+    "ast_hash": "c59e126e032e640957706a9e5b6bc098",
     "semantic_hash": ""
   },
   "internal/blockchain/consensus.go": {
-    "mtime": 1795538833.7083156,
-    "seen": 1796119284.261861,
-    "ast_hash": "76d7ddec777515ae3c1a8011faf48290",
+    "mtime": 1796814125.086363,
+    "seen": 1797481943.316295,
+    "ast_hash": "84b2a099965a7aebcc2355877bdfc399",
     "semantic_hash": ""
   },
   "internal/blockchain/consensus_test.go": {
-    "mtime": 1795539009.6917136,
-    "seen": 1796119284.2618618,
-    "ast_hash": "5b4118b2a0f4c99108d4cc844919c630",
+    "mtime": 1796814125.0866961,
+    "seen": 1797481943.3162959,
+    "ast_hash": "db4dabb098d39dae31ce22c556aaf25f",
     "semantic_hash": ""
   },
   "internal/blockchain/crypto.go": {
-    "mtime": 1795537753.4613578,
-    "seen": 1796119284.261863,
-    "ast_hash": "491e8c3c412f059d5671f9cb0a08b7c3",
+    "mtime": 1796812550.3042781,
+    "seen": 1797481943.3162959,
+    "ast_hash": "88334eda26d0e2007dde86537655e63b",
     "semantic_hash": ""
   },
   "internal/blockchain/crypto_test.go": {
-    "mtime": 1795537896.389547,
-    "seen": 1796119284.261863,
+    "mtime": 1796127597.588468,
+    "seen": 1797481943.316297,
     "ast_hash": "ed2c5169347ba1bcf3bd9a6b6e299acd",
     "semantic_hash": ""
   },
@@ -1914,8 +1914,8 @@
     "semantic_hash": ""
   },
   "internal/blockchain/genesis.go": {
-    "mtime": 1795575901.2465687,
-    "seen": 1796119284.261865,
+    "mtime": 1796814175.6531322,
+    "seen": 1797481943.316315,
     "ast_hash": "afe4cf766475593481e6c30dfec1ae47",
     "semantic_hash": ""
   },
@@ -1926,8 +1926,8 @@
     "semantic_hash": ""
   },
   "internal/blockchain/hasher_test.go": {
-    "mtime": 1795541777.9575167,
-    "seen": 1796119284.261866,
+    "mtime": 1796127597.5889251,
+    "seen": 1797481943.316331,
     "ast_hash": "4849e7bfa0100c0d470a37b24b089934",
     "semantic_hash": ""
   },
@@ -1938,15 +1938,15 @@
     "semantic_hash": ""
   },
   "internal/blockchain/mempool_test.go": {
-    "mtime": 1795538904.515813,
-    "seen": 1796119284.261867,
+    "mtime": 1796127597.589389,
+    "seen": 1797481943.3163478,
     "ast_hash": "e612b63784228159e83da22ec4e1d702",
     "semantic_hash": ""
   },
   "internal/blockchain/sync.go": {
-    "mtime": 1795538835.1140885,
-    "seen": 1796119284.261868,
-    "ast_hash": "0216f1f4f1e0f33bc77fcfe7b7ba8fc9",
+    "mtime": 1796127688.4461205,
+    "seen": 1797481943.316349,
+    "ast_hash": "d745f56d69ab484f66ab3d402c8e6f23",
     "semantic_hash": ""
   },
   "internal/blockchain/testdata/golden.json": {
@@ -1956,27 +1956,27 @@
     "semantic_hash": ""
   },
   "internal/blockchain/transaction.go": {
-    "mtime": 1795540780.1710148,
-    "seen": 1796119284.261869,
-    "ast_hash": "a12ce2f7631ee2b65c33a915da15cef5",
+    "mtime": 1796122395.1406171,
+    "seen": 1797481943.3163679,
+    "ast_hash": "9402ae1caa1b155cbc9556dfce44246c",
     "semantic_hash": ""
   },
   "internal/blockchain/validator.go": {
-    "mtime": 1795537760.7735717,
-    "seen": 1796119284.2618701,
-    "ast_hash": "2062e45dabf5b7b14d92560aac40ed6b",
+    "mtime": 1796127597.5806549,
+    "seen": 1797481943.3163688,
+    "ast_hash": "d8119f21733ab65f1ec4e49d81a1dabd",
     "semantic_hash": ""
   },
   "internal/config/config.go": {
-    "mtime": 1795530862.2561364,
-    "seen": 1796119284.261871,
-    "ast_hash": "9aa3252148366fda75ecf51d930cea77",
+    "mtime": 1796814167.595719,
+    "seen": 1797481943.316371,
+    "ast_hash": "2690b0baebf752cc8aee2d2775c022d7",
     "semantic_hash": ""
   },
   "internal/config/config_test.go": {
-    "mtime": 1795530864.7941015,
-    "seen": 1796119284.261871,
-    "ast_hash": "b7b6f959ab55f55886452a8fc76f7eb0",
+    "mtime": 1796814163.1540973,
+    "seen": 1797481943.316372,
+    "ast_hash": "6888e4bafd783f28886badad8da13479",
     "semantic_hash": ""
   },
   "internal/disbursement/handler.go": {
@@ -1992,9 +1992,9 @@
     "semantic_hash": ""
   },
   "internal/explorer/handler.go": {
-    "mtime": 1795539386.8665116,
-    "seen": 1796119284.261873,
-    "ast_hash": "8f45ae0bb01641f8c74d344334606faa",
+    "mtime": 1796799202.2279239,
+    "seen": 1797481943.316406,
+    "ast_hash": "881e34c1baa91be9982d77016bd53b4b",
     "semantic_hash": ""
   },
   "internal/http/envelope.go": {
@@ -2034,15 +2034,15 @@
     "semantic_hash": ""
   },
   "internal/nodeclient/client.go": {
-    "mtime": 1795538920.6790035,
-    "seen": 1796119284.261877,
-    "ast_hash": "e152791d99b74584ab4d4513c288d790",
+    "mtime": 1796814175.65269,
+    "seen": 1797481943.316502,
+    "ast_hash": "031e84dacac69aa44cca510ac3e1ca29",
     "semantic_hash": ""
   },
   "internal/nodeclient/client_test.go": {
-    "mtime": 1795538907.844063,
-    "seen": 1796119284.261878,
-    "ast_hash": "71427df8a18a5d82cb980a786c4aefe4",
+    "mtime": 1796799221.5506427,
+    "seen": 1797481943.316503,
+    "ast_hash": "7ed85c148c0d11f91f058303dd1cfbb5",
     "semantic_hash": ""
   },
   "internal/payment/bank_adapter.go": {
@@ -2196,9 +2196,9 @@
     "semantic_hash": ""
   },
   "scripts/wait-healthy.sh": {
-    "mtime": 1795539982.797353,
-    "seen": 1796119284.2618968,
-    "ast_hash": "cb166d17678dd59efe2a724dd0a07b84",
+    "mtime": 1796799253.3502479,
+    "seen": 1797481943.316909,
+    "ast_hash": "0461fa7435497679ebc8eafd4434efdd",
     "semantic_hash": ""
   },
   "test/e2e/e2e_test.go": {
@@ -2214,33 +2214,33 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795540486.200862,
-    "seen": 1796119284.265991,
-    "ast_hash": "4060c85511bfd04b6c31e2d9de20448f",
+    "mtime": 1796814444.5589948,
+    "seen": 1797481943.321651,
+    "ast_hash": "0614f766f39571c31524745d5358b95b",
     "semantic_hash": ""
   },
   "docker-compose.yml": {
-    "mtime": 1795541496.2402318,
-    "seen": 1796119284.265991,
-    "ast_hash": "66fbfea5c042d9a62c81ae676894e63c",
+    "mtime": 1796814591.1039047,
+    "seen": 1797481943.321652,
+    "ast_hash": "e553cd9fb5155a7c007ceb06681c7d1b",
     "semantic_hash": ""
   },
   "docs/api.md": {
-    "mtime": 1795540489.1628451,
-    "seen": 1796119284.265992,
-    "ast_hash": "57c5b3240d84c9643f17ee2426caeda4",
+    "mtime": 1796814403.6801429,
+    "seen": 1797481943.321653,
+    "ast_hash": "89b49b934f26f7f887022f509263d485",
     "semantic_hash": ""
   },
   "docs/architecture.md": {
-    "mtime": 1795540487.8524811,
-    "seen": 1796119284.2659929,
-    "ast_hash": "63c8866c6cf88e8e169a5da3b5871008",
+    "mtime": 1796814599.638911,
+    "seen": 1797481943.321653,
+    "ast_hash": "cd56209ddca8634791026504ce8d2fa9",
     "semantic_hash": ""
   },
   "docs/security.md": {
-    "mtime": 1795540490.6294758,
-    "seen": 1796119284.2659929,
-    "ast_hash": "a3a79eebc6d7cb7b4951265ac7bac2a5",
+    "mtime": 1796128281.9418857,
+    "seen": 1797481943.321655,
+    "ast_hash": "c4ddd8e5cb24cfe6907e1f90c80b4895",
     "semantic_hash": ""
   },
   "scripts/fixtures/bast.pdf": {
@@ -2271,6 +2271,78 @@
     "mtime": 1795539988.6396718,
     "seen": 1796119284.2659972,
     "ast_hash": "b888c6dd0ae8bcbb3ccf8f40927d6161",
+    "semantic_hash": ""
+  },
+  "internal/blockchain/validatorset.go": {
+    "mtime": 1796127745.4580486,
+    "seen": 1797481943.31637,
+    "ast_hash": "a9f2301eb6d8a8a4612c725e2986759b",
+    "semantic_hash": ""
+  },
+  "internal/blockchain/validatorset_test.go": {
+    "mtime": 1796127819.2662952,
+    "seen": 1797481943.31637,
+    "ast_hash": "bf73fc8e244ccbe2000cb814dfc96b6e",
+    "semantic_hash": ""
+  },
+  "internal/p2p/discovery.go": {
+    "mtime": 1796814151.8422756,
+    "seen": 1797481943.316504,
+    "ast_hash": "ecdc9b9f1093297776948ec7e77c5f5a",
+    "semantic_hash": ""
+  },
+  "internal/p2p/discovery_test.go": {
+    "mtime": 1796814151.8447795,
+    "seen": 1797481943.3165052,
+    "ast_hash": "4bf84b4a52f68f05d31a88fc03f4019b",
+    "semantic_hash": ""
+  },
+  "internal/storage/filestore/filestore.go": {
+    "mtime": 1796122395.1400228,
+    "seen": 1797481943.316743,
+    "ast_hash": "402b1c1c27ccc09ea2295ae5ea1e30f9",
+    "semantic_hash": ""
+  },
+  "internal/storage/filestore/filestore_test.go": {
+    "mtime": 1796122414.7557034,
+    "seen": 1797481943.316743,
+    "ast_hash": "b7f1609560240ae56be1ed3a28505fb1",
+    "semantic_hash": ""
+  },
+  "scripts/dump-blocks.py": {
+    "mtime": 1796801322.2325282,
+    "seen": 1797481943.3168929,
+    "ast_hash": "f9d7a2949026bbfecc62c6196fece81b",
+    "semantic_hash": ""
+  },
+  "scripts/join-validator.sh": {
+    "mtime": 1796814273.467705,
+    "seen": 1797481943.316894,
+    "ast_hash": "c8a2975183b6ae98d00315835bd62c36",
+    "semantic_hash": ""
+  },
+  ".claude/rules/git-commit.md": {
+    "mtime": 1796799061.925373,
+    "seen": 1797481943.321621,
+    "ast_hash": "6940565a7ef848931f0ca9613a953fde",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796799041.6907766,
+    "seen": 1797481943.32165,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "docs/join-network.md": {
+    "mtime": 1796814599.639792,
+    "seen": 1797481943.321654,
+    "ast_hash": "da0b5ca26f62bbea89f2b87ddba382fb",
+    "semantic_hash": ""
+  },
+  "plans/handoffs/HANDOFF_open-validator-network_2026-12-02.md": {
+    "mtime": 1796208255.3431778,
+    "seen": 1797481943.321656,
+    "ast_hash": "bfe4f6856a8d1b5e5d895e8274162209",
     "semantic_hash": ""
   }
 }

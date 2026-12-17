@@ -1,13 +1,18 @@
-# Graph Report - golang-blockchain  (2026-12-01)
+# Graph Report - blockchain  (2026-12-17)
 
 ## Corpus Check
-- 360 files · ~418,746 words
+- 372 files · ~440,046 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3783 nodes · 5178 edges · 311 communities (279 shown, 12 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 67 edges (avg confidence: 0.85)
+- 3967 nodes · 5607 edges · 326 communities (295 shown, 10 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 84 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `72b8663d`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Using uber-go/dig for Dependency Injection in Go
@@ -72,7 +77,7 @@
 - Stay Updated with Go
 - General Debugging Methodology
 - CI Benchmark Regression Detection
-- Prometheus Go Runtime Metrics Reference
+- Default Go Metrics (Always Exposed)
 - Pointer Types Deep Dive
 - Go Database Best Practices
 - Hexagonal Architecture (Ports & Adapters) in Go
@@ -143,7 +148,7 @@
 - Cobra Documentation and Scaffolding Generators
 - Viper Unmarshal and Struct Mapping
 - golang-testing/SKILL.md
-- Default Go Metrics (Always Exposed)
+- Evidence & Data
 - Channels and Select Patterns
 - Container Packages and String Builders
 - Go Dependency Management
@@ -157,12 +162,12 @@
 - Using samber/hot for In-Memory Caching in Go
 - Option[T] API Reference
 - Subjects Guide
-- Logging Security Rules
+- golang-security/SKILL.md
 - Viper Env Binding and Flag Binding
 - Viper Test Isolation
 - golang-troubleshooting/SKILL.md
 - pprof Reference
-- Optional Go Metrics (Opt-in, Go 1.17+)
+- Store
 - Database Performance
 - Transactions, Isolation Levels, and Locking
 - Testing Database Code
@@ -218,6 +223,7 @@
 - Core Patterns
 - State[S, A] — Stateful Computations
 - Cloud Backends
+- api_test.go
 - Benchmarks in a Test Suite
 - Code Coverage
 - Examples as Documentation
@@ -236,7 +242,7 @@
 - Missing Key Caching (Negative Caching)
 - Messaging Backends
 - Notification Backends
-- Performance Troubleshooting
+- Panduan Bergabung sebagai Node Baru
 - sync.WaitGroup
 - Error Handling
 - Parameterized Queries
@@ -255,15 +261,15 @@
 - FakeBank
 - Orchestrator
 - Handler
-- log/slog.Logger
+- NewAPIApp
 - crypto/ed25519.PrivateKey
-- NewEngine
+- log/slog.Logger
 - NewEngine
 - DeterministicKeyPair
 - Genesis
-- Handler
-- .ValidateBlock
 - WriteDomainError
+- 1. Format Specification
+- Handler
 - newTestCluster
 - .HandleUpload
 - Server
@@ -273,26 +279,26 @@
 - report/handler.go
 - 14. Fase Eksekusi
 - Tooling Modernization
-- payloads.go
+- discovery.go
 - 8. Spesifikasi Blockchain
-- TxLocation
+- Chain
 - envelope.go
 - golang-how-to/SKILL.md
 - MigrateAPI
 - 9. Spesifikasi Smart Contract
-- Common PromQL Queries
+- join-validator.sh
 - 🚀 Getting Started
 - net/http.Request
-- gobenchdata
+- Projection Examples
 - Always-load directive
 - 0. Instruksi untuk AI Executor
 - 10. Payment Orchestration & Bank Adapter
 - 12. REST API
 - 7. Topologi Runtime & Konfigurasi
 - .SyncOnce
-- MaskAccountNumber
+- Model Keamanan & Batas Kepercayaan
 - demo.sh
-- TestClientFallbackAndAuth
+- github.com/gin-gonic/gin.HandlerFunc
 - 11. Skema Database
 - 13. Invariant & Konvensi Kode
 - 2. Scope
@@ -301,35 +307,48 @@
 - 6. Keputusan Teknis Final (Locked)
 - wait-healthy.sh
 - tamper.sh
+- BlockStore
+- Referensi REST API
+- 3. Contoh Penggunaan cURL
+- Arsitektur Sistem Golang Blockchain
+- Full Command Reference
+- What to Look For
+- Jaringan Node Multi-Lembaga & Peer Discovery
+- 6. Jalur B: Validator
+- Filter Expression Syntax
+- Generating Traces
+- 4. Jalur A: Observer
+- JSON Pitfalls
+- DomainError
 
 ## God Nodes (most connected - your core abstractions)
-1. `Block` - 47 edges
-2. `WriteData()` - 46 edges
-3. `Transaction` - 45 edges
-4. `WriteError()` - 39 edges
-5. `Chain` - 33 edges
-6. `Common Go Bugs` - 32 edges
-7. `WriteDomainError()` - 30 edges
-8. `Consensus` - 29 edges
-9. `HashBytes()` - 29 edges
-10. `Client` - 29 edges
+1. `Block` - 62 edges
+2. `Transaction` - 53 edges
+3. `WriteData()` - 52 edges
+4. `WriteError()` - 44 edges
+5. `Consensus` - 43 edges
+6. `Chain` - 36 edges
+7. `NodeApp` - 33 edges
+8. `WriteDomainError()` - 33 edges
+9. `Client` - 32 edges
+10. `Common Go Bugs` - 32 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `main()` --calls--> `LoadAPIConfig()`  [EXTRACTED]
-  cmd/api/main.go → internal/config/config.go
+- `main()` --calls--> `RunAPI()`  [EXTRACTED]
+  cmd/api/main.go → internal/app/api.go
+- `main()` --calls--> `NewLogger()`  [EXTRACTED]
+  cmd/api/main.go → internal/http/logger.go
 - `run()` --calls--> `DeterministicKeyPair()`  [EXTRACTED]
   cmd/keygen/main.go → internal/blockchain/crypto.go
 - `main()` --calls--> `LoadMockBankConfig()`  [EXTRACTED]
   cmd/mockbank/main.go → internal/config/config.go
-- `main()` --calls--> `RunNode()`  [EXTRACTED]
-  cmd/node/main.go → internal/app/node.go
-- `main()` --calls--> `LoadNodeConfig()`  [EXTRACTED]
-  cmd/node/main.go → internal/config/config.go
+- `main()` --calls--> `NewLogger()`  [EXTRACTED]
+  cmd/mockbank/main.go → internal/http/logger.go
 
 ## Import Cycles
 - None detected.
 
-## Communities (311 total, 12 thin omitted)
+## Communities (326 total, 10 thin omitted)
 
 ### Community 0 - "Using uber-go/dig for Dependency Injection in Go"
 Cohesion: 0.04
@@ -364,8 +383,8 @@ Cohesion: 0.05
 Nodes (38): `buf.gen.yaml`, `buf.yaml`, Code Generation with `buf`, Code Generation with `protoc`, Common `buf` commands, Common `protoc` flags, Directory Layout, Generated Code Patterns (+30 more)
 
 ### Community 8 - "benchstat Reference"
-Cohesion: 0.05
-Nodes (40): `assume=exact`, `assume=nothing` (default), Basic Workflow, benchstat in CI, benchstat Reference, Common Pitfalls, Compare sub-benchmark parameters within a single file, Compare three versions (+32 more)
+Cohesion: 0.08
+Nodes (25): `assume=exact`, `assume=nothing` (default), Basic Workflow, benchstat in CI, benchstat Reference, Common Pitfalls, Filter flag, Flags Reference (+17 more)
 
 ### Community 9 - "Go Continuous Integration"
 Cohesion: 0.05
@@ -380,12 +399,12 @@ Cohesion: 0.13
 Nodes (15): 10. safety vs security, 11. modernize vs lint, 12. Package lookup / discovery cluster, 13. golang-refactoring vs. the target-state rule skills, 1. Performance cluster, 2. Dependency injection cluster, 3. samber/\* functional cluster, 4. Error handling cluster (+7 more)
 
 ### Community 12 - "Execution Trace Reference"
-Cohesion: 0.05
-Nodes (37): Analyzing a snapshot, Constraints, Custom Annotations, Execution Trace Reference, Extracting pprof profiles from traces, Flight Recorder (Go 1.25+), From benchmarks, From code (programmatic) (+29 more)
+Cohesion: 0.10
+Nodes (20): Analyzing a snapshot, Constraints, Custom Annotations, Execution Trace Reference, Flight Recorder (Go 1.25+), Log messages, Main views, Navigating the trace viewer (+12 more)
 
 ### Community 13 - "Common Go Bugs"
 Cohesion: 0.06
-Nodes (34): `break` in `select`/`switch` Inside `for` Loop, Closed Channel in `select` Causes Busy Loop, Common Go Bugs, Concurrent Map Read/Write (Fatal), Context Misuse, Copying sync Types, Defer Gotchas, Enum Zero Value with `iota` (+26 more)
+Nodes (31): `break` in `select`/`switch` Inside `for` Loop, Closed Channel in `select` Causes Busy Loop, Common Go Bugs, Concurrent Map Read/Write (Fatal), Context Misuse, Copying sync Types, Defer Gotchas, Enum Zero Value with `iota` (+23 more)
 
 ### Community 14 - "Cancellation, Timeouts & Deadlines"
 Cohesion: 0.06
@@ -572,16 +591,16 @@ Cohesion: 0.14
 Nodes (13): Conference Speakers & Community Leaders, Core Go Team, Famous Go Developers, Go Tooling & Infrastructure, Library & Framework Authors, Must-Follow Blogs, Newsletters, Official Go Resources (+5 more)
 
 ### Community 60 - "General Debugging Methodology"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (13): General Debugging Methodology, Step 10: Defense-in-Depth, Step 1: Understand Expected vs Actual, Step 2: Get the Full Error, Step 3: Isolate the Problem, Step 4: Check External Dependencies, Step 5: Check Observability Tools, Step 6: Compare with Working Code (+5 more)
 
 ### Community 61 - "CI Benchmark Regression Detection"
-Cohesion: 0.14
-Nodes (14): benchdiff, CI Benchmark Regression Detection, cob, Combined CI setup script, Disable CPU frequency scaling, Disable SMT (Hyper-Threading), Disable Turbo Boost, Noisy Neighbor Mitigation (+6 more)
+Cohesion: 0.11
+Nodes (19): benchdiff, CI Benchmark Regression Detection, CLI commands, cob, Combined CI setup script, Dashboard configuration, Disable CPU frequency scaling, Disable SMT (Hyper-Threading) (+11 more)
 
-### Community 62 - "Prometheus Go Runtime Metrics Reference"
-Cohesion: 0.17
-Nodes (12): All Other Metrics, CPU and Memory, File Descriptors, Important Clarification, Metrics with Labels, Page Faults, Process Information, Process Metrics (+4 more)
+### Community 62 - "Default Go Metrics (Always Exposed)"
+Cohesion: 0.06
+Nodes (35): Additional Heap Metrics, All Other Metrics, Allocation and Free Counters, CGO Metrics, Common PromQL Queries, CPU and Memory, CPU Classes, CPU Usage (+27 more)
 
 ### Community 63 - "Pointer Types Deep Dive"
 Cohesion: 0.15
@@ -700,7 +719,7 @@ Cohesion: 0.17
 Nodes (12): Args validators, Best Practices, Cobra vs. viper, Command tree, Common Mistakes, Completions primer, Cross-References, Flags primer (+4 more)
 
 ### Community 92 - "Production Debugging"
-Cohesion: 0.17
+Cohesion: 0.15
 Nodes (12): HTTP Client Issues, Logging & Observability, Network & HTTP Debugging, Production Debugging, Production Debugging Checklist, Request ID Tracing, Step 1: Capture Immediately (don't restart!), Step 2: System Metrics (+4 more)
 
 ### Community 93 - "output.go"
@@ -863,9 +882,9 @@ Nodes (10): Basic Unmarshal, mapstructure tags, net.IP and custom types, Remain 
 Cohesion: 0.20
 Nodes (5): Test Helpers, Test Timeout, Basic Handler Test, HTTP Handler Testing, Query Parameters and Headers
 
-### Community 134 - "Default Go Metrics (Always Exposed)"
-Cohesion: 0.22
-Nodes (9): Allocation and Free Counters, Default Go Metrics (Always Exposed), GC Configuration and Timing, GC Pause Duration (with labels), Heap State, Memory Allocation, Runtime State, Stack and Metadata (+1 more)
+### Community 134 - "Evidence & Data"
+Cohesion: 0.06
+Nodes (33): Alur pendaftaran (suara berurutan), Blockchain anggaran pemerintah: jaringan node ala Bitcoin (peer discovery + observer) dan validator terbuka dengan persetujuan + leader bergiliran, Code Analysis, Config / deployment, Docs, Evidence & Data, Fakta dev yang berguna saat menguji, Files Changed (+25 more)
 
 ### Community 135 - "Channels and Select Patterns"
 Cohesion: 0.22
@@ -919,8 +938,8 @@ Nodes (16): Constructors, Database Support, Equality, FlatMap — chain Options 
 Cohesion: 0.22
 Nodes (9): Cold to Hot Conversion, Common Subject Mistakes, Connectable Observable, Share, ShareReplay, Subject Decision Table, Subjects Guide, Table of Contents (+1 more)
 
-### Community 148 - "Logging Security Rules"
-Cohesion: 0.22
+### Community 148 - "golang-security/SKILL.md"
+Cohesion: 0.14
 Nodes (8): CWE References, General Logger Security — Low, Information Leakage in Error Messages — Medium, Log Injection — Low, Log Security Checklist, Logging Security Rules, Sensitive Data in Logs — Medium, Table of Contents
 
 ### Community 149 - "Viper Env Binding and Flag Binding"
@@ -931,13 +950,17 @@ Nodes (9): AllowEmptyEnv, AutomaticEnv vs BindEnv, Debugging binding, Flag bindi
 Cohesion: 0.22
 Nodes (9): Injecting viper into your app, Reading config files in tests, Snapshot and restore pattern, t.Setenv interactions, Table of Contents, The global state problem, viper.New() per test (correct approach), viper.Reset() — use with caution (+1 more)
 
+### Community 151 - "golang-troubleshooting/SKILL.md"
+Cohesion: 0.19
+Nodes (5): Code Review Red Flags, CPU Profiling, Lock Contention, Memory Profiling, Performance Troubleshooting
+
 ### Community 152 - "pprof Reference"
 Cohesion: 0.22
 Nodes (9): Analyzing and Interpreting Profiles, Capturing Profiles, Enable pprof HTTP Server, pprof Reference, Profile Types, Quick Setup (Development), Remote Profiling (Production), Secure Setup (Production) (+1 more)
 
-### Community 153 - "Optional Go Metrics (Opt-in, Go 1.17+)"
-Cohesion: 0.25
-Nodes (8): Additional Heap Metrics, CGO Metrics, CPU Classes, GC Cycles, GC Pauses Distribution, Memory Classes, Optional Go Metrics (Opt-in, Go 1.17+), Scheduler Metrics
+### Community 153 - "Store"
+Cohesion: 0.23
+Nodes (10): location, Store, os.File, corrupt(), FileName(), Open(), nextBlock(), TestFileStoreGenesisRolloverReopen() (+2 more)
 
 ### Community 154 - "Database Performance"
 Cohesion: 0.25
@@ -1040,16 +1063,16 @@ Cohesion: 0.29
 Nodes (7): Allocation Patterns, Direct indexing vs append, Eliminate redundant map lookups, Interface boxing, Map size hints, Reuse slices via append(s[:0], ...), Sentinel errors vs fmt.Errorf
 
 ### Community 179 - "Block"
-Cohesion: 0.08
-Nodes (13): Executor, fakePeerClient, tamperingStore, Block, Vote, SortVotes(), Chain, BlockStore (+5 more)
+Cohesion: 0.14
+Nodes (8): fakePeerClient, tamperingStore, Block, Vote, SortVotes(), blockDigest(), decodeBlock(), Store
 
 ### Community 180 - "Integration Testing"
 Cohesion: 0.29
 Nodes (7): Docker Compose Fixture, Integration Testing, SQL Schema Fixture, Table of Contents, Test Data Fixture, Test Helper with Embedded Fixtures, Using Fixtures in Tests
 
 ### Community 181 - "Golang Blockchain — Pencatatan & Pencairan Anggaran Pemerintah"
-Cohesion: 0.05
-Nodes (34): 1. Konvensi Umum, 2. Daftar Endpoint REST API, 3.1 Login, 3.2 Buat Proyek, 3.3 Upload & Verifikasi Dokumen, 3.4 Update Progress, Simulasi, & Pengajuan Pencairan, 3.5 Freeze / Unfreeze (Auditor), 3.6 Laporan Warga, QR Code, Explorer & Audit (+26 more)
+Cohesion: 0.22
+Nodes (9): Akun Demo & Perilaku Mock Bank (DEV ONLY), Arsitektur & Alur Pencairan, Demo Deteksi Tamper, Dokumentasi Lanjutan, Fitur Utama, Golang Blockchain — Pencatatan & Pencairan Anggaran Pemerintah, Known Limitations, Perintah Makefile (+1 more)
 
 ### Community 183 - "Struct Scanning and NULLable Columns"
 Cohesion: 0.33
@@ -1104,8 +1127,8 @@ Cohesion: 0.33
 Nodes (5): Debugging Flaky Tests, Expand Edge Cases with Table Tests, Reproduce the Bug in a Test, Test-Driven Debugging, Useful Test Flags
 
 ### Community 198 - "Consensus"
-Cohesion: 0.09
-Nodes (10): ConsensusOptions, Mempool, sync/atomic.Bool, sync.RWMutex, Consensus, PeerClient, NewConsensus(), NewMempool() (+2 more)
+Cohesion: 0.11
+Nodes (5): ConsensusOptions, sync/atomic.Bool, Consensus, HeadInfo, PeerClient
 
 ### Community 199 - "Diagnostic Tools Quick Reference"
 Cohesion: 0.40
@@ -1124,8 +1147,8 @@ Cohesion: 0.40
 Nodes (4): go.work vs go.mod, Go Workspaces (go.work), Key Points, Workspace Commands
 
 ### Community 205 - "Transaction"
-Cohesion: 0.18
-Nodes (25): acceptAllExecutor, rejectAllExecutor, Receipt, Transaction, DefaultRequiredDocTypes(), IsValidDocType(), IsValidPaymentStatus(), IsValidReportCategory() (+17 more)
+Cohesion: 0.05
+Nodes (52): acceptAllExecutor, CodedError, governanceExecutor, Mempool, rejectAllExecutor, ValidatorInfo, ValidatorJoinPayload, ValidatorSet (+44 more)
 
 ### Community 206 - "The Coverage-Adaptive Safety Net"
 Cohesion: 0.40
@@ -1146,6 +1169,10 @@ Nodes (5): Chaining State Computations, Constructor, ReturnState — wrap a valu
 ### Community 213 - "Cloud Backends"
 Cohesion: 0.40
 Nodes (5): Cloud Backends, Datadog — `slog-datadog`, Graylog — `slog-graylog`, Loki — `slog-loki`, Sentry — `slog-sentry`
+
+### Community 214 - "api_test.go"
+Cohesion: 0.26
+Nodes (13): apiHarness, net/http/httptest.ResponseRecorder, doJSONReq(), newAPIHarness(), newFakeNodeClient(), newMemAPIStore(), TestAPIAccessControlMatrix(), TestDisbursementIdempotency() (+5 more)
 
 ### Community 216 - "Benchmarks in a Test Suite"
 Cohesion: 0.40
@@ -1184,16 +1211,16 @@ Cohesion: 0.50
 Nodes (4): Indexing Strategy, Use SQL MCP to check existing indexes, When to suggest adding indexes, When to suggest removing indexes
 
 ### Community 228 - "testing.T"
-Cohesion: 0.15
-Nodes (20): apiHarness, apiEnvelope, e2eClient, mockBankDebug, paymentDetail, net/http/httptest.ResponseRecorder, testing.T, doJSONReq() (+12 more)
+Cohesion: 0.25
+Nodes (8): apiEnvelope, e2eClient, mockBankDebug, paymentDetail, testing.T, TestMempoolFIFOAndLimits(), newE2EClient(), TestAcceptanceScenariosAtoQ()
 
 ### Community 229 - "Interfaces"
 Cohesion: 0.50
 Nodes (4): Canonical Method Names, Interfaces, Multi-Method Interfaces, Single-Method Interfaces
 
 ### Community 230 - "context.Context"
-Cohesion: 0.18
-Nodes (6): context.Context, HeadInfo, NewDomainError(), Client, New(), NewWithHTTPClient()
+Cohesion: 0.21
+Nodes (3): context.Context, NewDomainError(), Client
 
 ### Community 231 - "Numeric Safety"
 Cohesion: 0.50
@@ -1215,9 +1242,9 @@ Nodes (4): Fluentd — `slog-fluentd`, Kafka — `slog-kafka`, Logstash — `slo
 Cohesion: 0.50
 Nodes (4): Notification Backends, Slack — `slog-slack`, Telegram — `slog-telegram`, Webhook — `slog-webhook`
 
-### Community 238 - "Performance Troubleshooting"
-Cohesion: 0.50
-Nodes (4): CPU Profiling, Lock Contention, Memory Profiling, Performance Troubleshooting
+### Community 238 - "Panduan Bergabung sebagai Node Baru"
+Cohesion: 0.14
+Nodes (14): 10. Operasional setelah bergabung, 11. Pemecahan masalah, 12. Batasan yang perlu diketahui, 1. Pilih peran, 2. Prasyarat, 3. Menyiapkan binary, 5.1 DNS seed `seed.lokal.test`, 5. Menemukan peer (+6 more)
 
 ### Community 239 - "sync.WaitGroup"
 Cohesion: 0.67
@@ -1252,24 +1279,24 @@ Cohesion: 0.67
 Nodes (3): File Conventions, Naming Conventions, Test Structure and Organization
 
 ### Community 255 - "fakeNodeClient"
-Cohesion: 0.10
-Nodes (13): fakeNodeClient, disbursementRequest, TxStatusResponse, Beneficiary, Document, Milestone, Payment, Project (+5 more)
+Cohesion: 0.09
+Nodes (15): fakeNodeClient, disbursementRequest, TxStatusResponse, Beneficiary, Contractor, Document, Milestone, Payment (+7 more)
 
 ### Community 256 - "memAPIStore"
-Cohesion: 0.12
-Nodes (8): memAPIStore, github.com/jackc/pgx/v5/pgxpool.Pool, CitizenReportRecord, FileRecord, IdempotencyRecord, User, NewAPIRepo(), APIRepo
+Cohesion: 0.13
+Nodes (7): memAPIStore, CitizenReportRecord, FileRecord, IdempotencyRecord, User, NewAPIRepo(), APIRepo
 
 ### Community 257 - "github.com/gin-gonic/gin.Context"
-Cohesion: 0.21
+Cohesion: 0.18
 Nodes (5): github.com/gin-gonic/gin.Context, github.com/gin-gonic/gin.Engine, NodeApp, WriteData(), WriteError()
 
 ### Community 258 - "config/config.go"
-Cohesion: 0.13
-Nodes (16): MockBankConfig, APIConfig, NodeConfig, SeedUser, WorkerConfig, LoadAPIConfig(), LoadMockBankConfig(), LoadNodeConfig() (+8 more)
+Cohesion: 0.12
+Nodes (19): main(), MockBankConfig, APIConfig, NodeConfig, SeedUser, WorkerConfig, LoadAPIConfig(), LoadMockBankConfig() (+11 more)
 
 ### Community 259 - "HashBytes"
-Cohesion: 0.19
-Nodes (19): goldenFixture, verifyGenesisBlock(), GenesisBlock(), ComputeReceiptRoot(), ComputeTxRoot(), DecodeHash(), HashBlockHeader(), HashBytes() (+11 more)
+Cohesion: 0.18
+Nodes (20): goldenFixture, verifyGenesisBlock(), GenesisBlock(), ComputeReceiptRoot(), ComputeTxRoot(), DecodeHash(), HashBlockHeader(), HashBytes() (+12 more)
 
 ### Community 260 - "FakeBank"
 Cohesion: 0.15
@@ -1280,68 +1307,68 @@ Cohesion: 0.20
 Nodes (12): time.Time, BankAdapter, NodeClient, Orchestrator, NewOrchestrator(), newFakePaymentNode(), newTestOrchestrator(), TestHTTPBankAdapterWithMockBankServer() (+4 more)
 
 ### Community 262 - "Handler"
-Cohesion: 0.18
-Nodes (13): SubmitOutcome, TxSubmitter, T, NewHandler(), paginateSlice(), parsePagination(), parseWaitParam(), toProjectResponse() (+5 more)
+Cohesion: 0.22
+Nodes (11): ClaimsFromGin(), TxSubmitter, T, NewHandler(), paginateSlice(), parsePagination(), parseWaitParam(), writeTxResponse() (+3 more)
 
-### Community 263 - "log/slog.Logger"
-Cohesion: 0.16
-Nodes (15): APIDeps, APINodeClient, APIStore, main(), main(), main(), main(), log/slog.Logger (+7 more)
+### Community 263 - "NewAPIApp"
+Cohesion: 0.30
+Nodes (8): APIDeps, APINodeClient, APIStore, txSubmitter, APIApp, NewAPIApp(), RunAPI(), SubmitOutcome
 
 ### Community 264 - "crypto/ed25519.PrivateKey"
-Cohesion: 0.20
-Nodes (16): main(), nodeEnv(), run(), crypto/ed25519.PrivateKey, crypto/ed25519.PublicKey, DecodePrivateKeySeed(), DecodePublicKey(), EncodePrivateKeySeed() (+8 more)
+Cohesion: 0.23
+Nodes (15): main(), nodeEnv(), run(), crypto/ed25519.PrivateKey, DecodePrivateKeySeed(), DecodePublicKey(), EncodePrivateKeySeed(), EncodePublicKey() (+7 more)
 
-### Community 265 - "NewEngine"
-Cohesion: 0.17
-Nodes (16): github.com/gin-gonic/gin.HandlerFunc, io.Writer, log/slog.Level, ctxKey, TestHealthzAndRequestID(), TestNodeKeyMiddleware(), TestRecoveryMiddleware(), NewLoggerWithWriter() (+8 more)
+### Community 265 - "log/slog.Logger"
+Cohesion: 0.12
+Nodes (20): NodeDeps, main(), main(), io.Writer, log/slog.Level, log/slog.Logger, NewNodeApp(), parseCSVSet() (+12 more)
 
 ### Community 266 - "NewEngine"
-Cohesion: 0.27
-Nodes (16): encoding/json.RawMessage, Engine, NewEngine(), assertWorldInvariants(), baseProjectPayload(), execCommit(), makeTx(), mustMarshal() (+8 more)
+Cohesion: 0.33
+Nodes (15): encoding/json.RawMessage, NewEngine(), assertWorldInvariants(), baseProjectPayload(), execCommit(), makeTx(), mustMarshal(), setupReadyProjectForM1() (+7 more)
 
 ### Community 267 - "DeterministicKeyPair"
-Cohesion: 0.37
-Nodes (16): BlockStore, NewChain(), loadDevGenesis(), makeSignedTx(), signQuorumBlock(), TestBlockValidationEdgeCasesAndPaymentIndexing(), TestBlockValidationPrevHashHeightAndQuorum(), TestChainCommitVerifyAndTamperDetection() (+8 more)
+Cohesion: 0.32
+Nodes (22): NewChain(), loadDevGenesis(), makeSignedTx(), signQuorumBlock(), TestBlockValidationEdgeCasesAndPaymentIndexing(), TestBlockValidationPrevHashHeightAndQuorum(), TestChainCommitVerifyAndTamperDetection(), TestChainIndexesRejections() (+14 more)
 
 ### Community 268 - "Genesis"
-Cohesion: 0.19
-Nodes (11): NodeDeps, GenesisCoinbasePayload, SignerGenesis, ValidatorGenesis, NewNodeApp(), parseCSVSet(), RunNode(), TestGenesisValidationErrorsAndEdgeCases() (+3 more)
+Cohesion: 0.10
+Nodes (16): Executor, GenesisCoinbasePayload, SignerGenesis, ValidationMode, Validator, ValidatorGenesis, crypto/ed25519.PublicKey, TestGenesisValidationErrorsAndEdgeCases() (+8 more)
 
-### Community 269 - "Handler"
-Cohesion: 0.20
-Nodes (8): Handler, NodeClient, NodeStatus, inferNodeID(), maskBlock(), maskTransaction(), NewHandler(), parsePagination()
+### Community 269 - "WriteDomainError"
+Cohesion: 0.13
+Nodes (15): Handler, NodeClient, NodeStatus, IsAuthenticated(), maskPayment(), inferNodeID(), maskBlock(), maskTransaction() (+7 more)
 
-### Community 270 - ".ValidateBlock"
-Cohesion: 0.20
-Nodes (6): CodedError, ValidationMode, Validator, VerifyHashSignature(), NewCodedError(), NewValidator()
+### Community 270 - "1. Format Specification"
+Cohesion: 0.18
+Nodes (10): 1. Format Specification, 2. Title Line (Header), 3. Body (Description), 4. Example, 5.1 Huge-Range Bookend Variant (>500 commits), 5. Submodule Sync Commits (Parent Repository), 6. Summarizing Opaque or Binary Changes, 7. Amending Established Commits (+2 more)
 
-### Community 271 - "WriteDomainError"
-Cohesion: 0.28
-Nodes (10): Handler, IdempotencyStore, NodeClient, TxService, sync.Mutex, IsAuthenticated(), maskPayment(), NewHandler() (+2 more)
+### Community 271 - "Handler"
+Cohesion: 0.40
+Nodes (7): Handler, IdempotencyStore, NodeClient, TxService, sync.Mutex, NewHandler(), writeDisbursementOutcome()
 
 ### Community 272 - "newTestCluster"
 Cohesion: 0.33
-Nodes (12): inProcessNetwork, testCluster, net/http.Handler, makeProjectTx(), newInProcessNetwork(), newTestCluster(), TestClusterFollowerDownAndSyncRecovery(), TestClusterSecurityManipulatedProposalSingleSigCommitAndDuplicates() (+4 more)
+Nodes (13): inProcessNetwork, testCluster, net/http.Handler, makeProjectTx(), newInProcessNetwork(), newTestCluster(), TestClusterFollowerDownAndSyncRecovery(), TestClusterSecurityManipulatedProposalSingleSigCommitAndDuplicates() (+5 more)
 
 ### Community 273 - ".HandleUpload"
-Cohesion: 0.25
-Nodes (11): FileStore, Handler, NodeReader, io.Reader, ClaimsFromGin(), IsValidHash(), detectAllowedMIME(), NewHandler() (+3 more)
+Cohesion: 0.30
+Nodes (9): FileStore, Handler, NodeReader, io.Reader, detectAllowedMIME(), NewHandler(), readBounded(), ReadContentAddressed() (+1 more)
 
 ### Community 274 - "Server"
-Cohesion: 0.23
-Nodes (7): github.com/gin-gonic/gin.H, sleepForDelay(), transferResponse(), DebugTransfer, Server, transferEntry, transferRequestBody
+Cohesion: 0.18
+Nodes (9): main(), github.com/gin-gonic/gin.H, NewServer(), sleepForDelay(), transferResponse(), DebugTransfer, Server, transferEntry (+1 more)
 
 ### Community 275 - "Configure mode — force-trigger Go skills in a project"
 Cohesion: 0.17
 Nodes (11): Configure mode — force-trigger Go skills in a project, Cursor target (`.cursor/rules/*.mdc`), Markdown targets (CLAUDE.md, AGENTS.md, GEMINI.md, copilot-instructions.md), Notes on company overrides (⚙️ skills), Step 1 — Detect the project config file(s), Step 2 — Idempotency check, Step 3 — Confirm the skill set with the user, Step 4 — Write the block (+3 more)
 
 ### Community 276 - "Service"
-Cohesion: 0.30
+Cohesion: 0.28
 Nodes (7): Claims, LoginResponse, UserStore, extractBearerToken(), Service, NewService(), jwt.RegisteredClaims
 
 ### Community 277 - "time.Duration"
-Cohesion: 0.29
-Nodes (6): txSubmitter, time.Duration, BackoffDuration(), ClassifyBankError(), SleepContext(), RetryDecision
+Cohesion: 0.48
+Nodes (5): time.Duration, BackoffDuration(), ClassifyBankError(), SleepContext(), RetryDecision
 
 ### Community 278 - "report/handler.go"
 Cohesion: 0.31
@@ -1355,17 +1382,21 @@ Nodes (11): 14.10 Stretch (hanya setelah MVP selesai), 14.1 Phase 0: Bootstrap, 
 Cohesion: 0.22
 Nodes (7): AI-Driven Code Review in CI, `go fix` and `go doc` changes _(Go 1.27+)_, golangci-lint v2 _(golangci-lint v2.0.0+, March 2025)_, govulncheck _(works best with Go 1.22+)_, Profile-Guided Optimization (PGO) _(Go 1.21+)_, Tooling Modernization, Update to the latest Go version
 
-### Community 281 - "payloads.go"
-Cohesion: 0.24
-Nodes (9): MilestoneInput, ProjectCreatedPayload, Contractor, createProjectRequest, CitizenReportFiledPayload, DocumentRegisteredPayload, MilestoneProgressUpdatedPayload, PaymentStatusRecordedPayload (+1 more)
+### Community 281 - "discovery.go"
+Cohesion: 0.27
+Nodes (9): net.Resolver, Discover(), NewHTTPProbe(), NewResolver(), TestDiscoverProbesEveryIPAndPort(), TestHTTPProbeReadsNodeIDAndSendsKey(), LookupHostFunc, ProbeFunc (+1 more)
 
 ### Community 282 - "8. Spesifikasi Blockchain"
 Cohesion: 0.20
 Nodes (10): 8.1 Identitas, kunci, genesis, 8.2 Struktur data, 8.3 Hashing & signature (format wajib), 8.4 Tipe transaksi, 8.5 Validasi stateless saat submit (`POST /internal/tx`), 8.6 Konsensus: Proof-of-Authority, leader statis, vote mayoritas, 8.7 Validasi block (urut), 8.8 Sync (+2 more)
 
+### Community 283 - "Chain"
+Cohesion: 0.14
+Nodes (4): BlockStore, Chain, TxLocation, VerifyResult
+
 ### Community 284 - "envelope.go"
-Cohesion: 0.25
-Nodes (6): APIError, CodedError, DomainError, Envelope, StatusFromCode(), TestStatusFromCode()
+Cohesion: 0.40
+Nodes (5): APIError, CodedError, Envelope, StatusFromCode(), TestStatusFromCode()
 
 ### Community 285 - "golang-how-to/SKILL.md"
 Cohesion: 0.25
@@ -1379,9 +1410,9 @@ Nodes (6): main(), io/fs.FS, MigrateAPI(), MigrateNode(), runMigrations(), toPGX
 Cohesion: 0.29
 Nodes (7): 9.1 Prinsip, 9.2 World state, 9.3 Rule `DISBURSEMENT_REQUESTED`, 9.4 Rule tipe tx lain, 9.5 Efek state (hanya bila ACCEPTED), 9.6 Enum, 9. Spesifikasi Smart Contract
 
-### Community 288 - "Common PromQL Queries"
-Cohesion: 0.33
-Nodes (6): Common PromQL Queries, CPU Usage, File Descriptor Leaks, GC Pressure, Goroutine Leaks, Memory Leak Detection
+### Community 288 - "join-validator.sh"
+Cohesion: 0.36
+Nodes (10): ask(), die(), field(), get(), interactive(), lan_ip(), list_ids(), saved() (+2 more)
 
 ### Community 289 - "🚀 Getting Started"
 Cohesion: 0.33
@@ -1391,9 +1422,9 @@ Nodes (6): APT (debian/ubuntu), Docker, From source, 🚀 Getting Started, Homeb
 Cohesion: 0.47
 Nodes (3): net/http.Request, net/http.Response, handlerTransport
 
-### Community 291 - "gobenchdata"
-Cohesion: 0.40
-Nodes (5): CLI commands, Dashboard configuration, GitHub Action setup, gobenchdata, Regression gating on PRs
+### Community 291 - "Projection Examples"
+Cohesion: 0.20
+Nodes (10): Compare sub-benchmark parameters within a single file, Compare three versions, Control column order, Cross-dimensional comparison, Default: before/after file comparison, Group by GOMAXPROCS, Ignore a dimension, Projection Examples (+2 more)
 
 ### Community 292 - "Always-load directive"
 Cohesion: 0.40
@@ -1415,13 +1446,17 @@ Nodes (5): 12.1 Konvensi, 12.2 Endpoint, 12.3 Contoh request/response, 12.4 Inte
 Cohesion: 0.40
 Nodes (5): 7.1 Diagram, 7.2 Pemetaan komponen (Section 3) ke proses/package, 7.3 Port & urutan start, 7.4 Environment variable, 7. Topologi Runtime & Konfigurasi
 
-### Community 298 - "MaskAccountNumber"
-Cohesion: 0.83
-Nodes (3): MaskAccountNumber(), MaskJSONAccountNumbers(), maskValue()
+### Community 298 - "Model Keamanan & Batas Kepercayaan"
+Cohesion: 0.25
+Nodes (5): 1. Model Kepercayaan (Trust Boundaries), 2. Integritas Ledger & Anti-Tampering, 3. Proteksi Privasi, Upload, dan Penyalahgunaan, 4. Known Limitations & Hardening Produksi, Model Keamanan & Batas Kepercayaan
 
 ### Community 299 - "demo.sh"
 Cohesion: 0.83
 Nodes (3): demo.sh script, step(), wait_payment_status()
+
+### Community 300 - "github.com/gin-gonic/gin.HandlerFunc"
+Cohesion: 0.22
+Nodes (13): github.com/gin-gonic/gin.HandlerFunc, ctxKey, AccessLogMiddleware(), NodeKeyMiddleware(), RecoveryMiddleware(), RequestIDFromContext(), RequestIDFromGin(), RequestIDMiddleware() (+5 more)
 
 ### Community 301 - "11. Skema Database"
 Cohesion: 0.67
@@ -1447,22 +1482,70 @@ Nodes (3): 4. Suggested Tech Stack, Core, Optional Frontend (later)
 Cohesion: 0.67
 Nodes (3): 6.1 Stack, 6.2 Dependency whitelist, 6. Keputusan Teknis Final (Locked)
 
+### Community 311 - "BlockStore"
+Cohesion: 0.36
+Nodes (4): github.com/jackc/pgx/v5/pgxpool.Pool, decodeRawBlock(), NewBlockStore(), BlockStore
+
+### Community 312 - "Referensi REST API"
+Cohesion: 0.25
+Nodes (7): 1. Konvensi Umum, 2. Daftar Endpoint REST API, 4.1 Kode HTTP API & Validasi Stateless, 4.2 Kode Penolakan Smart Contract (`DISBURSEMENT_REQUESTED`, Urut R00–R13), 4. Ringkasan Kode Error, 5. API Antar-Node (bukan untuk klien REST), Referensi REST API
+
+### Community 313 - "3. Contoh Penggunaan cURL"
+Cohesion: 0.29
+Nodes (7): 3.1 Login, 3.2 Buat Proyek, 3.3 Upload & Verifikasi Dokumen, 3.4 Update Progress, Simulasi, & Pengajuan Pencairan, 3.5 Freeze / Unfreeze (Auditor), 3.6 Laporan Warga, QR Code, Explorer & Audit, 3. Contoh Penggunaan cURL
+
+### Community 314 - "Arsitektur Sistem Golang Blockchain"
+Cohesion: 0.29
+Nodes (7): 1. Topologi Runtime, 2. Sequence Diagram Alur Pencairan Anggaran, 3.1 Blockchain Core (`internal/blockchain`), 3.2 Smart Contract Engine (`internal/smartcontract`), 3.3 Penyimpanan Append-Only (`internal/storage/postgres`), 3. Komponen Inti, Arsitektur Sistem Golang Blockchain
+
+### Community 315 - "Full Command Reference"
+Cohesion: 0.33
+Nodes (6): Extracting pprof profiles from traces, Full capture-to-analysis workflows, Full Command Reference, `go tool trace` flags summary, HTTP endpoints served by the web UI, Opening traces
+
+### Community 316 - "What to Look For"
+Cohesion: 0.33
+Nodes (6): GC phases, Goroutine creation and destruction, Goroutine states, Network/sync blocking, Scheduling latency, What to Look For
+
+### Community 317 - "Jaringan Node Multi-Lembaga & Peer Discovery"
+Cohesion: 0.33
+Nodes (6): Endpoint P2P, Jaringan Node Multi-Lembaga & Peer Discovery, Leader bergiliran & keamanan konsensus, Menemukan peer: DNS seed saja, Menjadi validator (siapa pun, dengan persetujuan), Menjalankan observer (contoh)
+
+### Community 318 - "6. Jalur B: Validator"
+Cohesion: 0.33
+Nodes (6): 6.1 Buat identitas, 6.2 Jalankan ulang node dengan key, 6.3 Daftar (tx on-chain), 6.4 Minta voting dari validator yang ada, 6.5 Verifikasi, 6. Jalur B: Validator
+
+### Community 319 - "Filter Expression Syntax"
+Cohesion: 0.40
+Nodes (5): Filter examples, Filter Expression Syntax, Filter key types, Logical operators, Matching operators
+
+### Community 320 - "Generating Traces"
+Cohesion: 0.40
+Nodes (5): From benchmarks, From code (programmatic), From running service, From tests, Generating Traces
+
+### Community 321 - "4. Jalur A: Observer"
+Cohesion: 0.40
+Nodes (5): 4.1 Tulis file env, 4.2 Jalankan, 4.3 Yang terjadi saat start, 4.4 Verifikasi bahwa node benar-benar sinkron, 4. Jalur A: Observer
+
+### Community 322 - "JSON Pitfalls"
+Cohesion: 0.67
+Nodes (3): JSON Pitfalls, Numbers into `interface{}` become `float64`, Unexported fields silently ignored
+
 ## Knowledge Gaps
-- **2321 isolated node(s):** `github.com/you/myapp/cmd/myapp`, `$schema`, `config:recommended`, `gomodTidy`, `packageRules` (+2316 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2386 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2385 isolated node(s):** `github.com/you/myapp/cmd/myapp`, `$schema`, `config:recommended`, `gomodTidy`, `packageRules` (+2380 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2458 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Chain` connect `Block` to `github.com/gin-gonic/gin.Context`, `HashBytes`, `Consensus`, `DeterministicKeyPair`, `Genesis`, `.ValidateBlock`, `TxLocation`?**
+- **Why does `Transaction` connect `Transaction` to `HashBytes`, `Consensus`, `NewAPIApp`, `crypto/ed25519.PrivateKey`, `context.Context`, `NewEngine`, `DeterministicKeyPair`, `Genesis`, `WriteDomainError`, `newTestCluster`, `Block`, `Chain`, `fakeNodeClient`?**
   _High betweenness centrality (0.005) - this node is a cross-community bridge._
-- **Why does `WriteData()` connect `github.com/gin-gonic/gin.Context` to `Handler`, `log/slog.Logger`, `NewEngine`, `TestClientFallbackAndAuth`, `Handler`, `WriteDomainError`, `.HandleUpload`, `envelope.go`?**
+- **Why does `Block` connect `Block` to `HashBytes`, `Consensus`, `context.Context`, `DeterministicKeyPair`, `Transaction`, `WriteDomainError`, `BlockStore`, `Store`, `Chain`, `fakeNodeClient`?**
   _High betweenness centrality (0.004) - this node is a cross-community bridge._
-- **Why does `NodeApp` connect `github.com/gin-gonic/gin.Context` to `Consensus`, `log/slog.Logger`, `NewEngine`, `Genesis`, `newTestCluster`, `Block`?**
-  _High betweenness centrality (0.004) - this node is a cross-community bridge._
+- **Why does `NodeApp` connect `github.com/gin-gonic/gin.Context` to `Consensus`, `crypto/ed25519.PrivateKey`, `log/slog.Logger`, `Transaction`, `newTestCluster`, `Chain`?**
+  _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **What connects `github.com/you/myapp/cmd/myapp`, `$schema`, `config:recommended` to the rest of the system?**
-  _2321 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _2385 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Using uber-go/dig for Dependency Injection in Go` be split into smaller, more focused modules?**
   _Cohesion score 0.04081632653061224 - nodes in this community are weakly interconnected._
 - **Should `Using uber-go/fx for Application Wiring in Go` be split into smaller, more focused modules?**
