@@ -30,6 +30,7 @@ Peta navigasi utama untuk AI agent dan developer frontend yang membangun integra
 | [types.ts](types.ts) | Saat membuat TypeScript API client & state types | Definisi `interface` & `type` siap salin yang 100% cocok dengan struct Go request/response |
 | [blockchain.md](blockchain.md) | Saat menangani status tx, receipt codes, atau testing bank | Identitas genesis, 11 tipe transaksi, aturan validasi smart contract (`R00–R13`), state machine payment, dan suffix rekening mock bank (`...111`–`...444`) |
 | [flows.md](flows.md) | Saat merangkai UI flow & error/edge-case handling | Urutan pemanggilan API E2E (Auth, Pencairan, Audit & Freeze, QR & Laporan Warga, Verifikasi Dokumen, Explorer) + daftar edge cases & `[TODO/INCOMPLETE]` |
+| [UI_UX_WEBSITE.md](UI_UX_WEBSITE.md) | Saat merancang atau me-remake UI/UX frontend | Prompt siap eksekusi anti-AI-slop, design system (`Lexend`/`Source Sans 3`/`IBM Plex Mono`), visualisasi live block ala `mempool.space`, kamus bahasa awam warga, dan pemetaan 29 endpoint |
 | [architecture.md](architecture.md) | Jika butuh konteks arsitektur backend | Topologi runtime, diagram sequence pencairan, PoA rotating-proposer, dan storage append-only |
 | [security.md](security.md) | Jika butuh batas kepercayaan & security model | Trust boundaries, validasi upload, rate limiting, privasi PII, dan known limitations |
 | [join-network.md](join-network.md) | Hanya untuk operator node (bukan frontend) | Panduan menjalankan node observer / mendaftar sebagai validator baru |
