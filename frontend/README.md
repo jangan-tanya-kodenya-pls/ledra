@@ -20,17 +20,29 @@ npm run dev                  # http://localhost:3000
 Browser memanggil endpoint REST API langsung ke `API_URL` (tanpa proxy/rewrite di server Next.js).
 Untuk `next build` / `next start`, set `API_URL` **saat build** agar nilainya ikut dibundel.
 
-### Produksi (Docker Compose)
+### Produksi (Docker Compose + HTTPS Let's Encrypt)
+
+Stack Docker production menjalankan Next.js (`frontend`), reverse proxy `nginx` (HTTP-01 challenge + terminasi TLS), dan daemon auto-renewal `certbot`.
+
+1. Pastikan DNS `A`/`AAAA` record untuk `DOMAIN` sudah mengarah ke IP publik server dan port `80`/`443` terbuka di firewall.
+2. Salin env dan sesuaikan variabel produksi:
 
 ```bash
 cd frontend
-cp .env.example .env         # sesuaikan API_URL (URL publik Go API gateway) & FRONTEND_PORT
-docker compose up -d --build
+cp .env.example .env         # isi DOMAIN, CERTBOT_EMAIL, dan API_URL (https://...)
 ```
 
-- `API_URL` harus berupa URL yang **dapat diakses langsung oleh browser pengguna** (misalnya `https://api.domainanda.id` atau `http://<ip-server>:8080`), bukan hostname internal jaringan Docker seperti `http://api:8080`.
-- Karena `NEXT_PUBLIC_API_URL` dibundel ke aset client saat `next build`, setiap perubahan pada `API_URL` memerlukan rebuild (`docker compose up -d --build`).
-- Pastikan `CORS_ALLOWED_ORIGINS` pada backend Go mencakup origin frontend produksi.
+3. Terbitkan sertifikat Let's Encrypt pertama kali dan jalankan seluruh stack:
+
+```bash
+./scripts/init-letsencrypt.sh
+```
+
+- Skrip di atas otomatis menyalakan `frontend` + `nginx` dalam mode HTTP sementara, meminta sertifikat via webroot (`/.well-known/acme-challenge/`), beralih ke konfigurasi HTTPS (redirect HTTP → HTTPS `301`), lalu menyalakan container `certbot` yang memeriksa perpanjangan sertifikat setiap 12 jam (`nginx` me-reload setiap 6 jam).
+- Untuk uji coba tanpa terkena rate limit Let's Encrypt, set `CERTBOT_STAGING=1` di `.env` terlebih dahulu.
+- Untuk update build aplikasi setelah sertifikat aktif, jalankan `docker compose up -d --build`.
+- `API_URL` harus berupa URL yang **dapat diakses langsung oleh browser pengguna** (gunakan `https://...` saat frontend berjalan di HTTPS agar tidak terblokir *mixed content*), bukan hostname internal jaringan Docker seperti `http://api:8080`. Setiap perubahan `API_URL` memerlukan rebuild (`docker compose up -d --build`).
+- Pastikan `CORS_ALLOWED_ORIGINS` pada backend Go mencakup `https://<DOMAIN>`.
 
 ### QR code proyek
 

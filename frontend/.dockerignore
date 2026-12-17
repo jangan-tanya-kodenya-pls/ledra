@@ -13,6 +13,8 @@ coverage
 Dockerfile
 docker-compose*.yml
 .dockerignore
+nginx
+scripts
 docs-api
 .agent
 .agents
