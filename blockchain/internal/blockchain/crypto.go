@@ -70,7 +70,6 @@ func SignHash(priv ed25519.PrivateKey, hashHex string) (string, error) {
 	return base64.StdEncoding.EncodeToString(sig), nil
 }
 
-// VerifyHashSignature verifies a standard base64 Ed25519 signature over the raw 32-byte hash.
 func VerifyHashSignature(pub ed25519.PublicKey, hashHex, sigB64 string) bool {
 	if len(pub) != ed25519.PublicKeySize {
 		return false
@@ -86,7 +85,6 @@ func VerifyHashSignature(pub ed25519.PublicKey, hashHex, sigB64 string) bool {
 	return ed25519.Verify(pub, raw, sig)
 }
 
-// SignTransaction validates canonical payload, computes tx.Hash, and sets tx.Signature.
 func SignTransaction(tx *Transaction, priv ed25519.PrivateKey) error {
 	if !IsCanonicalPayload(tx.Payload) {
 		return NewCodedError(ErrCodeNonCanonicalPayload, "transaction payload is not canonical JSON")
