@@ -74,10 +74,11 @@ type APIDeps struct {
 	UploadDir         string
 	MaxUploadMB       int64
 	PublicBaseURL     string
-	CitizenRatePerMin int
-	TxWaitTimeout     time.Duration
-	TxPollInterval    time.Duration
-	Store             APIStore
+	CitizenRatePerMin  int
+	TxWaitTimeout      time.Duration
+	TxPollInterval     time.Duration
+	CORSAllowedOrigins []string
+	Store              APIStore
 	Nodes             APINodeClient
 	Logger            *slog.Logger
 }
@@ -225,7 +226,11 @@ func NewAPIApp(deps APIDeps) *APIApp {
 	reportHandler := report.NewHandler(deps.Store, deps.Nodes, txSvc, deps.UploadDir, deps.MaxUploadMB)
 	explorerHandler := explorer.NewHandler(deps.Nodes)
 
-	r := internalhttp.NewEngine(logger)
+	var extraMiddleware []gin.HandlerFunc
+	if len(deps.CORSAllowedOrigins) > 0 {
+		extraMiddleware = append(extraMiddleware, internalhttp.CORSMiddleware(deps.CORSAllowedOrigins))
+	}
+	r := internalhttp.NewEngine(logger, extraMiddleware...)
 
 	r.GET("/readyz", func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 3*time.Second)
@@ -323,9 +328,10 @@ func RunAPI(ctx context.Context, cfg config.APIConfig, logger *slog.Logger) erro
 		UploadDir:         cfg.UploadDir,
 		MaxUploadMB:       cfg.MaxUploadMB,
 		PublicBaseURL:     cfg.PublicBaseURL,
-		CitizenRatePerMin: cfg.CitizenRatePerMin,
-		TxWaitTimeout:     time.Duration(cfg.TxWaitTimeoutMs) * time.Millisecond,
-		Store:             repo,
+		CitizenRatePerMin:  cfg.CitizenRatePerMin,
+		TxWaitTimeout:      time.Duration(cfg.TxWaitTimeoutMs) * time.Millisecond,
+		CORSAllowedOrigins: cfg.CORSAllowedOrigins,
+		Store:              repo,
 		Nodes:             nodes,
 		Logger:            logger,
 	})

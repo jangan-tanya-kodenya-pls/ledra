@@ -150,7 +150,8 @@ func run(deterministic bool, outDir, chainID string, genesisTimeMs int64) error 
 				"MAX_UPLOAD_MB=10\n"+
 				"PUBLIC_BASE_URL=http://localhost:8080\n"+
 				"CITIZEN_RATE_PER_MIN=5\n"+
-				"TX_WAIT_TIMEOUT_MS=10000\n",
+				"TX_WAIT_TIMEOUT_MS=10000\n"+
+				"CORS_ALLOWED_ORIGINS=http://localhost:3000\n",
 			signerPrivs["api-gateway"],
 		),
 		filepath.Join(envDir, "worker.env"): fmt.Sprintf(

@@ -45,6 +45,12 @@ func TestLoadAPIConfig(t *testing.T) {
 	assert.Equal(t, ":8080", cfg.HTTPAddr)
 	assert.Equal(t, 8*time.Hour, cfg.JWTTTL)
 	assert.Equal(t, []string{"http://node1:9000", "http://node2:9000"}, cfg.NodeURLs)
+	assert.Equal(t, []string{"http://localhost:3000"}, cfg.CORSAllowedOrigins)
+
+	t.Setenv("CORS_ALLOWED_ORIGINS", "http://localhost:3000/, https://app.example.com/")
+	cfgCustom, err := config.LoadAPIConfig()
+	require.NoError(t, err)
+	assert.Equal(t, []string{"http://localhost:3000", "https://app.example.com"}, cfgCustom.CORSAllowedOrigins)
 
 	users, err := cfg.ParseSeedUsers()
 	require.NoError(t, err)

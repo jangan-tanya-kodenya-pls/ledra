@@ -64,8 +64,9 @@ type APIConfig struct {
 	UploadDir         string        `env:"UPLOAD_DIR" envDefault:"/data/uploads"`
 	MaxUploadMB       int64         `env:"MAX_UPLOAD_MB" envDefault:"10"`
 	PublicBaseURL     string        `env:"PUBLIC_BASE_URL" envDefault:"http://localhost:8080"`
-	CitizenRatePerMin int           `env:"CITIZEN_RATE_PER_MIN" envDefault:"5"`
-	TxWaitTimeoutMs   int           `env:"TX_WAIT_TIMEOUT_MS" envDefault:"10000"`
+	CitizenRatePerMin  int           `env:"CITIZEN_RATE_PER_MIN" envDefault:"5"`
+	TxWaitTimeoutMs    int           `env:"TX_WAIT_TIMEOUT_MS" envDefault:"10000"`
+	CORSAllowedOrigins []string      `env:"CORS_ALLOWED_ORIGINS" envSeparator:"," envDefault:"http://localhost:3000"`
 }
 
 // WorkerConfig holds runtime configuration for the payment orchestrator worker.
@@ -147,6 +148,7 @@ func LoadAPIConfig() (APIConfig, error) {
 	}
 	cfg.NodeURLs = sanitizeURLs(cfg.NodeURLs)
 	cfg.PublicBaseURL = strings.TrimRight(strings.TrimSpace(cfg.PublicBaseURL), "/")
+	cfg.CORSAllowedOrigins = sanitizeURLs(cfg.CORSAllowedOrigins)
 	if err := cfg.Validate(); err != nil {
 		return APIConfig{}, fmt.Errorf("validate api config: %w", err)
 	}

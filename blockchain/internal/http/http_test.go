@@ -104,3 +104,52 @@ func TestNodeKeyMiddleware(t *testing.T) {
 	engine.ServeHTTP(recOK, reqOK)
 	assert.Equal(t, nethttp.StatusOK, recOK.Code)
 }
+
+func TestCORSMiddleware(t *testing.T) {
+	var logBuf bytes.Buffer
+	logger := internalhttp.NewLoggerWithWriter(&logBuf, "api", "", "info")
+	engine := internalhttp.NewEngine(logger, internalhttp.CORSMiddleware([]string{"http://localhost:3000/"}))
+	engine.GET("/api/v1/projects", func(c *gin.Context) {
+		internalhttp.WriteData(c, nethttp.StatusOK, gin.H{"ok": true})
+	})
+
+	// Allowed origin on GET
+	reqGet := httptest.NewRequest(nethttp.MethodGet, "/healthz", nil)
+	reqGet.Header.Set("Origin", "http://localhost:3000")
+	recGet := httptest.NewRecorder()
+	engine.ServeHTTP(recGet, reqGet)
+	require.Equal(t, nethttp.StatusOK, recGet.Code)
+	assert.Equal(t, "http://localhost:3000", recGet.Header().Get("Access-Control-Allow-Origin"))
+	assert.Equal(t, "Content-Disposition, X-Request-ID", recGet.Header().Get("Access-Control-Expose-Headers"))
+	assert.Contains(t, recGet.Header().Values("Vary"), "Origin")
+
+	// Allowed origin preflight OPTIONS (unmatched route in Gin)
+	reqOpt := httptest.NewRequest(nethttp.MethodOptions, "/api/v1/projects", nil)
+	reqOpt.Header.Set("Origin", "http://localhost:3000")
+	reqOpt.Header.Set("Access-Control-Request-Method", "POST")
+	reqOpt.Header.Set("Access-Control-Request-Headers", "Authorization, Idempotency-Key")
+	recOpt := httptest.NewRecorder()
+	engine.ServeHTTP(recOpt, reqOpt)
+	require.Equal(t, nethttp.StatusNoContent, recOpt.Code)
+	assert.Equal(t, "http://localhost:3000", recOpt.Header().Get("Access-Control-Allow-Origin"))
+	assert.Contains(t, recOpt.Header().Get("Access-Control-Allow-Headers"), "Authorization")
+	assert.Contains(t, recOpt.Header().Get("Access-Control-Allow-Headers"), "Idempotency-Key")
+	assert.Contains(t, recOpt.Header().Get("Access-Control-Allow-Methods"), "POST")
+	assert.Equal(t, "600", recOpt.Header().Get("Access-Control-Max-Age"))
+
+	// Disallowed origin on GET -> proceeds without ACAO header
+	reqBadGet := httptest.NewRequest(nethttp.MethodGet, "/healthz", nil)
+	reqBadGet.Header.Set("Origin", "http://evil.example")
+	recBadGet := httptest.NewRecorder()
+	engine.ServeHTTP(recBadGet, reqBadGet)
+	require.Equal(t, nethttp.StatusOK, recBadGet.Code)
+	assert.Empty(t, recBadGet.Header().Get("Access-Control-Allow-Origin"))
+
+	// Disallowed origin preflight OPTIONS -> 403 without ACAO
+	reqBadOpt := httptest.NewRequest(nethttp.MethodOptions, "/api/v1/projects", nil)
+	reqBadOpt.Header.Set("Origin", "http://evil.example")
+	recBadOpt := httptest.NewRecorder()
+	engine.ServeHTTP(recBadOpt, reqBadOpt)
+	require.Equal(t, nethttp.StatusForbidden, recBadOpt.Code)
+	assert.Empty(t, recBadOpt.Header().Get("Access-Control-Allow-Origin"))
+}

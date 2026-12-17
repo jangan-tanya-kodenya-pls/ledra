@@ -706,3 +706,42 @@ func TestMaskingPIIQRAndCitizenRateLimit(t *testing.T) {
 	assert.NotContains(t, recList.Body.String(), "081299998888")
 	assert.NotContains(t, recList.Body.String(), `"contact"`)
 }
+
+func TestAPICORS(t *testing.T) {
+	t.Parallel()
+
+	_, priv := blockchain.DeterministicKeyPair("golang-blockchain-dev", "api-gateway")
+	apiApp := app.NewAPIApp(app.APIDeps{
+		ChainID:            "golang-blockchain-dev",
+		SignerID:           "api-gateway",
+		SignerPrivKey:      priv,
+		JWTSecret:          "test-jwt-secret-must-be-at-least-32-chars",
+		JWTTTL:             time.Hour,
+		UploadDir:          t.TempDir(),
+		MaxUploadMB:        10,
+		PublicBaseURL:      "http://localhost:8080",
+		CitizenRatePerMin:  5,
+		TxWaitTimeout:      time.Second,
+		TxPollInterval:     10 * time.Millisecond,
+		CORSAllowedOrigins: []string{"http://localhost:3000"},
+		Store:              newMemAPIStore(),
+		Nodes:              newFakeNodeClient(),
+		Logger:             slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+
+	reqOpt := httptest.NewRequest(http.MethodOptions, "/api/v1/projects", nil)
+	reqOpt.Header.Set("Origin", "http://localhost:3000")
+	reqOpt.Header.Set("Access-Control-Request-Method", "POST")
+	reqOpt.Header.Set("Access-Control-Request-Headers", "Authorization, Content-Type, Idempotency-Key")
+	recOpt := httptest.NewRecorder()
+	apiApp.Router.ServeHTTP(recOpt, reqOpt)
+	require.Equal(t, http.StatusNoContent, recOpt.Code)
+	assert.Equal(t, "http://localhost:3000", recOpt.Header().Get("Access-Control-Allow-Origin"))
+
+	reqHealth := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	reqHealth.Header.Set("Origin", "http://localhost:3000")
+	recHealth := httptest.NewRecorder()
+	apiApp.Router.ServeHTTP(recHealth, reqHealth)
+	require.Equal(t, http.StatusOK, recHealth.Code)
+	assert.Equal(t, "http://localhost:3000", recHealth.Header().Get("Access-Control-Allow-Origin"))
+}

@@ -13,8 +13,8 @@ import (
 
 const shutdownTimeout = 10 * time.Second
 
-// NewEngine creates a Gin engine with standard middleware and /healthz endpoint.
-func NewEngine(logger *slog.Logger) *gin.Engine {
+// NewEngine creates a Gin engine with standard middleware, optional extra middleware, and /healthz endpoint.
+func NewEngine(logger *slog.Logger, extraMiddleware ...gin.HandlerFunc) *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
 	r.Use(
@@ -22,6 +22,9 @@ func NewEngine(logger *slog.Logger) *gin.Engine {
 		AccessLogMiddleware(logger),
 		RecoveryMiddleware(logger),
 	)
+	if len(extraMiddleware) > 0 {
+		r.Use(extraMiddleware...)
+	}
 
 	r.GET("/healthz", func(c *gin.Context) {
 		WriteData(c, nethttp.StatusOK, gin.H{"status": "ok"})

@@ -112,3 +112,54 @@ func NodeKeyMiddleware(expectedKey string) gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+// CORSMiddleware handles CORS headers and preflight OPTIONS requests for allowedOrigins.
+func CORSMiddleware(allowedOrigins []string) gin.HandlerFunc {
+	allowed := make(map[string]struct{}, len(allowedOrigins))
+	allowAll := false
+	for _, raw := range allowedOrigins {
+		origin := strings.TrimRight(strings.TrimSpace(raw), "/")
+		if origin == "" {
+			continue
+		}
+		if origin == "*" {
+			allowAll = true
+			continue
+		}
+		allowed[origin] = struct{}{}
+	}
+
+	return func(c *gin.Context) {
+		c.Writer.Header().Add("Vary", "Origin")
+
+		origin := strings.TrimSpace(c.GetHeader("Origin"))
+		_, exactMatch := allowed[origin]
+		isAllowed := origin != "" && (exactMatch || allowAll)
+
+		if isAllowed {
+			allowOrigin := origin
+			if !exactMatch && allowAll {
+				allowOrigin = "*"
+			}
+			h := c.Writer.Header()
+			h.Set("Access-Control-Allow-Origin", allowOrigin)
+			h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+			h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Request-ID")
+			h.Set("Access-Control-Expose-Headers", "Content-Disposition, X-Request-ID")
+			h.Set("Access-Control-Max-Age", "600")
+		}
+
+		if c.Request.Method == nethttp.MethodOptions && origin != "" {
+			c.Writer.Header().Add("Vary", "Access-Control-Request-Method")
+			c.Writer.Header().Add("Vary", "Access-Control-Request-Headers")
+			if isAllowed {
+				c.AbortWithStatus(nethttp.StatusNoContent)
+				return
+			}
+			c.AbortWithStatus(nethttp.StatusForbidden)
+			return
+		}
+
+		c.Next()
+	}
+}
