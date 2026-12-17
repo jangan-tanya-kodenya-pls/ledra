@@ -19,7 +19,7 @@ func TestDiscoverProbesEveryIPAndPort(t *testing.T) {
 	t.Parallel()
 
 	lookup := func(_ context.Context, name string) ([]string, error) {
-		if name == "seed.lokal.test" {
+		if name == "dnsseed.ledra.web.id" {
 			return []string{"10.0.0.5", "fe80::1", "10.0.0.9"}, nil // IPv6 is skipped, 10.0.0.9 is dead
 		}
 		return nil, errors.New("NXDOMAIN")
@@ -33,7 +33,7 @@ func TestDiscoverProbesEveryIPAndPort(t *testing.T) {
 	}
 
 	got := p2p.Discover(context.Background(), p2p.Sources{
-		DNSSeeds: []string{"down.example", "seed.lokal.test"}, LookupHost: lookup, Probe: probe,
+		DNSSeeds: []string{"down.example", "dnsseed.ledra.web.id"}, LookupHost: lookup, Probe: probe,
 		SeedPorts: []string{"9001", "9002", "9003", "9004"}, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
 	assert.Equal(t, map[string]string{

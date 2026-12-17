@@ -16,7 +16,7 @@ import (
 )
 
 // DefaultDNSSeed is the seed domain shipped with the node; override with DNS_SEEDS.
-const DefaultDNSSeed = "seed.lokal.test"
+const DefaultDNSSeed = "dnsseed.ledra.web.id"
 
 // ProbeTimeout bounds each node probe so one dead IP cannot stall discovery.
 const ProbeTimeout = 3 * time.Second

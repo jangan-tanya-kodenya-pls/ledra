@@ -19,7 +19,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-DEFAULT_DNS_SEEDS="seed.lokal.test"
+DEFAULT_DNS_SEEDS="dnsseed.ledra.web.id"
 DEFAULT_DNS_RESOLVER=""
 DEFAULT_DNS_SEED_PORTS="9000"
 DNSSEED_FILE="${DNSSEED_FILE:-deployments/dnsseed.env}"

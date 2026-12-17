@@ -171,7 +171,7 @@ Demo lokal: `docker compose --profile outsider up -d lembaga-x` (`deployments/en
 
 ### Menemukan peer: DNS seed saja
 
-Seperti kontak pertama node Bitcoin, satu-satunya sumber peer adalah **DNS seed** (domain bawaan `seed.lokal.test`, diubah lewat `DNS_SEEDS`). Tidak ada daftar peer di konfigurasi, tidak ada `peers.json`, dan tidak ada gossip antar-node. `[TODO/INCOMPLETE]` Source code service `dnsseed/` berada di luar repository ini (tidak disertakan di root repo).
+Seperti kontak pertama node Bitcoin, satu-satunya sumber peer adalah **DNS seed** (domain bawaan `dnsseed.ledra.web.id`, diubah lewat `DNS_SEEDS`). Tidak ada daftar peer di konfigurasi, tidak ada `peers.json`, dan tidak ada gossip antar-node. `[TODO/INCOMPLETE]` Source code service `dnsseed/` berada di luar repository ini (tidak disertakan di root repo).
 
 1. Node meminta record **A** domain seed. Seed menjawab hingga 10 IP node yang aktif (crawler seed memeriksa TCP ke port node).
 2. Record A tidak membawa port dan id, jadi node mencoba tiap `IP:port` dari `DNS_SEED_PORTS` lewat `GET /p2p/head` dan membaca `node_id`.

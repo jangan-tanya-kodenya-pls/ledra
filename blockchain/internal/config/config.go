@@ -40,7 +40,7 @@ type NodeConfig struct {
 	// Peer discovery: DNS seeds only (dnsseed/), asked again every DISCOVERY_INTERVAL_MS. A records carry
 	// IPs, so each IP is probed on DNS_SEED_PORTS for its node id. DNS_SEEDS=none turns discovery off
 	// (single-node dev). Keep the default in step with p2p.DefaultDNSSeed.
-	DNSSeeds            []string `env:"DNS_SEEDS" envSeparator:"," envDefault:"seed.lokal.test"`
+	DNSSeeds            []string `env:"DNS_SEEDS" envSeparator:"," envDefault:"dnsseed.ledra.web.id"`
 	DNSResolver         string   `env:"DNS_RESOLVER"`                                      // host:port of the seed's DNS server, e.g. 127.0.0.1:5353; empty = system resolver
 	DNSSeedPorts        []string `env:"DNS_SEED_PORTS" envSeparator:"," envDefault:"9000"` // HTTP ports tried on each A-record IP
 	P2PPublic           bool     `env:"P2P_PUBLIC" envDefault:"false"`

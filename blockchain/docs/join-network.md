@@ -177,11 +177,11 @@ Selesai. Anda sekarang observer yang aktif.
 
 Satu-satunya cara node menemukan peer adalah **DNS seed**, seperti kontak pertama node Bitcoin. Tidak ada `PEERS`, `peers.json`, `genesis.seed_nodes`, atau gossip. Buku alamat hasil penemuan bisa dilihat lewat `GET /internal/peers` (butuh `X-Node-Key`).
 
-### 5.1 DNS seed `seed.lokal.test`
+### 5.1 DNS seed `dnsseed.ledra.web.id`
 
-Domain `seed.lokal.test` tertanam di node (`DNS_SEEDS`), jadi node otomatis menanyakannya. Alurnya:
+Domain `dnsseed.ledra.web.id` tertanam di node (`DNS_SEEDS`), jadi node otomatis menanyakannya. Alurnya:
 
-1. Node meminta record A `seed.lokal.test`; server `dnsseed/` menjawab hingga 10 IP node yang aktif.
+1. Node meminta record A `dnsseed.ledra.web.id`; server `dnsseed/` menjawab hingga 10 IP node yang aktif.
 2. Record A tidak memuat port dan id, jadi node mencoba tiap `IP:port` dari `DNS_SEED_PORTS` lewat `GET /p2p/head` (dengan `X-Node-Key` miliknya) dan membaca `node_id` dari jawabannya.
 3. Node yang menjawab masuk ke buku alamat. Seed ditanya lagi tiap `DISCOVERY_INTERVAL_MS`, dan tiap 2 detik selama belum ada peer, jadi node yang start belakangan tetap ditemukan.
 4. Bila seed mati atau belum mengembalikan IP, node tetap menyala sendirian dan mencoba lagi; tidak ada cadangan lain. Jalankan lebih dari satu seed (`DNS_SEEDS=a,b`) untuk ketahanan.
@@ -203,7 +203,7 @@ go run . -dnsPort 15353 -p2pPort 9000 -bootstrapIPs 192.168.1.10,192.168.1.11,19
 
 **Mengarahkan node ke seed lokal.** Pilih salah satu:
 - `DNS_RESOLVER=<ip-seed>:15353`, cara paling andal. Node mengirim query langsung ke server itu dan tidak bergantung pada `/etc/resolver`, `hosts`, atau resolver sistem. Di dalam container, jangan pakai `127.0.0.1`; pakai `host.docker.internal:15353` atau IP LAN mesin seed.
-- DNS sistem: teruskan domain itu ke seed, mis. dnsmasq `server=/seed.lokal.test/192.168.1.5#15353`, atau di macOS file `/etc/resolver/seed.lokal.test` berisi `nameserver 192.168.1.5` dan `port 15353`. Node versi `CGO_ENABLED=0` (image Docker) memakai resolver Go yang mengabaikan `/etc/resolver`, jadi untuk Docker tetap pakai `DNS_RESOLVER`.
+- DNS sistem: teruskan domain itu ke seed, mis. dnsmasq `server=/dnsseed.ledra.web.id/192.168.1.5#15353`, atau di macOS file `/etc/resolver/dnsseed.ledra.web.id` berisi `nameserver 192.168.1.5` dan `port 15353`. Node versi `CGO_ENABLED=0` (image Docker) memakai resolver Go yang mengabaikan `/etc/resolver`, jadi untuk Docker tetap pakai `DNS_RESOLVER`.
 
 **Bergabung tanpa mengetik IP peer:**
 ```bash
@@ -310,7 +310,7 @@ Konsensus tetap aman di kedua mode: proposal harus membawa tanda tangan proposer
 | `BLOCKS_DIR` | kosong | Penyimpanan blok berupa file. Wajib bila tidak memakai `DATABASE_URL` |
 | `DATABASE_URL` | kosong | Alternatif: blok di Postgres (bila `BLOCKS_DIR` kosong) |
 | `NODE_PRIVATE_KEY` | kosong | Seed Ed25519 base64. Kosong = observer |
-| `DNS_SEEDS` | `seed.lokal.test` | Domain seed dipisah koma. `none` = matikan penemuan (node tunggal) |
+| `DNS_SEEDS` | `dnsseed.ledra.web.id` | Domain seed dipisah koma. `none` = matikan penemuan (node tunggal) |
 | `DNS_RESOLVER` | kosong | `host:port` server DNS seed, mis. `127.0.0.1:15353`. Kosong = DNS sistem |
 | `DNS_SEED_PORTS` | `9000` | Port HTTP node yang dicoba pada tiap IP hasil record A, dipisah koma |
 | `P2P_PUBLIC` | `false` | `true` = `/p2p/*` tanpa `X-Node-Key` |

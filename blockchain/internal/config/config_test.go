@@ -116,7 +116,7 @@ func TestNodeConfigDNSSeedDefaults(t *testing.T) {
 
 	cfg, err := config.LoadNodeConfig()
 	require.NoError(t, err)
-	assert.Equal(t, []string{"seed.lokal.test"}, cfg.DNSSeeds)
+	assert.Equal(t, []string{"dnsseed.ledra.web.id"}, cfg.DNSSeeds)
 	assert.Equal(t, []string{"9000"}, cfg.DNSSeedPorts)
 	assert.Empty(t, cfg.DNSResolver)
 
