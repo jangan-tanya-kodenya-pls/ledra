@@ -16,23 +16,53 @@ x-hardened: &default-hardened
   logging: *default-logging
 
 services:
-  caddy:
-    image: caddy:2.10-alpine
+  nginx:
+    image: nginx:1.27-alpine
     restart: unless-stopped
     logging: *default-logging
+    entrypoint: ["/bin/sh", "/usr/local/bin/nginx-entrypoint.sh"]
+    read_only: true
+    tmpfs:
+      - /etc/nginx/conf.d
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
     environment:
-      API_DOMAIN: ${API_DOMAIN:-:80}
+      API_DOMAIN: ${API_DOMAIN:-}
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "${NGINX_HTTP_PORT:-80}:80"
+      - "${NGINX_HTTPS_PORT:-443}:443"
     volumes:
-      - ./deployments/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      - ./deployments/nginx/http.conf.template:/etc/nginx/templates-custom/http.conf.template:ro
+      - ./deployments/nginx/https.conf.template:/etc/nginx/templates-custom/https.conf.template:ro
+      - ./deployments/nginx/entrypoint.sh:/usr/local/bin/nginx-entrypoint.sh:ro
+      - certbot_www:/var/www/certbot:ro
+      - certbot_conf:/etc/letsencrypt:ro
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:80/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 64m
+    networks:
+      - internal
+
+  certbot:
+    image: certbot/certbot:v3.2.0
+    restart: unless-stopped
+    logging: *default-logging
+    volumes:
+      - certbot_www:/var/www/certbot
+      - certbot_conf:/etc/letsencrypt
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+    depends_on:
+      nginx:
+        condition: service_started
     mem_limit: 128m
     networks:
       - internal
@@ -209,8 +239,8 @@ volumes:
   node1blocks:
   node2blocks:
   node3blocks:
-  caddy_data:
-  caddy_config:
+  certbot_www:
+  certbot_conf:
 
 networks:
   internal:

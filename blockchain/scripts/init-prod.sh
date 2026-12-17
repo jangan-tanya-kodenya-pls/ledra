@@ -4,7 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 OUT_DIR="deployments/prod"
-API_DOMAIN=":80"
+API_DOMAIN="localhost"
+CERTBOT_EMAIL=""
+NGINX_HTTP_PORT="80"
+NGINX_HTTPS_PORT="443"
 CORS_ORIGINS=""
 DNS_RESOLVER="host.docker.internal:15353"
 CHAIN_ID="golang-blockchain-prod"
@@ -19,7 +22,10 @@ Menyiapkan file konfigurasi produksi dengan kunci Ed25519 dan secret acak
 
 Options:
   --out DIR             Direktori output (default: deployments/prod)
-  --domain DOMAIN       Domain API untuk Caddy HTTPS (contoh: api.example.com, default: :80)
+  --domain DOMAIN       Domain/host publik API (contoh: api.example.com, default: localhost)
+  --email EMAIL         Email untuk pendaftaran sertifikat Let's Encrypt Certbot
+  --http-port PORT      Port HTTP host untuk Nginx (default: 80)
+  --https-port PORT     Port HTTPS host untuk Nginx (default: 443)
   --cors ORIGINS        CORS_ALLOWED_ORIGINS dipisah koma (contoh: https://app.example.com)
   --dns-resolver ADDR   DNS_RESOLVER untuk discovery node (default: host.docker.internal:15353)
   --chain-id ID         Chain ID untuk genesis baru (default: golang-blockchain-prod)
@@ -29,6 +35,7 @@ Options:
 Example:
   ./scripts/init-prod.sh \
     --domain api.anggaran.go.id \
+    --email ops@anggaran.go.id \
     --cors https://anggaran.go.id \
     --dns-resolver 10.0.1.10:15353
 EOF
@@ -48,6 +55,21 @@ while [ "$#" -gt 0 ]; do
     --domain)
       [ "$#" -ge 2 ] || { echo "ERROR: --domain butuh nilai" >&2; exit 1; }
       API_DOMAIN="$2"
+      shift 2
+      ;;
+    --email)
+      [ "$#" -ge 2 ] || { echo "ERROR: --email butuh nilai" >&2; exit 1; }
+      CERTBOT_EMAIL="$2"
+      shift 2
+      ;;
+    --http-port)
+      [ "$#" -ge 2 ] || { echo "ERROR: --http-port butuh nilai" >&2; exit 1; }
+      NGINX_HTTP_PORT="$2"
+      shift 2
+      ;;
+    --https-port)
+      [ "$#" -ge 2 ] || { echo "ERROR: --https-port butuh nilai" >&2; exit 1; }
+      NGINX_HTTPS_PORT="$2"
       shift 2
       ;;
     --cors)
@@ -89,13 +111,34 @@ if [ -f "${OUT_DIR}/genesis.json" ] && [ "$FORCE" -ne 1 ]; then
   exit 1
 fi
 
-if [ "$API_DOMAIN" = ":80" ] || [[ "$API_DOMAIN" == :* ]]; then
-  PUBLIC_BASE_URL="http://localhost${API_DOMAIN}"
-  [ "$API_DOMAIN" = ":80" ] && PUBLIC_BASE_URL="http://localhost"
-  [ -n "$CORS_ORIGINS" ] || CORS_ORIGINS="http://localhost:3000"
+RAW_DOMAIN="$API_DOMAIN"
+API_DOMAIN="${API_DOMAIN#http://}"
+API_DOMAIN="${API_DOMAIN#https://}"
+API_DOMAIN="${API_DOMAIN%%/*}"
+API_DOMAIN="${API_DOMAIN%%:*}"
+
+if [[ "$RAW_DOMAIN" == http://* ]] || [[ "$RAW_DOMAIN" == https://* ]]; then
+  PUBLIC_BASE_URL="${RAW_DOMAIN%/}"
+elif [ "$API_DOMAIN" = "localhost" ] || [ "$API_DOMAIN" = "127.0.0.1" ]; then
+  if [ "$NGINX_HTTP_PORT" = "80" ]; then
+    PUBLIC_BASE_URL="http://${API_DOMAIN}"
+  else
+    PUBLIC_BASE_URL="http://${API_DOMAIN}:${NGINX_HTTP_PORT}"
+  fi
 else
-  PUBLIC_BASE_URL="https://${API_DOMAIN}"
-  [ -n "$CORS_ORIGINS" ] || CORS_ORIGINS="https://${API_DOMAIN}"
+  if [ "$NGINX_HTTPS_PORT" = "443" ]; then
+    PUBLIC_BASE_URL="https://${API_DOMAIN}"
+  else
+    PUBLIC_BASE_URL="https://${API_DOMAIN}:${NGINX_HTTPS_PORT}"
+  fi
+fi
+
+if [ -z "$CORS_ORIGINS" ]; then
+  if [ "$API_DOMAIN" = "localhost" ] || [ "$API_DOMAIN" = "127.0.0.1" ]; then
+    CORS_ORIGINS="http://localhost:3000"
+  else
+    CORS_ORIGINS="${PUBLIC_BASE_URL}"
+  fi
 fi
 
 TMP_DIR=$(mktemp -d)
@@ -134,6 +177,9 @@ case "$GENESIS_REL" in /*|./*) ;; *) GENESIS_REL="./${GENESIS_REL}" ;; esac
 
   cat >"${OUT_DIR}/.env.prod" <<EOF
 API_DOMAIN=${API_DOMAIN}
+CERTBOT_EMAIL=${CERTBOT_EMAIL}
+NGINX_HTTP_PORT=${NGINX_HTTP_PORT}
+NGINX_HTTPS_PORT=${NGINX_HTTPS_PORT}
 POSTGRES_USER=chain
 POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 NODE_BIND=0.0.0.0
@@ -215,7 +261,8 @@ EOF
 )
 
 echo "✅ Konfigurasi produksi berhasil dibuat di ${OUT_DIR}/ (izin secret: 600)."
-echo "   Domain API   : ${API_DOMAIN} (PUBLIC_BASE_URL=${PUBLIC_BASE_URL})"
+echo "   Domain / API : ${API_DOMAIN} (HTTP=${NGINX_HTTP_PORT}, HTTPS=${NGINX_HTTPS_PORT}, PUBLIC_BASE_URL=${PUBLIC_BASE_URL})"
+echo "   Certbot Email: ${CERTBOT_EMAIL:-<belum diset; wajib diisi sebelum ./scripts/init-certbot.sh>}"
 echo "   CORS Origins : ${CORS_ORIGINS}"
 echo "   DNS Resolver : ${DNS_RESOLVER}"
 echo "   Akun awal    : admin / ${ADMIN_PASS}  |  auditor / ${AUDITOR_PASS}"

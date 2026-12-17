@@ -1,4 +1,4 @@
-.PHONY: tidy fmt vet lint test test-integration cover build keygen up down logs reset e2e demo prod-build prod-up prod-down prod-logs
+.PHONY: tidy fmt vet lint test test-integration cover build keygen up down logs reset e2e demo prod-build prod-up prod-down prod-logs prod-certbot
 
 TEST_DATABASE_URL ?= postgres://chain:chain@localhost:5432/chain_test?sslmode=disable
 API_URL ?= http://localhost:8080
@@ -68,3 +68,6 @@ prod-down:
 
 prod-logs:
 	docker compose -f docker-compose.prod.yml --env-file deployments/prod/.env.prod logs -f
+
+prod-certbot:
+	./scripts/init-certbot.sh
