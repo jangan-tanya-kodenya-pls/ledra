@@ -1,5 +1,7 @@
 # Arsitektur Sistem Golang Blockchain
 
+> Kembali ke [Index Dokumentasi](README.md).
+
 Dokumen ini menjelaskan topologi runtime, alur transaksi & pencairan dana, desain blockchain inti, smart contract deterministik, serta penyimpanan append-only.
 
 ---
@@ -13,21 +15,21 @@ flowchart TD
     Admin["Admin / Auditor (JWT)"] --> API["api :8080\n(REST Gateway, Auth, Upload, QR, Masking)"]
     Citizen["Warga (Publik)"] --> API
 
-    API -->|"/internal/* (X-Node-Key)"| N1["node1 :9001\n(Leader PoA)"]
-    API -->|"/internal/* (X-Node-Key)"| N2["node2 :9002\n(Validator)"]
-    API -->|"/internal/* (X-Node-Key)"| N3["node3 :9003\n(Validator)"]
+    API -->|"/internal/* (X-Node-Key)"| N1["node1 :9001\n(Validator PoA)"]
+    API -->|"/internal/* (X-Node-Key)"| N2["node2 :9002\n(Validator PoA)"]
+    API -->|"/internal/* (X-Node-Key)"| N3["node3 :9003\n(Validator PoA)"]
 
     N1 <-->|"propose / vote / commit / sync"| N2
     N1 <-->|"propose / vote / commit / sync"| N3
-    N2 <-->|"sync"| N3
+    N2 <-->|"sync / propose / vote"| N3
 
     Worker["worker :8081\n(Payment Orchestrator)"] -->|"Baca state committed &\nkirim PAYMENT_STATUS_RECORDED"| N1
     Worker -->|"POST /v1/transfers (Idempotency-Key)\nGET /v1/transfers/{id}"| Bank["mockbank :8090\n(Bank Sandbox)"]
 
     API --> PGAPI[("PostgreSQL :5432\nDB: api")]
-    N1 --> PGN1[("PostgreSQL :5432\nDB: node1")]
-    N2 --> PGN2[("PostgreSQL :5432\nDB: node2")]
-    N3 --> PGN3[("PostgreSQL :5432\nDB: node3")]
+    N1 --> FSN1[("filestore nc*.dat\n(atau PG node1)")]
+    N2 --> FSN2[("filestore nc*.dat\n(atau PG node2)")]
+    N3 --> FSN3[("filestore nc*.dat\n(atau PG node3)")]
 ```
 
 ---
@@ -111,10 +113,10 @@ Canonical payload dijamin dengan menolak transaksi apabila `!json.Valid(payload)
   - `0 <= Paid <= Committed <= BudgetCeiling`
   - Setiap milestone maksimal memiliki 1 payment aktif (non-`FAILED`).
 
-### 3.3 Penyimpanan Append-Only (`internal/storage/postgres`)
-- Tabel `blocks` menyimpan hasil `json.Marshal(Block)` secara mentah pada kolom `raw BYTEA` (bukan `JSONB`) agar urutan key, escaping `&<>`, dan byte unicode tidak pernah berubah saat roundtrip.
-- Trigger `blocks_append_only` dan `blocks_no_truncate` menolak `UPDATE`, `DELETE`, dan `TRUNCATE` di level PostgreSQL.
-- `Append` dijalankan di dalam transaksi dengan `LOCK TABLE blocks IN SHARE ROW EXCLUSIVE MODE` untuk memastikan `height == max_height + 1`.
+### 3.3 Penyimpanan Append-Only (`filestore` & `postgres`)
+Node mendukung dua implementasi `BlockStore` (`internal/app/node.go`):
+- **Default Compose (`filestore`, `BLOCKS_DIR=/data/blocks`):** menyimpan block secara append-only ke flat file `nc00000.dat`, `nc00001.dat`, ... (maks 128 MiB per file) dengan framing `[4-byte magic "NCHN"][4-byte little-endian length][JSON block]`. Lock konsensus disimpan di `BLOCKS_DIR/consensus-lock.json`.
+- **Alternatif PostgreSQL (`DATABASE_URL`, bila `BLOCKS_DIR` kosong):** tabel `blocks` menyimpan hasil `json.Marshal(Block)` secara mentah pada kolom `raw BYTEA` (bukan `JSONB`) agar urutan key, escaping `&<>`, dan byte unicode tidak berubah saat roundtrip. Trigger `blocks_append_only` dan `blocks_no_truncate` menolak `UPDATE`, `DELETE`, dan `TRUNCATE` di level PostgreSQL, dengan `LOCK TABLE blocks IN SHARE ROW EXCLUSIVE MODE` saat `Append`.
 - Saat startup, node memverifikasi block 0 terhadap `genesis.json` lalu melakukan replay penuh seluruh block; node menolak berjalan bila ditemukan block korup.
 
 ## Jaringan Node Multi-Lembaga & Peer Discovery
@@ -170,7 +172,7 @@ Node calon otomatis mulai vote dan membuat blok begitu ia melihat dirinya di val
 
 ### Menemukan peer: DNS seed saja
 
-Seperti kontak pertama node Bitcoin, satu-satunya sumber peer adalah **DNS seed** (`dnsseed/`, domain bawaan `seed.lokal.test`, diubah lewat `DNS_SEEDS`). Tidak ada daftar peer di konfigurasi, tidak ada `peers.json`, dan tidak ada gossip antar-node.
+Seperti kontak pertama node Bitcoin, satu-satunya sumber peer adalah **DNS seed** (domain bawaan `seed.lokal.test`, diubah lewat `DNS_SEEDS`). Tidak ada daftar peer di konfigurasi, tidak ada `peers.json`, dan tidak ada gossip antar-node. `[TODO/INCOMPLETE]` Source code service `dnsseed/` berada di luar repository ini (tidak disertakan di root repo).
 
 1. Node meminta record **A** domain seed. Seed menjawab hingga 10 IP node yang aktif (crawler seed memeriksa TCP ke port node).
 2. Record A tidak membawa port dan id, jadi node mencoba tiap `IP:port` dari `DNS_SEED_PORTS` lewat `GET /p2p/head` dan membaca `node_id`.

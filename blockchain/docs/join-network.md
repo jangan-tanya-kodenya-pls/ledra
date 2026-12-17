@@ -1,5 +1,7 @@
 # Panduan Bergabung sebagai Node Baru
 
+> Kembali ke [Index Dokumentasi](README.md).
+
 Panduan langkah demi langkah untuk menjalankan node baru di jaringan ini, sebagai **observer** (otomatis, tanpa izin) atau sebagai **validator** (perlu persetujuan mayoritas validator). Latar belakang desainnya ada di [architecture.md](architecture.md#jaringan-node-multi-lembaga--peer-discovery).
 
 ## 1. Pilih peran
@@ -189,6 +191,8 @@ Domain `seed.lokal.test` tertanam di node (`DNS_SEEDS`), jadi node otomatis mena
 **Seed harus mengembalikan semua validator.** Validator genesis tidak punya URL di chain, jadi validator yang tidak muncul dari seed tidak dikenal node ini, dan node ini tidak bisa memberi atau menerima suara darinya. Validator yang bergabung lewat chain membawa URL on-chain, jadi tidak bergantung pada seed.
 
 **Menjalankan seed** (di mesin yang bisa dijangkau semua node):
+> `[TODO/INCOMPLETE]` Direktori/source code server `dnsseed/` tidak disertakan di dalam repository ini dan harus dijalankan sebagai service terpisah (atau gunakan `DNS_SEEDS=none` untuk node tunggal).
+
 ```bash
 cd dnsseed
 go run . -dnsPort 15353 -p2pPort 9000 -bootstrapIPs 192.168.1.10,192.168.1.11,192.168.1.12
