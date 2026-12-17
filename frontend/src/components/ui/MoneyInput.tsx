@@ -21,7 +21,7 @@ export function MoneyInput({
   const display = value === "" ? "" : value.toLocaleString("id-ID");
   return (
     <div className={cn("relative", className)}>
-      <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm font-medium text-slate-400">
+      <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-sm font-semibold text-[#475569]">
         Rp
       </span>
       <input
@@ -34,7 +34,7 @@ export function MoneyInput({
           const digits = e.target.value.replace(/\D/g, "").slice(0, 16);
           onChange(digits === "" ? "" : Number(digits));
         }}
-        className="block w-full rounded-lg border-0 bg-white py-2.5 pr-3 pl-10 text-sm text-slate-900 tabular-nums ring-1 ring-slate-200 ring-inset placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500 focus:ring-inset disabled:bg-slate-50"
+        className="block min-h-[44px] w-full rounded-lg border border-[#CBD5E1] bg-white py-2.5 pr-3.5 pl-10 text-base text-[#0F172A] tabular-nums placeholder:text-[#475569] transition-colors duration-150 focus-visible:border-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] disabled:cursor-not-allowed disabled:bg-[#EEF1F4] disabled:text-[#475569]"
       />
     </div>
   );

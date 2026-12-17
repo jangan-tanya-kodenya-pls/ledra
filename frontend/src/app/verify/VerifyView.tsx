@@ -33,12 +33,12 @@ export function VerifyView() {
     setProject(null);
     if (f && f.size === 0) {
       selectFile(null);
-      setError("File kosong tidak dapat diverifikasi.");
+      setError("Berkas kosong tidak dapat diverifikasi.");
       return;
     }
     if (f && f.size > MAX_UPLOAD_BYTES) {
       selectFile(null);
-      setError(`Ukuran file melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
+      setError(`Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
       return;
     }
     selectFile(f);
@@ -48,11 +48,11 @@ export function VerifyView() {
   const verify = async () => {
     if (!file) return;
     if (file.size === 0) {
-      setError("File kosong tidak dapat diverifikasi.");
+      setError("Berkas kosong tidak dapat diverifikasi.");
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      setError(`Ukuran file melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
+      setError(`Ukuran berkas melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
       return;
     }
     setLoading(true);
@@ -75,24 +75,28 @@ export function VerifyView() {
       <PageHeader
         icon={faFileCircleCheck}
         title="Verifikasi Keaslian Dokumen"
-        description="Unggah salinan invoice, laporan, foto, atau BAST. Sistem menghitung SHA-256 lalu mencocokkannya dengan hash yang terkunci di blockchain."
+        description="Unggah salinan berkas proyek. Sistem menghitung sidik jari SHA-256 berkas dan mencocokkannya dengan catatan resmi di jaringan."
       />
 
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Card className="p-6">
-          <FileDrop file={file} onChange={setFile} />
+          <FileDrop
+            file={file}
+            onChange={setFile}
+            hint="Seret berkas PDF, JPG, atau PNG ke sini untuk mencocokkan sidik jari digitalnya dengan catatan resmi (maks 10 MB)"
+          />
           {file && (
-            <div className="mt-4 rounded-xl bg-slate-50 p-4">
-              <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
-                <FontAwesomeIcon icon={faFingerprint} className="h-3.5 w-3.5" />
-                Sidik jari SHA-256 (dihitung di browser Anda)
+            <div className="mt-4 rounded-xl border border-[#CBD5E1] bg-[#F7F6F2] p-4">
+              <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#475569] uppercase">
+                <FontAwesomeIcon icon={faFingerprint} className="h-3.5 w-3.5 text-[#0369A1]" />
+                Sidik Jari SHA-256 (dihitung di peramban Anda)
               </p>
-              <p className="mt-2 font-mono text-sm break-all text-slate-800">{localHash ?? "menghitung…"}</p>
+              <p className="mt-2 font-mono text-sm break-all text-[#0F172A]">{localHash ?? "menghitung…"}</p>
             </div>
           )}
           <div className="mt-5 flex gap-2">
             <Button size="lg" icon={faShieldHalved} loading={loading} disabled={!file} onClick={verify} className="flex-1">
-              Verifikasi di blockchain
+              Periksa Keaslian Berkas
             </Button>
             {file && (
               <Button size="lg" variant="secondary" icon={faRotateLeft} onClick={() => setFile(null)}>
@@ -110,18 +114,18 @@ export function VerifyView() {
         <div className="space-y-4">
           {!result && (
             <Card className="p-6">
-              <p className="font-semibold text-slate-900">Bagaimana cara kerjanya?</p>
-              <ol className="mt-4 space-y-4 text-sm text-slate-600">
+              <p className="font-heading font-bold text-[#0F172A]">Cara Kerja Pemeriksaan</p>
+              <ol className="mt-3 divide-y divide-[#CBD5E1] text-sm text-[#334155]">
                 {[
-                  "Saat admin mengunggah dokumen, hash SHA-256-nya dicatat di blockchain (DOCUMENT_REGISTERED).",
-                  "Perubahan 1 byte saja pada file menghasilkan hash yang sama sekali berbeda.",
-                  "Jika hash file Anda terdaftar, berarti file identik dengan yang diajukan untuk pencairan.",
+                  "Saat petugas mendaftarkan dokumen resmi, sidik jari SHA-256 berkas dikunci permanen di jaringan node.",
+                  "Perubahan 1 byte saja pada berkas akan menghasilkan sidik jari yang sama sekali berbeda.",
+                  "Berkas tidak disimpan oleh fitur pemeriksaan ini; hanya sidik jari yang dicocokkan.",
                 ].map((t, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700">
-                      {i + 1}
+                  <li key={i} className="flex gap-3 py-3.5 first:pt-1 last:pb-0">
+                    <span className="font-mono text-xs font-bold text-[#0369A1] tabular-nums pt-0.5">
+                      0{i + 1}
                     </span>
-                    {t}
+                    <span>{t}</span>
                   </li>
                 ))}
               </ol>
@@ -129,26 +133,29 @@ export function VerifyView() {
           )}
 
           {result?.registered && (
-            <Card className="fade-in overflow-hidden border-emerald-200">
-              <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-6 text-white">
-                <FontAwesomeIcon icon={faCircleCheck} className="h-10 w-10" />
-                <p className="mt-3 text-xl font-bold">Dokumen asli</p>
-                <p className="mt-1 text-sm text-emerald-50">Hash cocok dengan catatan di blockchain.</p>
+            <Card className="fade-in overflow-hidden border-[#A7F3D0]">
+              <div className="border-b border-[#A7F3D0] bg-[#ECFDF5] p-6 text-[#065F46]">
+                <FontAwesomeIcon icon={faCircleCheck} className="h-9 w-9" />
+                <p className="font-heading mt-3 text-xl font-bold">Dokumen Terverifikasi Asli</p>
+                <p className="mt-1 text-sm">Sidik jari berkas cocok persis dengan catatan resmi di jaringan.</p>
               </div>
               <dl className="grid grid-cols-2 gap-4 p-6">
-                <KeyValue label="Jenis">{DOC_TYPE_LABEL[result.doc_type ?? ""] ?? result.doc_type}</KeyValue>
-                <KeyValue label="Termin">{result.milestone_id}</KeyValue>
-                <KeyValue label="Proyek" className="col-span-2">
-                  <Link href={`/projects/${result.project_id}`} className="font-medium text-emerald-700 hover:underline">
-                    {project?.name ?? "Buka proyek"} <FontAwesomeIcon icon={faArrowRight} className="ml-1 h-3 w-3" />
+                <KeyValue label="Jenis Dokumen">{DOC_TYPE_LABEL[result.doc_type ?? ""] ?? result.doc_type}</KeyValue>
+                <KeyValue label="Tahapan">{result.milestone_id}</KeyValue>
+                <KeyValue label="SHA-256" className="col-span-2">
+                  <Hash value={result.sha256} full />
+                </KeyValue>
+                <KeyValue label="Proyek Terkait" className="col-span-2">
+                  <Link href={`/projects/${result.project_id}`} className="font-semibold text-[#0369A1] hover:underline">
+                    {project?.name ?? result.project_id} <FontAwesomeIcon icon={faArrowRight} className="ml-1 h-3 w-3" />
                   </Link>
                 </KeyValue>
-                <KeyValue label="Block">
-                  <Link href={`/explorer/blocks/${result.block_height}`} className="font-mono text-emerald-700 hover:underline">
+                <KeyValue label="Tercatat di Blok">
+                  <Link href={`/explorer/blocks/${result.block_height}`} className="font-mono font-semibold text-[#0369A1] hover:underline">
                     #{result.block_height}
                   </Link>
                 </KeyValue>
-                <KeyValue label="Transaksi">
+                <KeyValue label="Transaksi Explorer">
                   <Hash value={result.tx_hash} href={`/explorer/tx/${result.tx_hash}`} head={6} tail={4} />
                 </KeyValue>
               </dl>
@@ -156,22 +163,23 @@ export function VerifyView() {
           )}
 
           {result && !result.registered && (
-            <Card className="fade-in overflow-hidden border-amber-200">
-              <div className="bg-gradient-to-br from-amber-400 to-orange-500 p-6 text-white">
-                <FontAwesomeIcon icon={faTriangleExclamation} className="h-10 w-10" />
-                <p className="mt-3 text-xl font-bold">Tidak terdaftar</p>
-                <p className="mt-1 text-sm text-amber-50">Hash file ini tidak ditemukan di blockchain.</p>
+            <Card className="fade-in overflow-hidden border-[#FDE68A]">
+              <div className="border-b border-[#FDE68A] bg-[#FFFBEB] p-6 text-[#92400E]">
+                <FontAwesomeIcon icon={faTriangleExclamation} className="h-9 w-9" />
+                <p className="font-heading mt-3 text-xl font-bold">Tidak Terdaftar</p>
+                <p className="mt-1 text-sm">Berkas ini tidak cocok dengan dokumen resmi yang pernah didaftarkan.</p>
               </div>
-              <div className="space-y-3 p-6 text-sm text-slate-600">
+              <div className="space-y-3 p-6 text-sm text-[#334155]">
                 <div>
-                  <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">SHA-256 (server)</p>
+                  <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">
+                    SHA-256 (dihitung server)
+                  </p>
                   <div className="mt-1">
                     <Hash value={result.sha256} full />
                   </div>
                 </div>
                 <p>
-                  Kemungkinan file telah diubah, berbeda versi, atau memang belum pernah didaftarkan. Bandingkan dengan
-                  dokumen di halaman proyek terkait.
+                  Kemungkinan berkas telah dimodifikasi, berbeda versi, atau belum pernah didaftarkan oleh petugas instansi.
                 </p>
               </div>
             </Card>

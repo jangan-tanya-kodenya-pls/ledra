@@ -6,111 +6,229 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faChevronLeft,
   faChevronRight,
+  faCircleCheck,
+  faCrown,
   faCubes,
   faMagnifyingGlass,
   faServer,
+  faShieldHalved,
+  faTriangleExclamation,
   faUserCheck,
   faUserClock,
   faUsersViewfinder,
-  faCrown,
 } from "@fortawesome/free-solid-svg-icons";
-import type { Block, Paged, ValidatorsResponse } from "@/lib/types";
+import { ApiError, explorerApi } from "@/lib/api";
+import type {
+  Block,
+  ExplorerVerifyResponse,
+  NodeStatus,
+  Paged,
+  ValidatorsResponse,
+} from "@/lib/types";
 import { cn, formatNumber, isHex64, shortHash } from "@/lib/format";
 import { useApi } from "@/hooks/useApi";
 import { useToast } from "@/components/providers/ToastProvider";
-import { Badge, Button, Card, CardHeader, Input, PageHeader, Skeleton } from "@/components/ui/primitives";
-import { EmptyState, ErrorState } from "@/components/ui/feedback";
+import {
+  Badge,
+  Button,
+  Card,
+  CardHeader,
+  Input,
+  PageHeader,
+  Select,
+  Skeleton,
+} from "@/components/ui/primitives";
+import { Alert, ErrorState } from "@/components/ui/feedback";
 import { NodeGrid } from "@/components/explorer/NodeGrid";
-import { BlockRow } from "@/components/explorer/BlockList";
+import { ConveyorBelt, type InspectorSelection } from "@/components/explorer/ConveyorBelt";
+import { BlockInspectorDrawer } from "@/components/explorer/BlockInspectorDrawer";
 
-const PAGE = 15;
+const PAGE = 20;
 
-function Validators() {
-  const { data, error } = useApi<ValidatorsResponse>("/explorer/validators", { refreshInterval: 5000 });
-  // Older gateways (main branch) do not expose this endpoint: hide the section.
+function ValidatorsPanel({
+  data,
+  error,
+}: {
+  data?: ValidatorsResponse;
+  error?: ApiError;
+}) {
   if (error?.status === 404) return null;
-  if (!data) return error ? null : <Skeleton className="h-48" />;
+  if (!data) return error ? null : <Skeleton className="h-44" />;
 
   const voteEntries = Object.entries(data.votes ?? {});
+  const hasApplications = data.applications.length > 0 || voteEntries.length > 0;
+
   return (
     <Card>
       <CardHeader
         icon={faUsersViewfinder}
-        title="Validator set on-chain"
-        subtitle={`Kuorum ${data.quorum} dari ${data.validators.length} validator. Anggota baru masuk lewat persetujuan mayoritas.`}
+        title="Daftar Validator Jaringan (On-Chain)"
+        subtitle={`Setiap blok sah membutuhkan persetujuan kuorum minimal ${data.quorum} dari ${data.validators.length} validator aktif.`}
       />
-      <div className="grid gap-6 p-5 lg:grid-cols-2">
+      <div className={cn("grid gap-6 p-5", hasApplications ? "lg:grid-cols-2" : "grid-cols-1")}>
         <div>
-          <p className="mb-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">Anggota aktif</p>
-          <ul className="space-y-2">
+          <p className="mb-3 text-xs font-semibold tracking-wide text-[#475569] uppercase">
+            Lembaga Validator Aktif ({data.validators.length})
+          </p>
+          <ul className={cn("grid gap-2.5", !hasApplications && "sm:grid-cols-2 lg:grid-cols-3")}>
             {data.validators.map((v) => (
-              <li key={v.id} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <li
+                key={v.id}
+                className="flex items-center gap-3 rounded-xl border border-[#CBD5E1] bg-white p-3.5"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]">
                   <FontAwesomeIcon icon={faUserCheck} className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                    {v.id}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-heading text-sm font-semibold text-[#0F172A]">{v.id}</span>
                     {data.slot_leader === v.id && (
                       <Badge tone="amber" icon={faCrown}>
-                        Leader
+                        Leader Saat Ini
                       </Badge>
                     )}
-                  </p>
-                  <p className="truncate text-xs text-slate-500">
-                    {v.organization || "—"} · <span className="font-mono">{shortHash(v.public_key, 8, 6)}</span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-[#475569]">
+                    {v.organization || "Validator Genesis"} ·{" "}
+                    <span className="font-mono">{shortHash(v.public_key, 8, 6)}</span>
                   </p>
                 </div>
               </li>
             ))}
           </ul>
         </div>
-        <div>
-          <p className="mb-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">Pendaftar menunggu persetujuan</p>
-          {data.applications.length === 0 ? (
-            <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Tidak ada pendaftar.</p>
-          ) : (
-            <ul className="space-y-2">
-              {data.applications.map((a) => {
-                const voters = data.votes?.[`ADD:${a.id}`] ?? [];
-                return (
-                  <li key={a.id} className="rounded-xl border border-amber-200 bg-amber-50/40 p-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                        <FontAwesomeIcon icon={faUserClock} className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-slate-900">{a.id}</p>
-                        <p className="truncate text-xs text-slate-500">{a.organization || a.url}</p>
+
+        {hasApplications && (
+          <div>
+            <p className="mb-3 text-xs font-semibold tracking-wide text-[#475569] uppercase">
+              Antrean Pendaftaran Validator Baru
+            </p>
+            {data.applications.length > 0 && (
+              <ul className="space-y-2.5">
+                {data.applications.map((a) => {
+                  const voters = data.votes?.[`ADD:${a.id}`] ?? [];
+                  return (
+                    <li
+                      key={a.id}
+                      className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-3.5"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#92400E]">
+                          <FontAwesomeIcon icon={faUserClock} className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-[#0F172A]">{a.id}</p>
+                          <p className="truncate text-xs text-[#475569]">{a.organization || a.url}</p>
+                        </div>
+                        <span className="text-xs font-bold text-[#92400E] tabular-nums">
+                          {voters.length}/{data.quorum} suara
+                        </span>
                       </div>
-                      <span className="text-xs font-semibold text-amber-800">
-                        {voters.length}/{data.quorum} suara
-                      </span>
-                    </div>
-                    <div className="mt-2 h-1.5 rounded-full bg-amber-100">
-                      <div
-                        className="h-full rounded-full bg-amber-500"
-                        style={{ width: `${Math.min(100, (voters.length / Math.max(1, data.quorum)) * 100)}%` }}
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {voteEntries.length > 0 && (
-            <div className="mt-4">
-              <p className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">Suara tercatat</p>
-              <ul className="space-y-1 text-xs text-slate-600">
-                {voteEntries.map(([k, voters]) => (
-                  <li key={k} className="font-mono">
-                    {k} ← {voters.join(", ")}
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
-            </div>
-          )}
+            )}
+            {voteEntries.length > 0 && (
+              <div className="mt-4 rounded-lg border border-[#CBD5E1] bg-[#EEF1F4] p-3">
+                <p className="mb-1.5 text-xs font-semibold tracking-wide text-[#334155] uppercase">
+                  Suara Tercatat
+                </p>
+                <ul className="space-y-1 text-xs text-[#334155]">
+                  {voteEntries.map(([k, voters]) => (
+                    <li key={k} className="font-mono">
+                      {k} ← {voters.join(", ")}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function ChainIntegrityVerifier({ nodes }: { nodes: NodeStatus[] }) {
+  const availableNodes = nodes.length > 0 ? nodes.map((n) => n.node_id) : ["node1", "node2", "node3"];
+  const [selectedNode, setSelectedNode] = useState("");
+  const effectiveNode = selectedNode && availableNodes.includes(selectedNode) ? selectedNode : availableNodes[0];
+
+  const [verifying, setVerifying] = useState(false);
+  const [result, setResult] = useState<ExplorerVerifyResponse | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const runVerify = async () => {
+    setVerifying(true);
+    setError(null);
+    try {
+      const r = await explorerApi.verify(effectiveNode);
+      setResult(r);
+    } catch (e) {
+      setResult(null);
+      setError(e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        icon={faShieldHalved}
+        title="Periksa Keaslian Ledger (Anti-Manipulasi)"
+        subtitle="Membaca seluruh blok dari Blok #0 langsung dari penyimpanan node, menguji ulang seluruh hash, tanda tangan Ed25519, dan aturan smart contract."
+      />
+      <div className="p-5 space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="sm:w-64">
+            <label htmlFor="verify-node-select" className="mb-1.5 block text-sm font-semibold text-[#0F172A]">
+              Pilih Node Validator
+            </label>
+            <Select
+              id="verify-node-select"
+              value={effectiveNode}
+              onChange={(e) => {
+                setSelectedNode(e.target.value);
+                setResult(null);
+                setError(null);
+              }}
+            >
+              {availableNodes.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <Button icon={faShieldHalved} loading={verifying} onClick={runVerify}>
+            Verifikasi Seluruh Rantai dari Penyimpanan
+          </Button>
         </div>
+
+        {result && result.valid && (
+          <Alert tone="success" icon={faCircleCheck} title="Integritas Jaringan Terverifikasi Utuh">
+            <p className="tabular-nums">
+              Seluruh catatan dari Blok #0 hingga Blok #{formatNumber(result.height)} pada node{" "}
+              <span className="font-mono font-semibold">{result.node}</span> terverifikasi utuh dan belum pernah diubah.
+            </p>
+          </Alert>
+        )}
+
+        {result && !result.valid && (
+          <Alert tone="danger" icon={faTriangleExclamation} title="Peringatan: Manipulasi Data Terdeteksi">
+            <p className="font-semibold tabular-nums">
+              Terdeteksi perubahan tidak sah pada Blok #{result.first_invalid_height ?? "?"} ({result.error || "Ketidakcocokan hash/tanda tangan"})!
+            </p>
+          </Alert>
+        )}
+
+        {error && (
+          <Alert tone="danger" icon={faTriangleExclamation} title="Gagal Memeriksa Node">
+            {error}
+          </Alert>
+        )}
       </div>
     </Card>
   );
@@ -121,11 +239,23 @@ export function ExplorerView() {
   const { toast } = useToast();
   const [page, setPage] = useState(0);
   const [query, setQuery] = useState("");
+  const [paused, setPaused] = useState(false);
+  const [selection, setSelection] = useState<InspectorSelection>(null);
 
+  const pollMs = !paused && page === 0 ? 4000 : undefined;
   const blocks = useApi<Paged<Block>>("/explorer/blocks", {
     query: { limit: PAGE, offset: page * PAGE },
-    refreshInterval: page === 0 ? 3000 : undefined,
+    refreshInterval: pollMs,
   });
+  const nodes = useApi<NodeStatus[]>("/explorer/nodes", {
+    refreshInterval: paused ? undefined : 4000,
+  });
+  const validators = useApi<ValidatorsResponse>("/explorer/validators", {
+    refreshInterval: paused ? undefined : 4000,
+  });
+
+  const lastUpdatedMs = blocks.updatedAt ?? 0;
+
   const total = blocks.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
 
@@ -135,99 +265,107 @@ export function ExplorerView() {
     if (!q) return;
     if (/^\d+$/.test(q)) router.push(`/explorer/blocks/${q}`);
     else if (isHex64(q)) router.push(`/explorer/tx/${q.toLowerCase()}`);
-    else toast("error", "Format tidak dikenali", "Masukkan nomor block atau hash transaksi (64 hex).");
+    else toast("error", "Format tidak dikenali", "Masukkan nomor blok (mis. 12) atau hash transaksi (64 karakter hex).");
   };
 
   const items = blocks.data?.items ?? [];
+  const nodeList = nodes.data ?? [];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <PageHeader
         icon={faCubes}
-        title="Block Explorer"
-        description="Telusuri setiap block, transaksi, dan receipt smart contract. Semua data dibaca langsung dari node validator."
+        title="Live Explorer & Pemeriksa Integritas"
+        description="Pantau antrean pengesahan, rantai blok permanen, kesehatan node validator, dan uji keaslian ledger langsung dari penyimpanan."
       />
 
-      <form onSubmit={search} className="mb-8">
-        <Card className="flex flex-col gap-2 p-2 sm:flex-row">
-          <div className="relative flex-1">
-            <FontAwesomeIcon icon={faMagnifyingGlass} className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari nomor block (mis. 12) atau hash transaksi / payment ID…"
-              className="h-12 pl-11 font-mono ring-0 focus:ring-0"
-            />
-          </div>
-          <Button type="submit" size="lg" icon={faMagnifyingGlass}>
-            Cari
-          </Button>
-        </Card>
+      {/* Search bar */}
+      <form onSubmit={search} className="mb-8 flex flex-col gap-2.5 sm:flex-row">
+        <div className="relative flex-1">
+          <FontAwesomeIcon
+            icon={faMagnifyingGlass}
+            className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#475569]"
+          />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari nomor blok (mis. 12) atau hash transaksi / ID pembayaran (64 hex)…"
+            className="pl-11 font-mono"
+          />
+        </div>
+        <Button type="submit" size="md" icon={faMagnifyingGlass}>
+          Telusuri
+        </Button>
       </form>
 
+      {/* Conveyor Belt */}
+      <div className="mb-4">
+        {blocks.error && !blocks.data ? (
+          <Card>
+            <ErrorState error={blocks.error} onRetry={blocks.refresh} />
+          </Card>
+        ) : (
+          <ConveyorBelt
+            blocks={items}
+            nodes={nodeList}
+            validators={validators.data}
+            paused={paused}
+            onTogglePause={() => setPaused((p) => !p)}
+            lastUpdatedMs={lastUpdatedMs}
+            onSelect={setSelection}
+            loading={blocks.loading && !blocks.data}
+          />
+        )}
+      </div>
+
+      {/* Pagination for blocks */}
+      <div className="mt-3 mb-10 flex flex-wrap items-center justify-between gap-3 px-1 text-sm">
+        <span className="font-medium text-[#334155] tabular-nums">
+          Halaman {page + 1} dari {pages} · Total {formatNumber(total)} blok tercatat
+        </span>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={faChevronLeft}
+            disabled={page === 0}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            Blok Lebih Baru
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            iconRight={faChevronRight}
+            disabled={page + 1 >= pages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Blok Lebih Lama
+          </Button>
+        </div>
+      </div>
+
+      {/* Integrity Verification Panel */}
+      <section className="mb-10">
+        <ChainIntegrityVerifier nodes={nodeList} />
+      </section>
+
+      {/* Network Nodes */}
       <section id="nodes" className="mb-10 scroll-mt-24">
         <div className="mb-4 flex items-center gap-2">
-          <FontAwesomeIcon icon={faServer} className="h-4 w-4 text-emerald-600" />
-          <h2 className="text-lg font-semibold text-slate-900">Status node</h2>
+          <FontAwesomeIcon icon={faServer} className="h-4 w-4 text-[#0369A1]" />
+          <h2 className="font-heading text-lg font-bold text-[#0F172A]">Status Node Jaringan</h2>
         </div>
-        <NodeGrid verifiable />
+        <NodeGrid nodesOverride={nodes.data} />
       </section>
 
-      <section className="mb-10">
-        <Validators />
+      {/* Validators */}
+      <section>
+        <ValidatorsPanel data={validators.data} error={validators.error} />
       </section>
 
-      <Card>
-        <CardHeader
-          icon={faCubes}
-          title="Block"
-          subtitle={total ? `${formatNumber(total)} block, terbaru di atas` : undefined}
-          action={
-            page === 0 && (
-              <Badge tone="emerald" pulse>
-                Live
-              </Badge>
-            )
-          }
-        />
-        {blocks.loading && !blocks.data ? (
-          <div className="space-y-2 p-5">
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} className="h-12" />
-            ))}
-          </div>
-        ) : blocks.error && !blocks.data ? (
-          <ErrorState error={blocks.error} onRetry={blocks.refresh} />
-        ) : items.length === 0 ? (
-          <EmptyState icon={faCubes} title="Belum ada block" />
-        ) : (
-          <div className="divide-y divide-slate-100">
-            {items.map((b) => (
-              <BlockRow key={b.hash} block={b} highlight />
-            ))}
-          </div>
-        )}
-        <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-sm">
-          <span className="text-slate-500">
-            Halaman {page + 1} dari {pages}
-          </span>
-          <div className="flex gap-2">
-            <Button size="sm" variant="secondary" icon={faChevronLeft} disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-              Lebih baru
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              iconRight={faChevronRight}
-              disabled={page + 1 >= pages}
-              onClick={() => setPage((p) => p + 1)}
-              className={cn(page + 1 >= pages && "opacity-50")}
-            >
-              Lebih lama
-            </Button>
-          </div>
-        </div>
-      </Card>
+      {/* Dual-Layer Drawer */}
+      <BlockInspectorDrawer selection={selection} onClose={() => setSelection(null)} />
     </div>
   );
 }

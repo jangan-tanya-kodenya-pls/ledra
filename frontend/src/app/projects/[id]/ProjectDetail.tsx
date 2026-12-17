@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -8,8 +9,14 @@ import {
   faBuildingColumns,
   faBullhorn,
   faCalendar,
-  faClockRotateLeft,
+  faCheck,
+  faCircleCheck,
   faCloudArrowUp,
+  faCopy,
+  faCubes,
+  faDownload,
+  faEyeSlash,
+  faFileCircleCheck,
   faFileLines,
   faFlagCheckered,
   faHandHoldingDollar,
@@ -17,15 +24,15 @@ import {
   faLockOpen,
   faMoneyCheckDollar,
   faQrcode,
+  faShieldHalved,
   faSnowflake,
-  faUserTie,
-  faEyeSlash,
 } from "@fortawesome/free-solid-svg-icons";
+import { projectsApi } from "@/lib/api";
 import type { Milestone, Payment, Project, ProjectDocument, ProjectReportsResponse, TxLocation } from "@/lib/types";
 import { cn, formatDate, formatRupiah, percent } from "@/lib/format";
 import { useApi } from "@/hooks/useApi";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Button, ButtonLink, Card, KeyValue, Skeleton } from "@/components/ui/primitives";
+import { Badge, Button, ButtonLink, Card, CardHeader, KeyValue, Skeleton } from "@/components/ui/primitives";
 import { Alert, EmptyState, ErrorState, Hash, LoadingState } from "@/components/ui/feedback";
 import { FrozenBadge } from "@/components/ui/StatusBadge";
 import { BudgetBar } from "@/components/project/ProjectCard";
@@ -45,7 +52,7 @@ import {
 } from "@/components/project/ActionModals";
 import { TxTimeline } from "@/components/explorer/TxTimeline";
 
-type Tab = "milestones" | "documents" | "payments" | "reports" | "audit";
+type Tab = "milestones" | "documents" | "payments" | "reports" | "blockchain";
 type ModalState =
   | { kind: "progress" | "upload" | "disburse"; milestone: Milestone | null }
   | { kind: "freeze" | "qr" }
@@ -53,10 +60,10 @@ type ModalState =
 
 function AuditTrail({ projectId }: { projectId: string }) {
   const trail = useApi<TxLocation[]>(`/audit/projects/${projectId}/trail`, { refreshInterval: 5000 });
-  if (trail.loading && !trail.data) return <LoadingState />;
+  if (trail.loading && !trail.data) return <LoadingState label="Memuat jejak transaksi proyek…" />;
   if (trail.error && !trail.data) return <ErrorState error={trail.error} onRetry={trail.refresh} />;
   const items = [...(trail.data ?? [])].sort((a, b) => b.block_height - a.block_height || b.tx_index - a.tx_index);
-  if (!items.length) return <EmptyState icon={faClockRotateLeft} title="Belum ada transaksi" />;
+  if (!items.length) return <EmptyState icon={faCubes} title="Belum Ada Transaksi Tercatat" />;
   return <TxTimeline items={items} />;
 }
 
@@ -67,19 +74,24 @@ export function ProjectDetail() {
   const project = useApi<Project>(`/projects/${id}`, { refreshInterval: 4000 });
   const documents = useApi<ProjectDocument[]>(`/projects/${id}/documents`, { refreshInterval: 8000 });
   const payments = useApi<Payment[]>(`/projects/${id}/payments`, { refreshInterval: 3000 });
-  const reports = useApi<ProjectReportsResponse>(`/projects/${id}/reports`, { query: { limit: 50 }, refreshInterval: 10000 });
+  const reports = useApi<ProjectReportsResponse>(`/projects/${id}/reports`, {
+    query: { limit: 50 },
+    refreshInterval: 10000,
+  });
 
   const [tab, setTab] = useState<Tab>("milestones");
   const [modal, setModal] = useState<ModalState>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
   const close = useCallback(() => setModal(null), []);
 
   const refreshAll = useCallback(() => {
     void project.refresh();
     void documents.refresh();
     void payments.refresh();
-  }, [project, documents, payments]);
+    void reports.refresh();
+  }, [project, documents, payments, reports]);
 
-  if (project.loading && !project.data) return <LoadingState label="Memuat proyek…" className="py-32" />;
+  if (project.loading && !project.data) return <LoadingState label="Memuat data proyek…" className="py-32" />;
   if (project.error && !project.data) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
@@ -88,7 +100,7 @@ export function ProjectDetail() {
         </Card>
         <div className="mt-4 text-center">
           <ButtonLink href="/projects" variant="ghost" icon={faArrowLeft}>
-            Kembali ke daftar proyek
+            Kembali ke Daftar Proyek
           </ButtonLink>
         </div>
       </div>
@@ -99,51 +111,68 @@ export function ProjectDetail() {
   const docs = documents.data ?? [];
   const pays = payments.data ?? [];
   const reps = reports.data?.items ?? [];
-  const totalReports = Object.values(p.report_count).reduce((s, n) => s + n, 0);
+  const totalReports = Object.values(p.report_count ?? {}).reduce((s, n) => s + n, 0);
+  const isMasked = p.contractor.account_number.includes("*");
 
-  const tabs: Array<{ key: Tab; label: string; icon: typeof faFileLines; count?: number; hidden?: boolean }> = [
-    { key: "milestones", label: "Termin", icon: faFlagCheckered, count: p.milestones.length },
-    { key: "documents", label: "Dokumen", icon: faFileLines, count: docs.length },
-    { key: "payments", label: "Pembayaran", icon: faMoneyCheckDollar, count: pays.length },
+  const tabs: Array<{ key: Tab; label: string; icon: typeof faFileLines; count?: number }> = [
+    { key: "milestones", label: "Tahapan Pekerjaan", icon: faFlagCheckered, count: p.milestones.length },
+    { key: "documents", label: "Dokumen Resmi", icon: faFileLines, count: docs.length },
+    { key: "payments", label: "Riwayat Pencairan", icon: faMoneyCheckDollar, count: pays.length },
     { key: "reports", label: "Laporan Warga", icon: faBullhorn, count: totalReports },
-    { key: "audit", label: "Audit Trail", icon: faClockRotateLeft, hidden: !role },
+    { key: "blockchain", label: "Lihat Bukti Blockchain", icon: faShieldHalved },
   ];
 
   const onMilestoneAction = (action: MilestoneAction, m: Milestone) => setModal({ kind: action, milestone: m });
-  const masked = !role;
+
+  const copyPublicUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/p/${p.project_id}`);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 1800);
+    } catch {}
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <ButtonLink href="/projects" variant="ghost" size="sm" icon={faArrowLeft} className="mb-4 -ml-2">
-        Daftar proyek
+      <ButtonLink href="/projects" variant="ghost" size="sm" icon={faArrowLeft} className="-ml-2 mb-4">
+        Daftar Proyek
       </ButtonLink>
 
       {/* Header */}
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex flex-col gap-5 border-b border-[#CBD5E1] pb-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-xs font-semibold text-white">{p.code}</span>
-            {p.frozen ? <FrozenBadge /> : <span className="text-xs font-semibold text-emerald-700">● Aktif</span>}
+            <span className="rounded-md border border-[#CBD5E1] bg-[#EEF1F4] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0F172A]">
+              {p.code}
+            </span>
+            {p.frozen ? (
+              <FrozenBadge />
+            ) : (
+              <Badge tone="emerald" icon={faCircleCheck}>
+                Proyek Aktif
+              </Badge>
+            )}
           </div>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{p.name}</h1>
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
+          <h1 className="font-heading mt-3 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">{p.name}</h1>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#334155]">
             <span className="inline-flex items-center gap-2">
-              <FontAwesomeIcon icon={faBuildingColumns} className="h-3.5 w-3.5 text-slate-400" />
+              <FontAwesomeIcon icon={faBuildingColumns} className="h-3.5 w-3.5 text-[#475569]" />
               {p.agency}
             </span>
             <span className="inline-flex items-center gap-2">
-              <FontAwesomeIcon icon={faLocationDot} className="h-3.5 w-3.5 text-slate-400" />
+              <FontAwesomeIcon icon={faLocationDot} className="h-3.5 w-3.5 text-[#475569]" />
               {p.location}
             </span>
             <span className="inline-flex items-center gap-2">
-              <FontAwesomeIcon icon={faCalendar} className="h-3.5 w-3.5 text-slate-400" />
-              TA {p.fiscal_year} · dicatat {formatDate(p.created_at_ms)}
+              <FontAwesomeIcon icon={faCalendar} className="h-3.5 w-3.5 text-[#475569]" />
+              TA {p.fiscal_year} · didaftarkan {formatDate(p.created_at_ms)}
             </span>
           </div>
         </div>
+
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" icon={faQrcode} onClick={() => setModal({ kind: "qr" })}>
-            QR Publik
+            QR Warga
           </Button>
           {isAuditor && (
             <Button
@@ -151,16 +180,16 @@ export function ProjectDetail() {
               icon={p.frozen ? faLockOpen : faSnowflake}
               onClick={() => setModal({ kind: "freeze" })}
             >
-              {p.frozen ? "Buka pembekuan" : "Bekukan"}
+              {p.frozen ? "Buka Pembekuan" : "Bekukan Proyek"}
             </Button>
           )}
           {isAdmin && (
             <>
               <Button variant="secondary" icon={faCloudArrowUp} onClick={() => setModal({ kind: "upload", milestone: null })}>
-                Unggah dokumen
+                Unggah Dokumen
               </Button>
               <Button icon={faHandHoldingDollar} onClick={() => setModal({ kind: "disburse", milestone: null })}>
-                Ajukan pencairan
+                Ajukan Pencairan
               </Button>
             </>
           )}
@@ -168,103 +197,103 @@ export function ProjectDetail() {
       </div>
 
       {p.frozen && (
-        <Alert tone="info" icon={faSnowflake} title="Proyek sedang dibekukan auditor" className="mt-6">
-          {p.freeze_reason || "Tanpa alasan tercatat."} Seluruh pengajuan pencairan akan ditolak hingga pembekuan dibuka.
+        <Alert tone="danger" icon={faSnowflake} title="Proyek Sedang Diperiksa / Dibekukan Auditor" className="mt-6">
+          {p.freeze_reason || "Tanpa alasan tercatat."} Pengajuan pencairan baru ditolak dan transfer bank yang tertunda ditahan hingga pembekuan dibuka.
         </Alert>
       )}
 
-      {/* Budget + contractor */}
-      <div className="mt-8 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      {/* 5-Second Financial Summary + Contractor Info */}
+      <div className="mt-6 grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="p-6">
-          <div className="grid gap-6 sm:grid-cols-3">
-            <div className="sm:col-span-3">
-              <p className="text-sm text-slate-500">Pagu anggaran</p>
-              <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">{formatRupiah(p.budget_ceiling)}</p>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">Pagu Anggaran</p>
+              <p className="font-heading mt-1 text-xl font-bold text-[#0F172A] tabular-nums">
+                {formatRupiah(p.budget_ceiling)}
+              </p>
             </div>
             <div>
-              <p className="text-sm text-slate-500">Dibayar</p>
-              <p className="mt-1 text-lg font-semibold text-emerald-700 tabular-nums">{formatRupiah(p.paid)}</p>
+              <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">Sudah Dialokasikan</p>
+              <p className="font-heading mt-1 text-xl font-bold text-[#92400E] tabular-nums">
+                {formatRupiah(p.committed)}
+              </p>
             </div>
             <div>
-              <p className="text-sm text-slate-500">Dalam proses</p>
-              <p className="mt-1 text-lg font-semibold text-amber-600 tabular-nums">{formatRupiah(p.committed - p.paid)}</p>
+              <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">Dana Sudah Cair</p>
+              <p className="font-heading mt-1 text-xl font-bold text-[#065F46] tabular-nums">
+                {formatRupiah(p.paid)}
+              </p>
             </div>
             <div>
-              <p className="text-sm text-slate-500">Sisa pagu</p>
-              <p className="mt-1 text-lg font-semibold text-slate-900 tabular-nums">{formatRupiah(p.remaining)}</p>
+              <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">Sisa Pagu</p>
+              <p className="font-heading mt-1 text-xl font-bold text-[#0F172A] tabular-nums">
+                {formatRupiah(p.remaining)}
+              </p>
             </div>
           </div>
           <div className="mt-6">
             <BudgetBar project={p} />
-            <p className="mt-3 text-xs text-slate-500">
-              {percent(p.committed, p.budget_ceiling).toFixed(1)}% pagu telah dikomitmenkan. Nilai{" "}
-              <span className="font-mono">committed</span> naik saat pencairan diotorisasi dan kembali turun bila transfer
-              gagal.
+            <p className="mt-2.5 text-xs text-[#475569] tabular-nums">
+              {percent(p.paid, p.budget_ceiling).toFixed(1)}% sudah cair ke rekening kontraktor ·{" "}
+              {percent(p.committed, p.budget_ceiling).toFixed(1)}% total teralokasi dari pagu.
             </p>
           </div>
         </Card>
+
         <Card className="p-6">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-              <FontAwesomeIcon icon={faUserTie} className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs text-slate-500">Kontraktor</p>
-              <p className="truncate font-semibold text-slate-900">{p.contractor.name}</p>
-            </div>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">Kontraktor Resmi</p>
+            <p className="font-heading mt-0.5 truncate text-lg font-bold text-[#0F172A]">{p.contractor.name}</p>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-4">
-            <KeyValue label="Kode bank">{p.contractor.bank_code}</KeyValue>
-            <KeyValue label="No. rekening">
-              <span className="font-mono">{p.contractor.account_number}</span>
+            <KeyValue label="Kode Bank">{p.contractor.bank_code}</KeyValue>
+            <KeyValue label="Nomor Rekening">
+              <span className="font-mono font-semibold">{p.contractor.account_number}</span>
             </KeyValue>
-            <KeyValue label="Atas nama" className="col-span-2">
+            <KeyValue label="Atas Nama Rekening" className="col-span-2">
               {p.contractor.account_name}
             </KeyValue>
           </dl>
-          {masked && (
-            <p className="mt-4 flex items-center gap-2 text-xs text-slate-500">
-              <FontAwesomeIcon icon={faEyeSlash} className="h-3 w-3" />
-              Nomor rekening dimasking untuk publik.
+          {isMasked && (
+            <p className="mt-4 flex items-start gap-2 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-3 text-xs text-[#1E40AF]">
+              <FontAwesomeIcon icon={faEyeSlash} className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>
+                Sebagian nomor rekening disembunyikan untuk privasi publik. Masuk sebagai Admin/Auditor untuk melihat nomor penuh.
+              </span>
             </p>
           )}
-          <div className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
-            Project ID <Hash value={p.project_id} head={8} tail={6} />
-          </div>
         </Card>
       </div>
 
-      {/* Tabs */}
+      {/* Progressive Disclosure Tabs */}
       <div className="mt-8">
-        <div className="scrollbar-thin flex gap-1 overflow-x-auto border-b border-slate-200">
-          {tabs
-            .filter((t) => !t.hidden)
-            .map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setTab(t.key)}
-                className={cn(
-                  "-mb-px flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition",
-                  tab === t.key
-                    ? "border-emerald-600 text-emerald-800"
-                    : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
-                )}
-              >
-                <FontAwesomeIcon icon={t.icon} className="h-3.5 w-3.5" />
-                {t.label}
-                {t.count !== undefined && (
-                  <span
-                    className={cn(
-                      "rounded-full px-1.5 py-px text-[11px] font-semibold",
-                      tab === t.key ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-500",
-                    )}
-                  >
-                    {t.count}
-                  </span>
-                )}
-              </button>
-            ))}
+        <div className="scrollbar-thin flex gap-1 overflow-x-auto border-b border-[#CBD5E1]">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={cn(
+                "-mb-px flex min-h-[44px] cursor-pointer items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold whitespace-nowrap transition-colors",
+                tab === t.key
+                  ? "border-[#0369A1] text-[#0369A1]"
+                  : "border-transparent text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]",
+              )}
+            >
+              <FontAwesomeIcon icon={t.icon} className="h-3.5 w-3.5" />
+              {t.label}
+              {t.count !== undefined && (
+                <span
+                  className={cn(
+                    "rounded-md px-2 py-0.5 text-xs font-bold tabular-nums",
+                    tab === t.key ? "bg-[#EFF6FF] text-[#0369A1]" : "bg-[#EEF1F4] text-[#475569]",
+                  )}
+                >
+                  {t.count}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
 
         <div className="pt-6">
@@ -275,7 +304,7 @@ export function ProjectDetail() {
               <MilestonesPanel project={p} documents={docs} payments={pays} onAction={onMilestoneAction} />
             ))}
           {tab === "documents" && (
-            <Card className="px-5">
+            <Card className="overflow-hidden">
               <DocumentsPanel
                 documents={docs}
                 onUpload={isAdmin ? () => setModal({ kind: "upload", milestone: null }) : undefined}
@@ -283,12 +312,90 @@ export function ProjectDetail() {
             </Card>
           )}
           {tab === "payments" && (
-            <Card className="px-5">
+            <Card className="overflow-hidden">
               <PaymentsPanel payments={pays} project={p} />
             </Card>
           )}
-          {tab === "reports" && <ReportsPanel reports={reps} projectId={p.project_id} />}
-          {tab === "audit" && role && <AuditTrail projectId={p.project_id} />}
+          {tab === "reports" && (
+            <ReportsPanel reports={reps} projectId={p.project_id} onSubmitted={refreshAll} />
+          )}
+          {tab === "blockchain" && (
+            <div className="space-y-6">
+              <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+                <Card>
+                  <CardHeader
+                    icon={faShieldHalved}
+                    title="Identitas & Verifikasi Kriptografi Proyek"
+                    subtitle="Lapisan bukti kriptografi untuk audit independen."
+                  />
+                  <dl className="space-y-4 p-5">
+                    <KeyValue label="ID Proyek On-Chain">
+                      <Hash value={p.project_id} full />
+                    </KeyValue>
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      <ButtonLink href="/verify" variant="secondary" size="sm" icon={faFileCircleCheck}>
+                        Uji Sidik Jari Dokumen
+                      </ButtonLink>
+                      <ButtonLink href="/explorer" variant="secondary" size="sm" icon={faCubes}>
+                        Buka Live Explorer
+                      </ButtonLink>
+                    </div>
+                  </dl>
+                </Card>
+
+                <Card>
+                  <CardHeader icon={faQrcode} title="QR Code Transparansi Papan Proyek" />
+                  <div className="flex flex-wrap items-center gap-5 p-5">
+                    <div className="rounded-lg border border-[#CBD5E1] bg-white p-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={projectsApi.qrUrl(p.project_id)}
+                        alt={`QR Code proyek ${p.code}`}
+                        width={112}
+                        height={112}
+                        className="h-28 w-28"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-2.5">
+                      <p className="text-xs text-[#475569]">
+                        Pindai untuk membuka ringkasan proyek ramah seluler dan mengirim laporan warga.
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={projectsApi.qrUrl(p.project_id)}
+                          download={`qr-${p.code}.png`}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#0369A1] px-3.5 text-xs font-semibold text-white hover:bg-[#075985]"
+                        >
+                          <FontAwesomeIcon icon={faDownload} className="h-3.5 w-3.5" />
+                          Unduh PNG
+                        </a>
+                        <Button size="sm" variant="secondary" icon={copiedLink ? faCheck : faCopy} onClick={copyPublicUrl}>
+                          {copiedLink ? "Tersalin" : "Salin Tautan"}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              </div>
+
+              {role ? (
+                <div>
+                  <h3 className="font-heading mb-4 text-lg font-bold text-[#0F172A]">
+                    Audit Trail Lengkap Proyek (Unmasked)
+                  </h3>
+                  <AuditTrail projectId={p.project_id} />
+                </div>
+              ) : (
+                <Alert tone="info" icon={faShieldHalved} title="Audit Trail Lengkap Khusus Petugas">
+                  Audit trail penuh tanpa masking nomor rekening tersedia saat Anda masuk sebagai Admin atau Auditor. Warga tetap dapat memantau setiap blok dan transaksi proyek ini di{" "}
+                  <Link href="/explorer" className="font-semibold underline">
+                    Live Explorer
+                  </Link>
+                  .
+                </Alert>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

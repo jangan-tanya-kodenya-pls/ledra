@@ -23,9 +23,10 @@ import { DOC_TYPE_LABEL, REPORT_CATEGORY_LABEL, describeCode } from "@/lib/const
 import { cn, formatBytes, formatDateTime, formatRupiah } from "@/lib/format";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/components/providers/ToastProvider";
-import { Badge, Button, ButtonLink, ProgressBar } from "@/components/ui/primitives";
+import { Badge, Button, Card, ProgressBar } from "@/components/ui/primitives";
 import { EmptyState, Hash } from "@/components/ui/feedback";
 import { PaymentStatusBadge } from "@/components/ui/StatusBadge";
+import { InlineReportForm } from "./InlineReportForm";
 
 /* -------------------------------- Milestones ------------------------------- */
 
@@ -67,40 +68,41 @@ export function MilestonesPanel({
           <li
             key={m.milestone_id}
             className={cn(
-              "rounded-2xl border bg-white p-5 transition",
-              paid ? "border-emerald-200" : ready ? "border-sky-200" : "border-slate-200",
+              "rounded-xl border bg-white p-5",
+              paid ? "border-[#A7F3D0]" : ready ? "border-[#BFDBFE]" : "border-[#CBD5E1]",
             )}
           >
             <div className="flex flex-wrap items-start gap-4">
               <span
                 className={cn(
-                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold",
-                  paid ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600",
+                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-bold",
+                  paid ? "bg-[#065F46] text-white" : "border border-[#CBD5E1] bg-[#EEF1F4] text-[#0F172A]",
                 )}
               >
                 {paid ? <FontAwesomeIcon icon={faCircleCheck} className="h-5 w-5" /> : m.milestone_id}
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-semibold text-slate-900">{m.name}</h3>
+                  <h3 className="font-heading text-base font-bold text-[#0F172A]">{m.name}</h3>
                   {latest && <PaymentStatusBadge status={latest.status} />}
                   {!latest && ready && (
                     <Badge tone="sky" icon={faHandHoldingDollar}>
-                      Siap dicairkan
+                      Siap Diajukan Pencairan
                     </Badge>
                   )}
                 </div>
-                <p className="mt-0.5 text-sm text-slate-500">
-                  Termin ke-{m.seq} · <span className="font-semibold text-slate-800">{formatRupiah(m.amount)}</span>
+                <p className="mt-1 text-sm text-[#475569]">
+                  Tahap ke-{m.seq} · Anggaran Tahap:{" "}
+                  <span className="font-mono font-bold text-[#0F172A] tabular-nums">{formatRupiah(m.amount)}</span>
                 </p>
               </div>
               {isAdmin && (
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" icon={faChartLine} onClick={() => onAction("progress", m)}>
-                    Progres
+                    Update Progres
                   </Button>
                   <Button size="sm" variant="secondary" icon={faCloudArrowUp} onClick={() => onAction("upload", m)}>
-                    Dokumen
+                    Unggah Berkas
                   </Button>
                   <Button
                     size="sm"
@@ -108,7 +110,7 @@ export function MilestonesPanel({
                     icon={faHandHoldingDollar}
                     onClick={() => onAction("disburse", m)}
                   >
-                    Cairkan
+                    Ajukan Pencairan
                   </Button>
                 </div>
               )}
@@ -117,36 +119,41 @@ export function MilestonesPanel({
             <div className="mt-5 grid gap-5 md:grid-cols-[1.4fr_1fr]">
               <div>
                 <div className="mb-2 flex items-center justify-between text-sm">
-                  <span className="text-slate-600">Progres fisik</span>
-                  <span className={cn("font-semibold tabular-nums", progressOk ? "text-emerald-700" : "text-slate-900")}>
+                  <span className="font-medium text-[#334155]">Progres Fisik Lapangan</span>
+                  <span className={cn("font-bold tabular-nums", progressOk ? "text-[#065F46]" : "text-[#0F172A]")}>
                     {m.progress}%{" "}
-                    <span className="font-normal text-slate-400">/ syarat {m.required_progress}%</span>
+                    <span className="font-normal text-[#475569]">/ syarat minimum {m.required_progress}%</span>
                   </span>
                 </div>
                 <ProgressBar value={m.progress} marker={m.required_progress} tone={progressOk ? "emerald" : "amber"} />
                 {!prevPaid && idx > 0 && (
-                  <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+                  <p className="mt-3 flex items-center gap-2 text-xs font-medium text-[#475569]">
                     <FontAwesomeIcon icon={faLock} className="h-3 w-3" />
-                    Menunggu termin sebelumnya dibayar (R08)
+                    Menunggu tahapan sebelumnya selesai dibayar (aturan urutan pencairan)
                   </p>
                 )}
               </div>
               <div>
-                <p className="mb-2 text-sm text-slate-600">Dokumen wajib</p>
+                <p className="mb-2 text-sm font-medium text-[#334155]">Kelengkapan Dokumen Wajib</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {m.required_doc_types.length === 0 && <span className="text-xs text-slate-400">Tidak ada</span>}
-                  {m.required_doc_types.map((t) => (
-                    <span
-                      key={t}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
-                        haveTypes.has(t) ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500",
-                      )}
-                    >
-                      <FontAwesomeIcon icon={haveTypes.has(t) ? faCircleCheck : faTriangleExclamation} className="h-3 w-3" />
-                      {DOC_TYPE_LABEL[t] ?? t}
-                    </span>
-                  ))}
+                  {m.required_doc_types.length === 0 && <span className="text-xs text-[#475569]">Tidak ada</span>}
+                  {m.required_doc_types.map((t) => {
+                    const ok = haveTypes.has(t);
+                    return (
+                      <span
+                        key={t}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold",
+                          ok
+                            ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+                            : "border-[#CBD5E1] bg-[#EEF1F4] text-[#475569]",
+                        )}
+                      >
+                        <FontAwesomeIcon icon={ok ? faCircleCheck : faTriangleExclamation} className="h-3 w-3" />
+                        {DOC_TYPE_LABEL[t] ?? t}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -154,15 +161,17 @@ export function MilestonesPanel({
             {latest && (
               <Link
                 href={`/payments/${latest.payment_id}`}
-                className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-2.5 text-sm transition hover:bg-slate-100"
+                className="mt-4 flex min-h-[44px] cursor-pointer items-center justify-between rounded-lg border border-[#CBD5E1] bg-[#F7F6F2] px-4 py-2.5 text-sm transition-colors hover:border-[#0369A1] hover:bg-[#EFF6FF]"
               >
-                <span className="flex items-center gap-2 text-slate-600">
-                  <FontAwesomeIcon icon={faMoneyCheckDollar} className="h-3.5 w-3.5" />
-                  Invoice <span className="font-mono text-slate-800">{latest.invoice_number}</span>
-                  {msPayments.length > 1 && <span className="text-xs text-slate-400">({msPayments.length} percobaan)</span>}
+                <span className="flex items-center gap-2 text-[#334155]">
+                  <FontAwesomeIcon icon={faMoneyCheckDollar} className="h-3.5 w-3.5 text-[#0369A1]" />
+                  Faktur <span className="font-mono font-semibold text-[#0F172A]">{latest.invoice_number}</span>
+                  {msPayments.length > 1 && (
+                    <span className="text-xs text-[#475569]">({msPayments.length} percobaan)</span>
+                  )}
                 </span>
-                <span className="flex items-center gap-1.5 font-medium text-emerald-700">
-                  Detail <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+                <span className="flex items-center gap-1.5 font-semibold text-[#0369A1]">
+                  Pantau Pembayaran <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
                 </span>
               </Link>
             )}
@@ -190,12 +199,12 @@ export function DocumentsPanel({
     return (
       <EmptyState
         icon={faFileLines}
-        title="Belum ada dokumen"
-        description="Dokumen persyaratan termin (invoice, laporan, foto progres, BAST) akan tampil di sini."
+        title="Belum Ada Dokumen Terdaftar"
+        description="Dokumen persyaratan tahapan (faktur, laporan kemajuan, foto lapangan, BAST) akan tampil di sini."
         action={
           onUpload && (
             <Button icon={faCloudArrowUp} onClick={onUpload}>
-              Unggah dokumen
+              Unggah Dokumen
             </Button>
           )
         }
@@ -220,50 +229,55 @@ export function DocumentsPanel({
 
   return (
     <div className="scrollbar-thin overflow-x-auto">
-      <table className="w-full min-w-[760px] text-sm">
-        <thead className="text-left text-xs font-semibold tracking-wide text-slate-500 uppercase">
-          <tr className="border-b border-slate-100">
-            <th className="py-3 pr-4">Dokumen</th>
-            <th className="py-3 pr-4">Termin</th>
-            <th className="py-3 pr-4">SHA-256</th>
-            <th className="py-3 pr-4">Block</th>
-            <th className="py-3 pr-4">Terdaftar</th>
-            {role && <th className="py-3" />}
+      <table className="w-full min-w-[760px] text-left text-sm">
+        <thead className="border-b border-[#CBD5E1] bg-[#EEF1F4] text-xs font-semibold tracking-wide text-[#334155] uppercase">
+          <tr>
+            <th className="px-4 py-3">Dokumen</th>
+            <th className="px-4 py-3">Tahap</th>
+            <th className="px-4 py-3">Sidik Jari (SHA-256)</th>
+            <th className="px-4 py-3">Blok</th>
+            <th className="px-4 py-3">Terdaftar</th>
+            {role && <th className="px-4 py-3 text-right">Berkas Asli</th>}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-[#CBD5E1]">
           {sorted.map((d) => (
-            <tr key={d.sha256}>
-              <td className="py-3 pr-4">
+            <tr key={d.sha256} className="hover:bg-[#EEF1F4]/40">
+              <td className="px-4 py-3.5">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#CBD5E1] bg-[#EEF1F4] text-[#334155]">
                     <FontAwesomeIcon icon={d.mime.startsWith("image/") ? faImage : faFileLines} className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="max-w-[220px] truncate font-medium text-slate-900">{d.file_name}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="max-w-[220px] truncate font-semibold text-[#0F172A]">{d.file_name}</p>
+                    <p className="text-xs text-[#475569]">
                       {DOC_TYPE_LABEL[d.doc_type] ?? d.doc_type} · {formatBytes(d.size_bytes)}
                     </p>
                   </div>
                 </div>
               </td>
-              <td className="py-3 pr-4">
+              <td className="px-4 py-3.5">
                 <Badge>{d.milestone_id}</Badge>
               </td>
-              <td className="py-3 pr-4">
+              <td className="px-4 py-3.5">
                 <Hash value={d.sha256} head={8} tail={6} />
               </td>
-              <td className="py-3 pr-4">
-                <Link href={`/explorer/blocks/${d.block_height}`} className="font-mono text-emerald-700 hover:underline">
+              <td className="px-4 py-3.5">
+                <Link
+                  href={`/explorer/blocks/${d.block_height}`}
+                  className="font-mono font-semibold text-[#0369A1] hover:underline"
+                >
                   #{d.block_height}
                 </Link>
               </td>
-              <td className="py-3 pr-4 text-xs whitespace-nowrap text-slate-500">{formatDateTime(d.registered_at_ms)}</td>
+              <td className="px-4 py-3.5 text-xs whitespace-nowrap text-[#475569] tabular-nums">
+                {formatDateTime(d.registered_at_ms)}
+              </td>
               {role && (
-                <td className="py-3 text-right">
+                <td className="px-4 py-3.5 text-right">
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="secondary"
                     icon={faDownload}
                     loading={downloading === d.sha256}
                     onClick={() => download(d)}
@@ -287,36 +301,37 @@ export function PaymentsPanel({ payments, project }: { payments: Payment[]; proj
     return (
       <EmptyState
         icon={faMoneyCheckDollar}
-        title="Belum ada pembayaran"
-        description="Pencairan yang lolos smart contract akan muncul di sini beserta status transfer bank."
+        title="Belum Ada Pencairan Dana"
+        description="Pengajuan pencairan yang lolos pemeriksaan sistem akan muncul di sini beserta status transfer bank."
       />
     );
   }
   const milestoneName = (id: string) => project.milestones.find((m) => m.milestone_id === id)?.name ?? id;
   return (
-    <div className="divide-y divide-slate-100">
+    <div className="divide-y divide-[#CBD5E1]">
       {[...payments]
         .sort((a, b) => b.created_at_ms - a.created_at_ms)
         .map((p) => (
           <Link
             key={p.payment_id}
             href={`/payments/${p.payment_id}`}
-            className="group flex flex-wrap items-center gap-4 py-4 transition hover:bg-slate-50/60"
+            className="group flex min-h-[64px] cursor-pointer flex-wrap items-center gap-4 px-5 py-4 transition-colors hover:bg-[#EFF6FF]/60"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] text-[#0369A1]">
               <FontAwesomeIcon icon={faMoneyCheckDollar} className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-slate-900">
+              <p className="font-heading font-semibold text-[#0F172A]">
                 {p.milestone_id} · {milestoneName(p.milestone_id)}
               </p>
-              <p className="text-xs text-slate-500">
-                <span className="font-mono">{p.invoice_number}</span> · {formatDateTime(p.created_at_ms)}
+              <p className="text-xs text-[#475569] tabular-nums">
+                <span className="font-mono font-medium text-[#334155]">{p.invoice_number}</span> ·{" "}
+                {formatDateTime(p.created_at_ms)}
               </p>
             </div>
-            <p className="font-semibold text-slate-900 tabular-nums">{formatRupiah(p.amount)}</p>
+            <p className="font-mono font-bold text-[#0F172A] tabular-nums">{formatRupiah(p.amount)}</p>
             <PaymentStatusBadge status={p.status} />
-            <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 text-slate-300 group-hover:text-emerald-600" />
+            <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5 text-[#475569] group-hover:text-[#0369A1]" />
           </Link>
         ))}
     </div>
@@ -332,48 +347,70 @@ const CATEGORY_TONE: Record<string, "amber" | "sky" | "rose" | "slate"> = {
   OTHER: "slate",
 };
 
-export function ReportsPanel({ reports, projectId }: { reports: CitizenReport[]; projectId: string }) {
+export function ReportsPanel({
+  reports,
+  projectId,
+  onSubmitted,
+}: {
+  reports: CitizenReport[];
+  projectId: string;
+  onSubmitted?: () => void;
+}) {
   return (
-    <div>
-      <div className="mb-4 flex justify-end">
-        <ButtonLink href={`/report?project=${projectId}`} icon={faBullhorn} size="sm">
-          Kirim laporan
-        </ButtonLink>
-      </div>
-      {reports.length === 0 ? (
-        <EmptyState
-          icon={faBullhorn}
-          title="Belum ada laporan warga"
-          description="Warga dapat melaporkan kualitas, keterlambatan, atau dugaan penyimpangan tanpa login."
-        />
-      ) : (
-        <ul className="space-y-3">
-          {reports.map((r) => (
-            <li key={r.report_id ?? r.id} className="rounded-xl border border-slate-200 p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={CATEGORY_TONE[r.category] ?? "slate"}>{REPORT_CATEGORY_LABEL[r.category] ?? r.category}</Badge>
-                <span className="text-xs text-slate-500">{formatDateTime(r.created_at)}</span>
-                {r.photo_sha256 && (
-                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                    <FontAwesomeIcon icon={faImage} className="h-3 w-3" /> foto terlampir
+    <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
+      <div>
+        <h3 className="font-heading mb-3 text-base font-bold text-[#0F172A]">
+          Daftar Laporan Masyarakat ({reports.length})
+        </h3>
+        {reports.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={faBullhorn}
+              title="Belum Ada Laporan Warga"
+              description="Warga dapat melaporkan kualitas pekerjaan, keterlambatan, atau dugaan penyimpangan tanpa perlu masuk akun."
+            />
+          </Card>
+        ) : (
+          <ul className="space-y-3">
+            {reports.map((r) => (
+              <li key={r.report_id ?? r.id} className="rounded-xl border border-[#CBD5E1] bg-white p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={CATEGORY_TONE[r.category] ?? "slate"}>
+                    {REPORT_CATEGORY_LABEL[r.category] ?? r.category}
+                  </Badge>
+                  <span className="text-xs font-medium text-[#475569] tabular-nums">
+                    {formatDateTime(r.created_at)}
                   </span>
-                )}
-              </div>
-              <p className="mt-2 text-sm whitespace-pre-line text-slate-800">{r.description}</p>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-500">
-                <span>
-                  Content hash <Hash value={r.content_hash} head={8} tail={6} />
-                </span>
-                {r.tx_hash && (
+                  {r.photo_sha256 && (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[#334155]">
+                      <FontAwesomeIcon icon={faImage} className="h-3 w-3 text-[#0369A1]" /> foto terlampir
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2.5 text-sm whitespace-pre-line text-[#0F172A]">{r.description}</p>
+                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-[#CBD5E1] pt-2.5 text-xs text-[#475569]">
                   <span>
-                    Tx <Hash value={r.tx_hash} href={`/explorer/tx/${r.tx_hash}`} head={8} tail={6} />
+                    Sidik jari isi: <Hash value={r.content_hash} head={8} tail={6} />
                   </span>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+                  {r.tx_hash && (
+                    <span>
+                      Bukti di jaringan: <Hash value={r.tx_hash} href={`/explorer/tx/${r.tx_hash}`} head={8} tail={6} />
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <Card className="self-start p-5">
+        <h3 className="font-heading text-base font-bold text-[#0F172A]">Kirim Laporan Pengawasan Warga</h3>
+        <p className="mt-1 mb-4 text-sm text-[#475569]">
+          Tanpa login. Sidik jari laporan dan foto dicatat permanen agar tidak dapat dihapus atau diubah.
+        </p>
+        <InlineReportForm projectId={projectId} onSubmitted={onSubmitted} />
+      </Card>
     </div>
   );
 }

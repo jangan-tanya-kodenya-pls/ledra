@@ -19,11 +19,11 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
         <Card>
           <EmptyState
             icon={faLock}
-            title="Perlu login petugas"
-            description={`Halaman ini hanya untuk ${roles.join(" / ")}. Silakan masuk terlebih dahulu.`}
+            title="Diperlukan Masuk Akun Petugas"
+            description={`Halaman ini khusus untuk peran ${roles.join(" atau ")}. Silakan masuk terlebih dahulu.`}
             action={
               <ButtonLink href={`/login?next=${encodeURIComponent(pathname)}`} icon={faRightToBracket}>
-                Masuk
+                Masuk ke Sistem
               </ButtonLink>
             }
           />
@@ -37,9 +37,9 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
         <Card>
           <EmptyState
             icon={faLock}
-            title="Akses ditolak"
-            description={`Peran ${role} tidak dapat membuka halaman ini (khusus ${roles.join(" / ")}).`}
-            action={<ButtonLink href="/" variant="secondary">Kembali ke beranda</ButtonLink>}
+            title="Akses Tidak Diizinkan"
+            description={`Akun dengan peran ${role} tidak berwenang membuka halaman ini (khusus ${roles.join(" / ")}).`}
+            action={<ButtonLink href="/" variant="secondary">Kembali ke Beranda</ButtonLink>}
           />
         </Card>
       </div>

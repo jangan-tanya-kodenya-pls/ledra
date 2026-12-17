@@ -54,29 +54,33 @@ function Audit() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <PageHeader
         icon={faMagnifyingGlassChart}
-        title="Audit & Penolakan"
-        description="Seluruh transaksi yang ditolak smart contract tetap tercatat on-chain. Gunakan halaman ini untuk menelusuri pola pelanggaran."
+        title="Audit Anomali & Penolakan Aturan"
+        description="Seluruh transaksi yang ditolak aturan smart contract tetap tercatat permanen on-chain tanpa masking nomor rekening."
       />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
         <div className="space-y-6">
           <Card>
-            <CardHeader icon={faChartPie} title="Pelanggaran terbanyak" subtitle={`${formatNumber(rejections.data?.length ?? 0)} transaksi ditolak`} />
+            <CardHeader
+              icon={faChartPie}
+              title="Pelanggaran Terbanyak"
+              subtitle={`${formatNumber(rejections.data?.length ?? 0)} transaksi ditolak`}
+            />
             <div className="space-y-3 p-5">
-              {codeCounts.length === 0 && <p className="text-sm text-slate-500">Belum ada penolakan.</p>}
+              {codeCounts.length === 0 && <p className="text-sm text-[#475569]">Belum ada penolakan tercatat.</p>}
               {codeCounts.map(([code, n]) => {
                 const rule = DISBURSEMENT_RULES.find((r) => r.code === code)?.rule;
                 return (
                   <div key={code}>
                     <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                      <span className="truncate text-slate-700" title={describeCode(code)}>
-                        {rule && <span className="mr-1.5 font-mono font-semibold text-slate-500">{rule}</span>}
+                      <span className="truncate font-medium text-[#0F172A]" title={describeCode(code)}>
+                        {rule && <span className="mr-1.5 font-mono font-bold text-[#991B1B]">{rule}</span>}
                         {describeCode(code)}
                       </span>
-                      <span className="font-semibold text-slate-900">{n}</span>
+                      <span className="font-bold text-[#0F172A] tabular-nums">{n}</span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-rose-500" style={{ width: `${(n / maxCount) * 100}%` }} />
+                    <div className="h-2 rounded-full bg-[#EEF1F4]">
+                      <div className="h-full rounded-full bg-[#991B1B]" style={{ width: `${(n / maxCount) * 100}%` }} />
                     </div>
                   </div>
                 );
@@ -85,15 +89,15 @@ function Audit() {
           </Card>
 
           <Card>
-            <CardHeader icon={faSnowflake} title="Proyek dibekukan" />
-            <ul className="divide-y divide-slate-100">
-              {frozen.length === 0 && <li className="p-5 text-sm text-slate-500">Tidak ada proyek yang dibekukan.</li>}
+            <CardHeader icon={faSnowflake} title="Proyek Sedang Dibekukan" />
+            <ul className="divide-y divide-[#CBD5E1]">
+              {frozen.length === 0 && <li className="p-5 text-sm text-[#475569]">Tidak ada proyek yang dibekukan.</li>}
               {frozen.map((p) => (
                 <li key={p.project_id} className="p-4">
-                  <Link href={`/projects/${p.project_id}`} className="text-sm font-semibold text-slate-900 hover:text-emerald-700">
+                  <Link href={`/projects/${p.project_id}`} className="font-heading text-sm font-bold text-[#0F172A] hover:text-[#0369A1] hover:underline">
                     {p.name}
                   </Link>
-                  <p className="mt-0.5 text-xs text-slate-500">{p.freeze_reason}</p>
+                  <p className="mt-0.5 text-xs text-[#475569]">{p.freeze_reason}</p>
                 </li>
               ))}
             </ul>
@@ -101,17 +105,17 @@ function Audit() {
         </div>
 
         <div>
-          <Card className="mb-4 flex flex-col gap-3 p-3 sm:flex-row">
+          <Card className="mb-4 flex flex-col gap-3 p-3.5 sm:flex-row">
             <Select value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-              <option value="">Semua proyek</option>
+              <option value="">Semua Proyek</option>
               {(projects.data?.items ?? []).map((p) => (
                 <option key={p.project_id} value={p.project_id}>
                   {p.code} · {p.name}
                 </option>
               ))}
             </Select>
-            <Select value={type} onChange={(e) => setType(e.target.value)} className="sm:w-64">
-              <option value="">Semua jenis transaksi</option>
+            <Select value={type} onChange={(e) => setType(e.target.value)} className="sm:w-72">
+              <option value="">Semua Jenis Transaksi</option>
               {types.map((t) => (
                 <option key={t} value={t}>
                   {TX_TYPE_LABEL[t] ?? t}
@@ -134,8 +138,8 @@ function Audit() {
             <Card>
               <EmptyState
                 icon={faBan}
-                title="Tidak ada penolakan"
-                description="Semua transaksi pada filter ini lolos validasi smart contract."
+                title="Tidak Ada Penolakan"
+                description="Semua transaksi pada filter ini lolos validasi aturan sistem."
               />
             </Card>
           ) : (

@@ -1,359 +1,411 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowRight,
-  faBuildingColumns,
-  faBullhorn,
+  faArrowRightArrowLeft,
+  faArrowsUpDown,
+  faChevronLeft,
+  faChevronRight,
   faCircleCheck,
-  faCubes,
-  faFileArrowUp,
+  faCircleXmark,
   faFileCircleCheck,
-  faFolderTree,
-  faGavel,
-  faHandHoldingDollar,
-  faLayerGroup,
-  faMoneyBillTransfer,
-  faScaleBalanced,
-  faShieldHalved,
+  faMagnifyingGlass,
+  faServer,
+  faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
-import type { Block, Paged, Project } from "@/lib/types";
-import { APP_NAME } from "@/lib/constants";
-import { formatNumber, formatRupiahCompact, percent, shortHash } from "@/lib/format";
-import { useApi } from "@/hooks/useApi";
-import { ButtonLink, Card, CardHeader, Skeleton } from "@/components/ui/primitives";
+import type { Block, NodeStatus, Paged, Project, ValidatorsResponse } from "@/lib/types";
+import { cn, formatNumber, formatRupiahCompact, percent } from "@/lib/format";
+import { useApi, useNow } from "@/hooks/useApi";
+import { Button, ButtonLink, Card, Input, Skeleton } from "@/components/ui/primitives";
 import { EmptyState, ErrorState } from "@/components/ui/feedback";
 import { ProjectCard } from "@/components/project/ProjectCard";
-import { BlockRow } from "@/components/explorer/BlockList";
-import { NodeGrid } from "@/components/explorer/NodeGrid";
+import { ConfirmedBlockCube, ProspectiveBlockCube } from "@/components/explorer/BlockCube3D";
 
-function ChainVisual({ blocks }: { blocks: Block[] | undefined }) {
-  const items = (blocks ?? []).slice(0, 4).reverse();
-  return (
-    <div className="relative">
-      <div className="absolute -inset-6 rounded-[2rem] bg-gradient-to-br from-emerald-400/20 via-teal-300/10 to-transparent blur-2xl" />
-      <div className="relative rounded-3xl border border-white/60 bg-white/70 p-5 shadow-xl shadow-emerald-900/10 backdrop-blur">
-        <div className="mb-4 flex items-center justify-between">
-          <p className="text-sm font-semibold text-slate-900">Ledger langsung</p>
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
-            Live
-          </span>
-        </div>
-        <div className="space-y-2">
-          {items.length === 0
-            ? [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16" />)
-            : items.map((b, idx) => (
-                <div key={b.hash} className="relative">
-                  {idx > 0 && <div className="absolute -top-2 left-7 h-2 w-0.5 bg-emerald-300" />}
-                  <Link
-                    href={`/explorer/blocks/${b.height}`}
-                    className="block-in flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 transition hover:border-emerald-200"
-                  >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 font-mono text-xs font-bold text-white">
-                      {b.height}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-mono text-xs text-slate-700">{shortHash(b.hash, 12, 8)}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
-                        prev {shortHash(b.prev_hash, 6, 4)} · {b.signatures.length} tanda tangan
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                      {b.transactions.length} tx
-                    </span>
-                  </Link>
-                </div>
-              ))}
-        </div>
-      </div>
-    </div>
-  );
-}
+const HOME_PAGE_SIZE = 6;
 
-function Stat({
-  icon,
+function MetricCell({
   label,
   value,
   sub,
   loading,
 }: {
-  icon: typeof faCubes;
   label: string;
   value: React.ReactNode;
   sub?: React.ReactNode;
   loading?: boolean;
 }) {
   return (
-    <Card className="p-5">
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-          <FontAwesomeIcon icon={icon} className="h-4 w-4" />
-        </span>
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-      </div>
+    <div className="p-5">
+      <p className="text-sm font-semibold text-[#334155]">{label}</p>
       {loading ? (
-        <Skeleton className="mt-4 h-8 w-32" />
+        <Skeleton className="mt-3 h-8 w-32" />
       ) : (
-        <p className="mt-4 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{value}</p>
+        <p className="font-heading mt-2 text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums sm:text-3xl">
+          {value}
+        </p>
       )}
-      {sub && <p className="mt-1 text-xs text-slate-500">{sub}</p>}
-    </Card>
+      {sub && <p className="mt-1 text-xs font-medium text-[#475569]">{sub}</p>}
+    </div>
   );
 }
 
-const STEPS = [
-  {
-    icon: faFolderTree,
-    title: "Proyek & termin dicatat",
-    body: "Admin mendaftarkan proyek, pagu, rekening kontraktor, dan syarat tiap termin sebagai transaksi on-chain.",
-  },
-  {
-    icon: faFileArrowUp,
-    title: "Bukti diunggah",
-    body: "Invoice, laporan & foto progres di-hash SHA-256. Hash-nya terkunci di blockchain dan bisa diverifikasi siapa pun.",
-  },
-  {
-    icon: faGavel,
-    title: "Smart contract memvalidasi",
-    body: "14 aturan (R00–R13) dieksekusi identik oleh semua validator: pagu, urutan termin, progres, dokumen, rekening.",
-  },
-  {
-    icon: faMoneyBillTransfer,
-    title: "Dana dicairkan & dicatat",
-    body: "Pengajuan yang lolos diotorisasi dan ditransfer ke bank. Status transfer kembali dicatat di blockchain.",
-  },
-];
-
 export function HomeView() {
-  const projects = useApi<Paged<Project>>("/projects", { query: { limit: 100 }, refreshInterval: 15000 });
-  const blocks = useApi<Paged<Block>>("/explorer/blocks", { query: { limit: 6 }, refreshInterval: 3000 });
+  const router = useRouter();
+  const now = useNow(5000);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(0);
 
-  const items = projects.data?.items ?? [];
-  const totalBudget = items.reduce((s, p) => s + p.budget_ceiling, 0);
-  const totalPaid = items.reduce((s, p) => s + p.paid, 0);
-  const totalCommitted = items.reduce((s, p) => s + p.committed, 0);
+  const allStatsProjects = useApi<Paged<Project>>("/projects", { query: { limit: 100 }, refreshInterval: 15000 });
+  const pagedProjects = useApi<Paged<Project>>("/projects", {
+    query: { limit: HOME_PAGE_SIZE, offset: page * HOME_PAGE_SIZE },
+    refreshInterval: 15000,
+  });
+  const blocks = useApi<Paged<Block>>("/explorer/blocks", { query: { limit: 6, offset: 0 }, refreshInterval: 4000 });
+  const nodes = useApi<NodeStatus[]>("/explorer/nodes", { refreshInterval: 4000 });
+  const validators = useApi<ValidatorsResponse>("/explorer/validators", { refreshInterval: 10000 });
+
+  const statItems = allStatsProjects.data?.items ?? [];
+  const totalBudget = statItems.reduce((s, p) => s + p.budget_ceiling, 0);
+  const totalPaid = statItems.reduce((s, p) => s + p.paid, 0);
   const headHeight = blocks.data?.items[0]?.height;
 
+  const nodeList = nodes.data ?? [];
+  const onlineCount = nodeList.filter((n) => n.online).length;
+  const totalNodes = nodeList.length;
+
+  const nodeBadge =
+    totalNodes === 0
+      ? {
+          cls: "border-[#CBD5E1] bg-[#EEF1F4] text-[#334155]",
+          icon: faServer,
+          label: "Memeriksa Node",
+        }
+      : onlineCount === totalNodes
+        ? {
+            cls: "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]",
+            icon: faCircleCheck,
+            label: `${onlineCount}/${totalNodes} Node Aktif`,
+          }
+        : onlineCount > 0
+          ? {
+              cls: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
+              icon: faTriangleExclamation,
+              label: `${onlineCount}/${totalNodes} Node Aktif`,
+            }
+          : {
+              cls: "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]",
+              icon: faCircleXmark,
+              label: `0/${totalNodes} Node Aktif`,
+            };
+
+  const projectList = pagedProjects.data?.items ?? [];
+  const totalProjects = pagedProjects.data?.total ?? statItems.length;
+  const totalPages = Math.max(1, Math.ceil(totalProjects / HOME_PAGE_SIZE));
+
+  const submitSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    router.push(q ? `/projects?q=${encodeURIComponent(q)}` : "/projects");
+  };
+
   return (
-    <>
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-emerald-50/80 via-white to-[#f6f8f7]">
-        <div className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]" />
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:px-8 lg:py-24">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      {/* Asymmetric Left-Aligned Civic Hero directly on warm paper canvas */}
+      <section className="border-b border-[#CBD5E1] pb-8">
+        <div className="grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white/80 px-3 py-1 text-xs font-semibold text-emerald-800 shadow-sm">
-              <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3" />
-              Permissioned blockchain · multi-lembaga
-            </span>
-            <h1 className="mt-5 text-4xl leading-[1.1] font-bold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl">
-              Setiap rupiah anggaran,{" "}
-              <span className="bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
-                tercatat & bisa diverifikasi.
-              </span>
+            <h1 className="font-heading text-3xl leading-tight font-bold tracking-tight text-[#0F172A] sm:text-4xl lg:text-[2.5rem]">
+              Pantau Anggaran &amp; Pembangunan Publik Secara Terbuka
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-slate-600">
-              {APP_NAME} mencatat pengajuan hingga pembayaran dana proyek pemerintah di ledger yang tidak dapat diubah.
-              Pencairan hanya terjadi bila lolos smart contract, dan penolakan pun tetap tercatat sebagai jejak audit.
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#334155]">
+              Setiap rupiah pencairan dana proyek diperiksa otomatis oleh aturan sistem sebelum bank mentransfer dana ke
+              kontraktor, dan seluruh riwayat persetujuan maupun penolakan dapat diverifikasi langsung oleh masyarakat.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/projects" size="lg" iconRight={faArrowRight}>
-                Telusuri Proyek
-              </ButtonLink>
-              <ButtonLink href="/verify" size="lg" variant="secondary" icon={faFileCircleCheck}>
-                Verifikasi Dokumen
-              </ButtonLink>
-            </div>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
-              {["Ledger append-only", "Konsensus kuorum mayoritas", "Rekening publik dimasking"].map((t) => (
-                <span key={t} className="inline-flex items-center gap-2">
-                  <FontAwesomeIcon icon={faCircleCheck} className="h-3.5 w-3.5 text-emerald-600" />
-                  {t}
-                </span>
-              ))}
+
+            {/* Primary Search Action */}
+            <form onSubmit={submitSearch} className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+              <div className="relative flex-1">
+                <FontAwesomeIcon
+                  icon={faMagnifyingGlass}
+                  className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#475569]"
+                />
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari nama proyek, kode, instansi, atau lokasi…"
+                  aria-label="Cari proyek anggaran"
+                  className="pl-10"
+                />
+              </div>
+              <Button type="submit" icon={faMagnifyingGlass}>
+                Cari Proyek
+              </Button>
+            </form>
+
+            {/* Secondary Document Verification Action separated from search form */}
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
+              <Link
+                href="/verify"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 font-semibold text-[#0369A1] hover:text-[#075985] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+              >
+                <FontAwesomeIcon icon={faFileCircleCheck} className="h-4 w-4" />
+                Cek Keaslian Dokumen (PDF/Foto)
+              </Link>
+              <Link
+                href="/report"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 font-semibold text-[#334155] hover:text-[#0F172A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+              >
+                Kirim Laporan Warga
+                <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+              </Link>
             </div>
           </div>
-          <ChainVisual blocks={blocks.data?.items} />
+
+          {/* Right Panel: Live Network Ledger Integrity Summary */}
+          <Card className="p-5">
+            <div className="flex items-center justify-between gap-2 border-b border-[#CBD5E1] pb-3">
+              <span className="font-heading text-sm font-bold text-[#0F172A]">Status Jaringan Pengawas</span>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold tabular-nums",
+                  nodeBadge.cls,
+                )}
+              >
+                <FontAwesomeIcon icon={nodeBadge.icon} className="h-3 w-3" />
+                {nodeBadge.label}
+              </span>
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-xs font-medium text-[#475569]">Tinggi Blok Terkini</dt>
+                <dd className="mt-1 font-mono text-xl font-bold text-[#0F172A] tabular-nums">
+                  {headHeight !== undefined ? `#${formatNumber(headHeight)}` : "-"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-[#475569]">Kuorum Pengesahan</dt>
+                <dd className="mt-1 font-heading text-xl font-bold text-[#0F172A] tabular-nums">
+                  {validators.data
+                    ? `${validators.data.quorum}/${validators.data.validators.length}`
+                    : totalNodes > 0
+                      ? `${Math.floor(totalNodes / 2) + 1}/${totalNodes}`
+                      : "-"}
+                </dd>
+              </div>
+              <div className="col-span-2 border-t border-[#CBD5E1] pt-3">
+                <dt className="text-xs font-medium text-[#475569]">Node Pemimpin Giliran Saat Ini</dt>
+                <dd className="mt-1 flex items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-semibold text-[#0F172A]">
+                    {validators.data?.slot_leader || nodeList.find((n) => n.leader)?.node_id || "-"}
+                  </span>
+                  <Link
+                    href="/explorer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline"
+                  >
+                    Uji Keaslian Ledger
+                    <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+                  </Link>
+                </dd>
+              </div>
+            </dl>
+          </Card>
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Stats */}
-        <section className="-mt-px grid gap-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat
-            icon={faLayerGroup}
-            label="Proyek tercatat"
-            value={formatNumber(projects.data?.total ?? items.length)}
-            sub={`${items.filter((p) => p.frozen).length} sedang dibekukan`}
-            loading={projects.loading && !projects.data}
+      {/* Unified 4-Column Metric Strip */}
+      <section aria-label="Ringkasan angka anggaran" className="mt-8">
+        <div className="grid divide-y divide-[#CBD5E1] rounded-xl border border-[#CBD5E1] bg-white sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <MetricCell
+            label="Total Proyek Terdaftar"
+            value={formatNumber(totalProjects)}
+            sub={`${statItems.filter((p) => p.frozen).length} proyek sedang dibekukan`}
+            loading={allStatsProjects.loading && !allStatsProjects.data}
           />
-          <Stat
-            icon={faBuildingColumns}
-            label="Total pagu"
+          <MetricCell
+            label="Total Pagu Anggaran"
             value={formatRupiahCompact(totalBudget)}
-            sub={`${percent(totalCommitted, totalBudget).toFixed(1)}% sudah terserap`}
-            loading={projects.loading && !projects.data}
+            sub="Akumulasi batas anggaran terdaftar"
+            loading={allStatsProjects.loading && !allStatsProjects.data}
           />
-          <Stat
-            icon={faHandHoldingDollar}
-            label="Sudah dibayarkan"
+          <MetricCell
+            label="Total Dana Sudah Cair"
             value={formatRupiahCompact(totalPaid)}
-            sub="Transfer berstatus PAID"
-            loading={projects.loading && !projects.data}
+            sub={`${percent(totalPaid, totalBudget).toFixed(1)}% dari total pagu telah dibayar`}
+            loading={allStatsProjects.loading && !allStatsProjects.data}
           />
-          <Stat
-            icon={faCubes}
-            label="Tinggi blockchain"
-            value={headHeight !== undefined ? `#${formatNumber(headHeight)}` : "-"}
-            sub={`${formatNumber(blocks.data?.total ?? 0)} block tervalidasi`}
-            loading={blocks.loading && !blocks.data}
+          <MetricCell
+            label="Kesehatan Jaringan"
+            value={totalNodes > 0 ? `${onlineCount}/${totalNodes} Node` : "-"}
+            sub={headHeight !== undefined ? `Blok terkini #${formatNumber(headHeight)}` : "Menghubungi node…"}
+            loading={nodes.loading && !nodes.data}
           />
-        </section>
+        </div>
+      </section>
 
-        {/* How it works */}
-        <section className="py-6">
-          <div className="mb-8 max-w-2xl">
-            <p className="text-sm font-semibold text-emerald-700">Cara kerja</p>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Dari pengajuan hingga transfer, semuanya terekam
-            </h2>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((s, i) => (
-              <Card key={s.title} className="relative p-6">
-                <span className="absolute top-5 right-5 font-mono text-4xl font-bold text-slate-100">0{i + 1}</span>
-                <span className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white">
-                  <FontAwesomeIcon icon={s.icon} className="h-4 w-4" />
-                </span>
-                <h3 className="relative mt-5 font-semibold text-slate-900">{s.title}</h3>
-                <p className="relative mt-2 text-sm leading-relaxed text-slate-600">{s.body}</p>
-              </Card>
+      {/* Live 3D Block Strip (no info card header, button moved below) */}
+      <section aria-label="Blok terbaru di jaringan" className="mt-10">
+        {blocks.error && !blocks.data ? (
+          <Card>
+            <ErrorState error={blocks.error} onRetry={blocks.refresh} />
+          </Card>
+        ) : blocks.loading && !blocks.data ? (
+          <div className="flex gap-5 overflow-x-auto rounded-xl border border-[#CBD5E1] bg-[#EEF2F6] p-6">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-[244px] w-[200px] shrink-0" />
             ))}
           </div>
-        </section>
+        ) : (
+          <div className="rounded-xl border border-[#CBD5E1] bg-[#EEF2F6] px-5 py-6 sm:px-6">
+            <div className="scrollbar-thin flex items-end gap-5 overflow-x-auto pb-2">
+              {/* Prospective Next Block Cube */}
+              <ProspectiveBlockCube
+                size="lg"
+                height={(headHeight ?? 0) + 1}
+                slotLeader={
+                  validators.data?.slot_leader ||
+                  nodeList.find((n) => n.leader && n.online)?.node_id ||
+                  "-"
+                }
+                quorum={
+                  validators.data?.quorum ??
+                  Math.floor(Math.max(1, validators.data?.validators.length ?? totalNodes) / 2) + 1
+                }
+                validatorCount={validators.data?.validators.length ?? totalNodes}
+                href="/explorer"
+              />
 
-        {/* Projects */}
-        <section className="py-12">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold text-emerald-700">Proyek</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Proyek terbaru</h2>
-            </div>
-            <ButtonLink href="/projects" variant="secondary" iconRight={faArrowRight}>
-              Semua proyek
-            </ButtonLink>
-          </div>
-          {projects.loading && !projects.data ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-64" />
+              {/* Vertical Dashed Divider */}
+              <div
+                className="flex shrink-0 flex-col items-center justify-between self-stretch px-1.5 py-1"
+                title="Antrean pengesahan menuju rantai blok permanen"
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0369A1]">
+                  <FontAwesomeIcon icon={faArrowsUpDown} className="h-3 w-3" />
+                </span>
+                <div className="my-1.5 flex-1 border-l-2 border-dashed border-[#0369A1]/65" />
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0369A1]">
+                  <FontAwesomeIcon icon={faArrowRightArrowLeft} className="h-3 w-3" />
+                </span>
+              </div>
+
+              {/* Confirmed 3D Block Cubes */}
+              {(blocks.data?.items ?? []).map((b, idx) => (
+                <ConfirmedBlockCube
+                  key={b.hash}
+                  block={b}
+                  validatorCount={validators.data?.validators.length ?? totalNodes}
+                  validators={validators.data}
+                  now={now}
+                  size="lg"
+                  animateIn={idx === 0}
+                  href={`/explorer/blocks/${b.height}`}
+                />
               ))}
             </div>
-          ) : projects.error && !projects.data ? (
-            <Card>
-              <ErrorState error={projects.error} onRetry={projects.refresh} />
-            </Card>
-          ) : items.length === 0 ? (
-            <Card>
-              <EmptyState
-                title="Belum ada proyek"
-                description="Proyek yang dibuat admin akan muncul di sini setelah tercatat di blockchain."
-              />
-            </Card>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[...items]
-                .sort((a, b) => b.created_at_ms - a.created_at_ms)
-                .slice(0, 6)
-                .map((p) => (
-                  <ProjectCard key={p.project_id} project={p} />
-                ))}
-            </div>
-          )}
-        </section>
-
-        {/* Network */}
-        <section className="grid gap-6 py-6 lg:grid-cols-[1fr_1.2fr]">
-          <div>
-            <div className="mb-6">
-              <p className="text-sm font-semibold text-emerald-700">Jaringan</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Validator lintas lembaga</h2>
-              <p className="mt-2 text-sm text-slate-600">
-                Leader bergiliran (round-robin). Block baru sah setelah ditandatangani mayoritas validator aktif.
-              </p>
-            </div>
-            <NodeGrid gridClassName="grid gap-3 sm:grid-cols-3 lg:grid-cols-1" />
           </div>
-          <Card className="self-start">
-            <CardHeader
-              title="Block terbaru"
-              icon={faCubes}
-              action={
-                <Link href="/explorer" className="text-sm font-medium text-emerald-700 hover:text-emerald-900">
-                  Explorer <FontAwesomeIcon icon={faArrowRight} className="ml-1 h-3 w-3" />
-                </Link>
-              }
+        )}
+
+        <div className="mt-4 flex justify-end">
+          <ButtonLink href="/explorer" variant="secondary" iconRight={faArrowRight}>
+            Buka Live Explorer Lengkap
+          </ButtonLink>
+        </div>
+      </section>
+
+      {/* Public Projects List with Pagination */}
+      <section className="mt-10">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="font-heading text-2xl font-bold text-[#0F172A]">Daftar Proyek Anggaran Publik</h2>
+            <p className="mt-1 text-sm text-[#475569]">
+              Pilih proyek untuk melihat pagu, progres fisik lapangan, dokumen resmi, serta mengirim laporan warga.
+            </p>
+          </div>
+          <ButtonLink href="/projects" variant="secondary" iconRight={faArrowRight}>
+            Filter &amp; Cari Semua Proyek
+          </ButtonLink>
+        </div>
+
+        {pagedProjects.loading && !pagedProjects.data ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-64" />
+            ))}
+          </div>
+        ) : pagedProjects.error && !pagedProjects.data ? (
+          <Card>
+            <ErrorState error={pagedProjects.error} onRetry={pagedProjects.refresh} />
+          </Card>
+        ) : projectList.length === 0 ? (
+          <Card>
+            <EmptyState
+              title="Belum Ada Proyek Terdaftar"
+              description="Proyek yang didaftarkan oleh Admin Instansi akan langsung muncul di sini."
             />
-            {blocks.error && !blocks.data ? (
-              <ErrorState error={blocks.error} onRetry={blocks.refresh} />
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {(blocks.data?.items ?? []).map((b) => (
-                  <BlockRow key={b.hash} block={b} />
-                ))}
-                {!blocks.data && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="m-4 h-12" />)}
+          </Card>
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {projectList.map((p) => (
+                <ProjectCard key={p.project_id} project={p} />
+              ))}
+            </div>
+            {totalPages > 1 && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#CBD5E1] pt-4 text-sm">
+                <span className="font-medium text-[#334155] tabular-nums">
+                  Halaman {page + 1} dari {totalPages} ({formatNumber(totalProjects)} proyek)
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    icon={faChevronLeft}
+                    disabled={page === 0}
+                    onClick={() => setPage((p) => p - 1)}
+                  >
+                    Sebelumnya
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    iconRight={faChevronRight}
+                    disabled={page + 1 >= totalPages}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Berikutnya
+                  </Button>
+                </div>
               </div>
             )}
-          </Card>
-        </section>
+          </>
+        )}
+      </section>
 
-        {/* Citizen CTA */}
-        <section className="py-12">
-          <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-12 sm:px-12">
-            <div className="bg-grid absolute inset-0 opacity-20 invert" />
-            <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-emerald-500/30 blur-3xl" />
-            <div className="relative grid items-center gap-8 lg:grid-cols-[1.5fr_1fr]">
-              <div>
-                <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                  Melihat kejanggalan di lapangan?
-                </h2>
-                <p className="mt-3 max-w-xl text-slate-300">
-                  Kirim laporan warga tanpa login. Isi laporan di-hash dan buktinya tercatat di blockchain, sementara
-                  kontak Anda tidak pernah dipublikasikan.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-3 lg:justify-end">
-                <ButtonLink href="/report" size="lg" icon={faBullhorn}>
-                  Kirim Laporan
-                </ButtonLink>
-                <ButtonLink
-                  href="/verify"
-                  size="lg"
-                  variant="secondary"
-                  icon={faFileCircleCheck}
-                  className="bg-white/10 text-white ring-white/20 hover:bg-white/20 hover:text-white"
-                >
-                  Cek Dokumen
-                </ButtonLink>
-              </div>
-            </div>
-            <div className="relative mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-400">
-              <span className="inline-flex items-center gap-2">
-                <FontAwesomeIcon icon={faScaleBalanced} className="h-3.5 w-3.5 text-emerald-400" />
-                Laporan tidak bisa dihapus
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <FontAwesomeIcon icon={faShieldHalved} className="h-3.5 w-3.5 text-emerald-400" />
-                Kontak pelapor tidak masuk chain
-              </span>
-            </div>
+      {/* Citizen Action Editorial Band (no outer card, no uppercase eyebrow) */}
+      <section className="mt-12 border-t border-[#CBD5E1] pt-8">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-2xl">
+            <h2 className="font-heading text-xl font-bold text-[#0F172A] sm:text-2xl">
+              Temukan Kejanggalan Lapangan atau Ingin Memeriksa Keaslian Berkas?
+            </h2>
+            <p className="mt-2 text-sm text-[#334155]">
+              Warga dapat melaporkan kualitas atau keterlambatan proyek tanpa perlu masuk akun. Kontak pelapor disimpan terpisah dan tidak pernah dipublikasikan.
+            </p>
           </div>
-        </section>
-      </div>
-    </>
+          <div className="flex flex-wrap gap-3">
+            <ButtonLink href="/report" size="md">
+              Kirim Laporan Warga
+            </ButtonLink>
+            <ButtonLink href="/verify" size="md" variant="secondary" icon={faFileCircleCheck}>
+              Verifikasi Berkas PDF/Foto
+            </ButtonLink>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

@@ -14,32 +14,28 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANT: Record<Variant, string> = {
   primary:
-    "bg-emerald-600 text-white shadow-sm shadow-emerald-900/10 hover:bg-emerald-700 focus-visible:outline-emerald-600",
+    "bg-[#0369A1] text-white border border-[#0369A1] hover:bg-[#075985] hover:border-[#075985]",
   secondary:
-    "bg-white text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-slate-400",
-  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-slate-400",
-  danger: "bg-rose-600 text-white shadow-sm hover:bg-rose-700 focus-visible:outline-rose-600",
-  warning: "bg-amber-500 text-white shadow-sm hover:bg-amber-600 focus-visible:outline-amber-500",
-  dark: "bg-slate-900 text-white shadow-sm hover:bg-slate-800 focus-visible:outline-slate-900",
+    "bg-white text-[#0F172A] border border-[#CBD5E1] hover:bg-[#EEF1F4]",
+  ghost:
+    "bg-transparent text-[#334155] border border-transparent hover:bg-[#EEF1F4] hover:text-[#0F172A]",
+  danger:
+    "bg-[#991B1B] text-white border border-[#991B1B] hover:bg-[#7F1D1D]",
+  warning:
+    "bg-[#92400E] text-white border border-[#92400E] hover:bg-[#78350F]",
+  dark:
+    "bg-[#0F172A] text-white border border-[#0F172A] hover:bg-[#1E293B]",
 };
 
 const SIZE: Record<Size, string> = {
-  sm: "h-8 gap-1.5 rounded-lg px-3 text-xs",
-  md: "h-10 gap-2 rounded-lg px-4 text-sm",
-  lg: "h-12 gap-2.5 rounded-xl px-6 text-base",
+  sm: "min-h-[44px] gap-1.5 rounded-lg px-3.5 text-sm",
+  md: "min-h-[44px] gap-2 rounded-lg px-4 text-sm",
+  lg: "min-h-[48px] gap-2.5 rounded-lg px-6 text-base",
 };
-
-interface ButtonBaseProps {
-  variant?: Variant;
-  size?: Size;
-  icon?: IconDefinition;
-  iconRight?: IconDefinition;
-  loading?: boolean;
-}
 
 function buttonClass(variant: Variant, size: Size, className?: string) {
   return cn(
-    "inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex shrink-0 cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
     VARIANT[variant],
     SIZE[size],
     className,
@@ -72,6 +68,14 @@ export const Button = forwardRef<
   );
 });
 
+interface ButtonBaseProps {
+  variant?: Variant;
+  size?: Size;
+  icon?: IconDefinition;
+  iconRight?: IconDefinition;
+  loading?: boolean;
+}
+
 export function ButtonLink({
   href,
   variant = "primary",
@@ -103,7 +107,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/[0.03]", className)}
+      className={cn("rounded-xl border border-[#CBD5E1] bg-white", className)}
       {...rest}
     >
       {children}
@@ -125,17 +129,18 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-5 py-4", className)}>
-      <div className="flex min-w-0 items-start gap-3">
-        {icon && (
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-            <FontAwesomeIcon icon={icon} className="h-4 w-4" />
-          </span>
-        )}
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
-        </div>
+    <div
+      className={cn(
+        "flex flex-wrap items-start justify-between gap-3 border-b border-[#CBD5E1] px-5 py-4",
+        className,
+      )}
+    >
+      <div className="min-w-0 flex-1">
+        <h2 className="font-heading flex items-center gap-2 text-base font-semibold text-[#0F172A]">
+          {icon && <FontAwesomeIcon icon={icon} className="h-4 w-4 shrink-0 text-[#0369A1]" />}
+          <span className="min-w-0">{title}</span>
+        </h2>
+        {subtitle && <p className="mt-0.5 text-sm text-[#475569]">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -147,13 +152,13 @@ export function CardHeader({
 export type Tone = "slate" | "emerald" | "amber" | "rose" | "sky" | "violet" | "indigo";
 
 const TONE: Record<Tone, string> = {
-  slate: "bg-slate-100 text-slate-700 ring-slate-200",
-  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  amber: "bg-amber-50 text-amber-800 ring-amber-200",
-  rose: "bg-rose-50 text-rose-700 ring-rose-200",
-  sky: "bg-sky-50 text-sky-700 ring-sky-200",
-  violet: "bg-violet-50 text-violet-700 ring-violet-200",
-  indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+  slate: "bg-[#EEF1F4] text-[#334155] border-[#CBD5E1]",
+  emerald: "bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]",
+  amber: "bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]",
+  rose: "bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]",
+  sky: "bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]",
+  violet: "bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]",
+  indigo: "bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]",
 };
 
 export function Badge({
@@ -161,29 +166,21 @@ export function Badge({
   icon,
   className,
   children,
-  pulse,
 }: {
   tone?: Tone;
   icon?: IconDefinition;
   className?: string;
   children: React.ReactNode;
-  pulse?: boolean;
 }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ring-1 ring-inset",
+        "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
         TONE[tone],
         className,
       )}
     >
-      {pulse && (
-        <span className="relative flex h-1.5 w-1.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-60" />
-          <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-current" />
-        </span>
-      )}
-      {icon && <FontAwesomeIcon icon={icon} className="h-3 w-3" />}
+      {icon && <FontAwesomeIcon icon={icon} className="h-3.5 w-3.5 shrink-0" />}
       {children}
     </span>
   );
@@ -192,7 +189,7 @@ export function Badge({
 /* --------------------------------- Inputs ---------------------------------- */
 
 const inputBase =
-  "block w-full rounded-lg border-0 bg-white px-3 py-2.5 text-sm text-slate-900 ring-1 ring-inset ring-slate-200 placeholder:text-slate-400 transition focus:ring-2 focus:ring-inset focus:ring-emerald-500 disabled:bg-slate-50 disabled:text-slate-500";
+  "block min-h-[44px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base text-[#0F172A] placeholder:text-[#475569] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:border-[#0369A1] disabled:cursor-not-allowed disabled:bg-[#EEF1F4] disabled:text-[#475569]";
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...rest }, ref) {
@@ -202,14 +199,14 @@ export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTML
 
 export const Textarea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
   function Textarea({ className, ...rest }, ref) {
-    return <textarea ref={ref} className={cn(inputBase, "min-h-24", className)} {...rest} />;
+    return <textarea ref={ref} className={cn(inputBase, "min-h-28", className)} {...rest} />;
   },
 );
 
 export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
   function Select({ className, children, ...rest }, ref) {
     return (
-      <select ref={ref} className={cn(inputBase, "pr-8", className)} {...rest}>
+      <select ref={ref} className={cn(inputBase, "cursor-pointer pr-8", className)} {...rest}>
         {children}
       </select>
     );
@@ -235,15 +232,15 @@ export function Field({
 }) {
   return (
     <div className={className}>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-slate-700">
+      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-semibold text-[#0F172A]">
         {label}
-        {required && <span className="ml-0.5 text-rose-500">*</span>}
+        {required && <span className="ml-1 text-[#991B1B]">*</span>}
       </label>
       {children}
       {error ? (
-        <p className="mt-1.5 text-xs font-medium text-rose-600">{error}</p>
+        <p className="mt-1.5 text-sm font-medium text-[#991B1B]">{error}</p>
       ) : (
-        hint && <p className="mt-1.5 text-xs text-slate-500">{hint}</p>
+        hint && <p className="mt-1.5 text-sm text-[#475569]">{hint}</p>
       )}
     </div>
   );
@@ -252,17 +249,17 @@ export function Field({
 /* --------------------------------- Others ---------------------------------- */
 
 export function Spinner({ className }: { className?: string }) {
-  return <FontAwesomeIcon icon={faSpinner} spinPulse className={cn("h-5 w-5 text-emerald-600", className)} />;
+  return <FontAwesomeIcon icon={faSpinner} spinPulse className={cn("h-5 w-5 text-[#0369A1]", className)} />;
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-slate-200/70", className)} />;
+  return <div className={cn("rounded-lg bg-[#EEF1F4]", className)} />;
 }
 
 export function ProgressBar({
   value,
   marker,
-  tone = "emerald",
+  tone = "sky",
   className,
   size = "md",
 }: {
@@ -274,21 +271,21 @@ export function ProgressBar({
   size?: "sm" | "md";
 }) {
   const color = {
-    emerald: "bg-emerald-500",
-    amber: "bg-amber-500",
-    sky: "bg-sky-500",
-    rose: "bg-rose-500",
-    slate: "bg-slate-400",
+    emerald: "bg-[#065F46]",
+    amber: "bg-[#D97706]",
+    sky: "bg-[#0369A1]",
+    rose: "bg-[#991B1B]",
+    slate: "bg-[#475569]",
   }[tone];
   const v = Math.min(100, Math.max(0, value));
   return (
-    <div className={cn("relative w-full rounded-full bg-slate-100", size === "sm" ? "h-1.5" : "h-2.5", className)}>
-      <div className={cn("h-full rounded-full transition-all duration-700", color)} style={{ width: `${v}%` }} />
+    <div className={cn("relative w-full rounded-full bg-[#EEF1F4]", size === "sm" ? "h-2" : "h-3", className)}>
+      <div className={cn("h-full rounded-full transition-all duration-200", color)} style={{ width: `${v}%` }} />
       {marker !== undefined && (
         <div
-          className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-slate-700"
+          className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-[#0F172A]"
           style={{ left: `calc(${Math.min(100, Math.max(0, marker))}% - 1px)` }}
-          title={`Syarat ${marker}%`}
+          title={`Syarat minimum ${marker}%`}
         />
       )}
     </div>
@@ -306,8 +303,8 @@ export function KeyValue({
 }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <dt className="text-xs font-medium tracking-wide text-slate-500 uppercase">{label}</dt>
-      <dd className="mt-1 text-sm break-words text-slate-900">{children}</dd>
+      <dt className="text-xs font-semibold tracking-wide text-[#475569] uppercase">{label}</dt>
+      <dd className="mt-1 text-sm break-words text-[#0F172A]">{children}</dd>
     </div>
   );
 }
@@ -315,7 +312,6 @@ export function KeyValue({
 export function PageHeader({
   title,
   description,
-  icon,
   actions,
   eyebrow,
 }: {
@@ -326,18 +322,11 @@ export function PageHeader({
   eyebrow?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4 pb-6 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex min-w-0 items-start gap-4">
-        {icon && (
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-600/20">
-            <FontAwesomeIcon icon={icon} className="h-5 w-5" />
-          </span>
-        )}
-        <div className="min-w-0">
-          {eyebrow && <div className="mb-1 text-sm font-medium text-emerald-700">{eyebrow}</div>}
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{title}</h1>
-          {description && <p className="mt-1.5 max-w-2xl text-sm text-slate-600 sm:text-base">{description}</p>}
-        </div>
+    <div className="mb-8 flex flex-col gap-4 border-b border-[#CBD5E1] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        {eyebrow && <div className="mb-1 text-sm font-semibold text-[#0369A1]">{eyebrow}</div>}
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1.5 max-w-3xl text-base text-[#334155]">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>

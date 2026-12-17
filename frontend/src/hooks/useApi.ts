@@ -9,6 +9,8 @@ export interface ApiState<T> {
   error: ApiError | undefined;
   /** True until the first response for the current path/query/session arrives. */
   loading: boolean;
+  /** Epoch ms of the last successful response. */
+  updatedAt?: number;
   /** Re-fetch in the background, keeping the current data. */
   refresh: () => void;
 }
@@ -24,6 +26,7 @@ interface Slot<T> {
   key: string | null;
   data?: T;
   error?: ApiError;
+  updatedAt?: number;
 }
 
 /**
@@ -72,6 +75,7 @@ export function useApi<T>(path: string | null, options: UseApiOptions = {}): Api
         key,
         data: res.error ? prev.data : res.data,
         error: res.error,
+        updatedAt: res.error ? prev.updatedAt : Date.now(),
       }));
     };
     void load();
@@ -94,6 +98,7 @@ export function useApi<T>(path: string | null, options: UseApiOptions = {}): Api
     error: slot.error,
     // Before the session is readable (prerender/hydration) there is no key yet: still loading.
     loading: Boolean(path) && enabled && (key === null || slot.key !== key),
+    updatedAt: slot.updatedAt,
     refresh,
   };
 }

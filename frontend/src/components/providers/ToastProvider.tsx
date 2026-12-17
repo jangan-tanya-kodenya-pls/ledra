@@ -25,10 +25,10 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const STYLES: Record<ToastKind, { icon: typeof faCircleInfo; ring: string; iconColor: string }> = {
-  success: { icon: faCircleCheck, ring: "border-emerald-200", iconColor: "text-emerald-600" },
-  error: { icon: faCircleExclamation, ring: "border-rose-200", iconColor: "text-rose-600" },
-  info: { icon: faCircleInfo, ring: "border-sky-200", iconColor: "text-sky-600" },
+const STYLES: Record<ToastKind, { icon: typeof faCircleInfo; border: string; iconColor: string }> = {
+  success: { icon: faCircleCheck, border: "border-[#A7F3D0]", iconColor: "text-[#065F46]" },
+  error: { icon: faCircleExclamation, border: "border-[#FECACA]", iconColor: "text-[#991B1B]" },
+  info: { icon: faCircleInfo, border: "border-[#BFDBFE]", iconColor: "text-[#0369A1]" },
 };
 
 let nextId = 1;
@@ -64,19 +64,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={t.id}
               className={cn(
-                "toast-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-white p-4 shadow-lg shadow-slate-900/5",
-                s.ring,
+                "toast-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border bg-white p-4",
+                s.border,
               )}
             >
-              <FontAwesomeIcon icon={s.icon} className={cn("mt-0.5 h-5 w-5", s.iconColor)} />
+              <FontAwesomeIcon icon={s.icon} className={cn("mt-0.5 h-5 w-5 shrink-0", s.iconColor)} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-slate-900">{t.title}</p>
-                {t.message && <p className="mt-0.5 break-words text-sm text-slate-600">{t.message}</p>}
+                <p className="text-sm font-semibold text-[#0F172A]">{t.title}</p>
+                {t.message && <p className="mt-0.5 break-words text-sm text-[#334155]">{t.message}</p>}
               </div>
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}
-                className="text-slate-400 transition hover:text-slate-600"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#475569] transition-colors hover:bg-[#EEF1F4] hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
                 aria-label="Tutup notifikasi"
               >
                 <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />

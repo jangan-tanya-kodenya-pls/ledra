@@ -1,33 +1,37 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowLeft,
+  faArrowRightArrowLeft,
   faChevronLeft,
   faChevronRight,
   faCube,
+  faEyeSlash,
   faFileSignature,
-  faArrowRightArrowLeft,
+  faShieldHalved,
 } from "@fortawesome/free-solid-svg-icons";
 import type { Block } from "@/lib/types";
-import { formatDateTime, formatNumber } from "@/lib/format";
+import { cn, formatDateTime, formatNumber } from "@/lib/format";
 import { useApi } from "@/hooks/useApi";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ButtonLink, Card, CardHeader, KeyValue } from "@/components/ui/primitives";
-import { EmptyState, ErrorState, Hash, LoadingState } from "@/components/ui/feedback";
+import { Alert, EmptyState, ErrorState, Hash, JsonView, LoadingState } from "@/components/ui/feedback";
 import { TxTimeline } from "@/components/explorer/TxTimeline";
 
 export function BlockDetail() {
   const { height } = useParams<{ height: string }>();
   const h = Number(height);
   const { role } = useAuth();
+  const [tab, setTab] = useState<"citizen" | "crypto">("citizen");
   const block = useApi<Block>(`/explorer/blocks/${height}`);
-  const next = useApi<Block>(`/explorer/blocks/${h + 1}`, { refreshInterval: 3000 });
+  const next = useApi<Block>(`/explorer/blocks/${h + 1}`, { refreshInterval: 4000 });
 
-  if (block.loading && !block.data) return <LoadingState label="Memuat block…" className="py-32" />;
-  if (block.error && !block.data)
+  if (block.loading && !block.data) return <LoadingState label="Memuat rincian blok…" className="py-32" />;
+  if (block.error && !block.data) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16">
         <Card>
@@ -35,11 +39,12 @@ export function BlockDetail() {
         </Card>
         <div className="mt-4 text-center">
           <ButtonLink href="/explorer" variant="ghost" icon={faArrowLeft}>
-            Kembali ke explorer
+            Kembali ke Live Explorer
           </ButtonLink>
         </div>
       </div>
     );
+  }
 
   const b = block.data!;
   const txLocations = b.transactions.map((tx, i) => ({
@@ -54,7 +59,7 @@ export function BlockDetail() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <ButtonLink href="/explorer" variant="ghost" size="sm" icon={faArrowLeft} className="-ml-2">
-          Explorer
+          Live Explorer
         </ButtonLink>
         <div className="flex gap-2">
           <ButtonLink
@@ -65,7 +70,7 @@ export function BlockDetail() {
             aria-disabled={h === 0}
             className={h === 0 ? "pointer-events-none opacity-50" : undefined}
           >
-            #{Math.max(0, h - 1)}
+            Blok #{Math.max(0, h - 1)}
           </ButtonLink>
           <ButtonLink
             href={`/explorer/blocks/${h + 1}`}
@@ -75,85 +80,150 @@ export function BlockDetail() {
             aria-disabled={!next.data}
             className={!next.data ? "pointer-events-none opacity-50" : undefined}
           >
-            #{h + 1}
+            Blok #{h + 1}
           </ButtonLink>
         </div>
       </div>
 
       <div className="flex items-center gap-4">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-lg shadow-emerald-700/20">
+        <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] text-[#0369A1]">
           <FontAwesomeIcon icon={faCube} className="h-6 w-6" />
         </span>
         <div>
-          <p className="text-sm font-medium text-emerald-700">Block</p>
-          <h1 className="font-mono text-3xl font-bold tracking-tight text-slate-900">#{formatNumber(b.height)}</h1>
+          <p className="text-sm font-semibold text-[#0369A1]">Blok Tercatat Permanen</p>
+          <h1 className="font-heading font-mono text-3xl font-bold tracking-tight text-[#0F172A] tabular-nums">
+            #{formatNumber(b.height)}
+          </h1>
         </div>
       </div>
 
-      <Card className="mt-6">
-        <dl className="grid gap-5 p-6 sm:grid-cols-2 lg:grid-cols-3">
-          <KeyValue label="Hash block" className="sm:col-span-2 lg:col-span-3">
-            <Hash value={b.hash} full />
-          </KeyValue>
-          <KeyValue label="Prev hash" className="sm:col-span-2 lg:col-span-3">
-            {b.height > 0 ? <Hash value={b.prev_hash} href={`/explorer/blocks/${b.height - 1}`} full /> : <Hash value={b.prev_hash} full />}
-          </KeyValue>
-          <KeyValue label="Waktu">{formatDateTime(b.timestamp_ms)}</KeyValue>
-          <KeyValue label="Proposer">{b.proposer || "genesis"}</KeyValue>
-          <KeyValue label="Chain ID">
-            <span className="font-mono">{b.chain_id}</span>
-          </KeyValue>
-          <KeyValue label="Tx root">
-            <Hash value={b.tx_root} />
-          </KeyValue>
-          <KeyValue label="Receipt root">
-            <Hash value={b.receipt_root} />
-          </KeyValue>
-          <KeyValue label="Transaksi">
-            {b.transactions.length} {rejected > 0 && <span className="text-rose-600">({rejected} ditolak)</span>}
-          </KeyValue>
-        </dl>
-      </Card>
+      {/* Dual-layer tabs */}
+      <div className="mt-6 flex border-b border-[#CBD5E1]">
+        {[
+          { key: "citizen" as const, label: "Penjelasan untuk Warga" },
+          { key: "crypto" as const, label: "Bukti Kriptografi & JSON" },
+        ].map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setTab(t.key)}
+            className={cn(
+              "-mb-px min-h-[44px] cursor-pointer border-b-2 px-4 py-3 text-sm font-semibold transition-colors",
+              tab === t.key
+                ? "border-[#0369A1] text-[#0369A1]"
+                : "border-transparent text-[#475569] hover:text-[#0F172A]",
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-      <Card className="mt-6">
-        <CardHeader
-          icon={faFileSignature}
-          title={`Tanda tangan validator (${b.signatures.length})`}
-          subtitle="Vote Ed25519 atas hash block. Block sah setelah mencapai kuorum mayoritas."
-        />
-        {b.signatures.length === 0 ? (
-          <p className="p-5 text-sm text-slate-500">Block genesis tidak memerlukan tanda tangan.</p>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {b.signatures.map((s) => (
-              <li key={s.validator_id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
-                <span className="w-28 font-semibold text-slate-900">{s.validator_id}</span>
-                <Hash value={s.signature} head={16} tail={12} className="min-w-0 flex-1" />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <div className="mt-8">
-        <div className="mb-4 flex items-center gap-2">
-          <FontAwesomeIcon icon={faArrowRightArrowLeft} className="h-4 w-4 text-emerald-600" />
-          <h2 className="text-lg font-semibold text-slate-900">Transaksi & receipt</h2>
-          {!role && <span className="text-xs text-slate-500">(nomor rekening dimasking)</span>}
-        </div>
-        {txLocations.length === 0 ? (
+      {tab === "citizen" ? (
+        <div className="mt-6 space-y-8">
           <Card>
-            <EmptyState icon={faArrowRightArrowLeft} title="Block tanpa transaksi" />
+            <dl className="grid gap-5 p-6 sm:grid-cols-2 lg:grid-cols-4">
+              <KeyValue label="Waktu Pengesahan">{formatDateTime(b.timestamp_ms)}</KeyValue>
+              <KeyValue label="Node Pencatat (Proposer)">
+                <span className="font-mono font-semibold">{b.proposer || "genesis"}</span>
+              </KeyValue>
+              <KeyValue label="Jumlah Catatan">
+                <span className="font-semibold tabular-nums">{b.transactions.length} catatan</span>{" "}
+                {rejected > 0 && <span className="font-semibold text-[#991B1B]">({rejected} ditolak)</span>}
+              </KeyValue>
+              <KeyValue label="Persetujuan Validator">
+                <span className="font-semibold tabular-nums">
+                  {b.height === 0 ? "Genesis" : `${b.signatures.length} tanda tangan`}
+                </span>
+              </KeyValue>
+            </dl>
           </Card>
-        ) : (
-          <TxTimeline items={txLocations} showProject />
-        )}
-      </div>
 
-      <p className="mt-8 text-center text-xs text-slate-500">
-        Ingin memastikan block ini tidak dimodifikasi?{" "}
-        <Link href="/explorer#nodes" className="font-medium text-emerald-700 hover:underline">
-          Verifikasi chain per node
+          <div>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <FontAwesomeIcon icon={faArrowRightArrowLeft} className="h-4 w-4 text-[#0369A1]" />
+              <h2 className="font-heading text-lg font-bold text-[#0F172A]">Daftar Transaksi &amp; Hasil Pemeriksaan</h2>
+              {!role && (
+                <span className="text-xs font-medium text-[#475569]">
+                  (Nomor rekening dimasking untuk privasi publik)
+                </span>
+              )}
+            </div>
+            {txLocations.length === 0 ? (
+              <Card>
+                <EmptyState icon={faArrowRightArrowLeft} title="Blok Tanpa Transaksi" />
+              </Card>
+            ) : (
+              <TxTimeline items={txLocations} showProject />
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 space-y-6">
+          {!role && (
+            <Alert tone="info" icon={faEyeSlash} title="Perlindungan Privasi Publik">
+              Nomor rekening pada payload JSON otomatis dimasking karena Anda belum masuk sebagai Admin atau Auditor.
+            </Alert>
+          )}
+
+          <Card>
+            <CardHeader title="Metadata Kriptografi Blok" icon={faShieldHalved} />
+            <dl className="grid gap-5 p-6 sm:grid-cols-2 lg:grid-cols-3">
+              <KeyValue label="Hash Blok" className="sm:col-span-2 lg:col-span-3">
+                <Hash value={b.hash} full />
+              </KeyValue>
+              <KeyValue label="Prev Hash" className="sm:col-span-2 lg:col-span-3">
+                {b.height > 0 ? (
+                  <Hash value={b.prev_hash} href={`/explorer/blocks/${b.height - 1}`} full />
+                ) : (
+                  <Hash value={b.prev_hash} full />
+                )}
+              </KeyValue>
+              <KeyValue label="Chain ID">
+                <span className="font-mono">{b.chain_id}</span>
+              </KeyValue>
+              <KeyValue label="Tx Root">
+                <Hash value={b.tx_root} />
+              </KeyValue>
+              <KeyValue label="Receipt Root">
+                <Hash value={b.receipt_root} />
+              </KeyValue>
+            </dl>
+          </Card>
+
+          <Card>
+            <CardHeader
+              icon={faFileSignature}
+              title={`Tanda Tangan Validator (${b.signatures.length})`}
+              subtitle="Vote Ed25519 atas hash blok. Blok sah setelah mencapai kuorum mayoritas."
+            />
+            {b.signatures.length === 0 ? (
+              <p className="p-5 text-sm text-[#475569]">Blok genesis tidak memerlukan tanda tangan validator.</p>
+            ) : (
+              <ul className="divide-y divide-[#CBD5E1]">
+                {b.signatures.map((s) => (
+                  <li key={s.validator_id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                    <span className="w-28 font-mono font-semibold text-[#0F172A]">{s.validator_id}</span>
+                    <Hash value={s.signature} head={16} tail={12} className="min-w-0 flex-1" />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card>
+            <CardHeader title="Data Mentah Blok (JSON)" />
+            <div className="p-5">
+              <JsonView value={b} />
+            </div>
+          </Card>
+        </div>
+      )}
+
+      <p className="mt-8 text-center text-sm text-[#475569]">
+        Ingin memastikan seluruh rantai blok belum dimodifikasi?{" "}
+        <Link href="/explorer" className="font-semibold text-[#0369A1] hover:underline">
+          Jalankan verifikasi penuh di Live Explorer
         </Link>
       </p>
     </div>

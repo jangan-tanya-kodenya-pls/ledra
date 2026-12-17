@@ -49,39 +49,39 @@ export function Modal({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="fade-in absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onClick={onClose} aria-hidden />
+      <div className="fade-in absolute inset-0 bg-[#0F172A]/60" onClick={onClose} aria-hidden />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         tabIndex={-1}
         className={cn(
-          "modal-in relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl outline-none sm:rounded-2xl",
+          "modal-in relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-xl border border-[#CBD5E1] bg-white outline-none sm:rounded-xl",
           width,
         )}
       >
-        <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="flex items-start gap-3 border-b border-[#CBD5E1] px-5 py-4">
           {icon && (
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] text-[#0369A1]">
               <FontAwesomeIcon icon={icon} className="h-4 w-4" />
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <h3 className="text-base font-semibold text-slate-900">{title}</h3>
-            {subtitle && <p className="mt-0.5 text-sm text-slate-500">{subtitle}</p>}
+            <h3 className="font-heading text-base font-semibold text-[#0F172A]">{title}</h3>
+            {subtitle && <p className="mt-0.5 text-sm text-[#475569]">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Tutup"
+            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-[#475569] transition-colors hover:bg-[#EEF1F4] hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+            aria-label="Tutup jendela"
           >
             <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
           </button>
         </div>
         <div className="scrollbar-thin flex-1 overflow-y-auto px-5 py-5">{children}</div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3">
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-[#CBD5E1] bg-[#EEF1F4]/60 px-5 py-3">
             {footer}
           </div>
         )}
