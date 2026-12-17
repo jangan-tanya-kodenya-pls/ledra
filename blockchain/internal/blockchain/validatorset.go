@@ -14,8 +14,8 @@ import (
 	"sync"
 )
 
-// Validator governance transactions: anyone may apply (self-signed, like joining Bitcoin), but a
-// candidate only becomes a validator once a majority of the current validator set approves.
+// Validator governance transactions: anyone may join directly as a validator (self-signed),
+// while removal of misbehaving/offline validators still requires a majority vote.
 const (
 	TxValidatorJoinRequested = "VALIDATOR_JOIN_REQUESTED"
 	TxValidatorVote          = "VALIDATOR_VOTE"
@@ -260,17 +260,18 @@ func (s *validatorState) apply(tx Transaction) Receipt {
 		if _, ok := s.members[p.ValidatorID]; ok {
 			return reject(CodeGovAlreadyMember)
 		}
-		if _, ok := s.applications[p.ValidatorID]; ok {
-			return reject(CodeGovAlreadyApplied)
-		}
 		if known, ok := s.keys[p.ValidatorID]; ok && !known.Equal(pub) {
 			return reject(CodeGovIDTaken)
 		}
 		s.keys[p.ValidatorID] = pub
-		s.applications[p.ValidatorID] = ValidatorInfo{
+		delete(s.applications, p.ValidatorID)
+		for _, a := range []string{VoteAdd, VoteReject, VoteRemove} {
+			delete(s.votes, voteKey(a, p.ValidatorID))
+		}
+		s.members[p.ValidatorID] = ValidatorInfo{
 			ID: p.ValidatorID, PublicKey: p.PublicKey, URL: p.URL, Organization: p.Organization,
 		}
-		return accept(EventValidatorApplied)
+		return accept(EventValidatorAdded)
 
 	case TxValidatorVote:
 		p, err := parseVote(tx)

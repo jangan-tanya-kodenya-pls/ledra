@@ -1,24 +1,28 @@
 #!/usr/bin/env bash
-# Jalankan mesin ini sebagai validator dari awal: cek peer, build, buat identitas, start node,
-# tunggu sinkron, lalu apply on-chain. Validator yang sudah ada tetap harus memberi suara ADD
-# (perintahnya dicetak di akhir).
+# Jalankan mesin ini sebagai validator dari awal: baca konfigurasi DNS seed (deployments/dnsseed.env /
+# fallback hardcode), build, buat identitas, start node, tunggu sinkron, lalu langsung daftar sebagai
+# validator on-chain (otomatis aktif tanpa perlu voting persetujuan).
 #
 #   ./scripts/join-validator.sh [up|status|stop]
 #
 # Nilai yang belum diset lewat environment akan ditanyakan (butuh terminal interaktif). Tanpa terminal,
 # set semuanya lewat environment. Hanya butuh bash, curl, grep, sed, dan go (untuk build).
 #   NODE_ID, PUBLIC_URL, HTTP_PORT, NODE_API_KEY, GENESIS_FILE, ORGANIZATION, DATA_DIR,
-#   DNS_RESOLVER, DNS_SEED_PORTS, NO_APPLY=1 (hanya jadi observer), YES=1 (lewati konfirmasi), SYNC_TIMEOUT_SECS
+#   DNSSEED_FILE, DNS_SEEDS, DNS_RESOLVER, DNS_SEED_PORTS,
+#   NO_APPLY=1 (hanya jadi observer), YES=1 (lewati konfirmasi), SYNC_TIMEOUT_SECS
 # Dipakai juga di dalam container (target "validator" di deployments/Dockerfile, yang mengisi
-#   IN_DOCKER=1 FOREGROUND=1 SKIP_BUILD=1 DATA_DIR=/data): tanpa build, tanpa auto-deteksi IP,
-#   node dipertahankan di foreground, dan konfigurasi tersimpan dipakai tanpa bertanya.
+#   IN_DOCKER=1 FOREGROUND=1 SKIP_BUILD=1 DATA_DIR=/data DNSSEED_FILE=/app/deployments/dnsseed.env):
+#   tanpa build, tanpa auto-deteksi IP, node dipertahankan di foreground, dan konfigurasi tersimpan dipakai tanpa bertanya.
 # Windows: jalankan lewat Docker (docs/join-network.md); skrip ini tidak mendukung Git Bash.
 #
-# Peer: node menemukan jaringan hanya lewat DNS seed seed.lokal.test (jalankan dnsseed/, lihat
-# docs/join-network.md). Seed harus mengembalikan SEMUA validator saat ini: validator genesis tidak punya
-# URL di chain, jadi node ini hanya bisa kirim/terima suara dengan validator yang ditemukan seed.
+# Peer: node menemukan jaringan lewat DNS seed (konfigurasi default di deployments/dnsseed.env).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+DEFAULT_DNS_SEEDS="seed.lokal.test"
+DEFAULT_DNS_RESOLVER=""
+DEFAULT_DNS_SEED_PORTS="9000"
+DNSSEED_FILE="${DNSSEED_FILE:-deployments/dnsseed.env}"
 
 CMD="${1:-up}"
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -43,8 +47,9 @@ ask() { # argumen ke-4 "opsional": jawaban kosong diterima
   fi
   [ -n "${!var}" ] || [ "${4:-}" = opsional ] || die "$var wajib diisi (set lewat environment atau jalankan di terminal interaktif)"
 }
-# saved KEY: nilai dari node.env hasil jalan sebelumnya (jadi default saat dijalankan ulang).
-saved() { [ -f "$DATA_DIR/node.env" ] || return 0; sed -n "s/^$1=//p" "$DATA_DIR/node.env" | head -1; }
+# from_file FILE KEY: baca KEY=... secara aman tanpa source/eval; abaikan baris komentar.
+from_file() { [ -f "$1" ] || return 0; sed -n "s/^$2=//p" "$1" | head -1; }
+saved() { from_file "$DATA_DIR/node.env" "$1"; }
 
 if [ -z "${NODE_ID:-}" ] && [ -n "${DATA_DIR:-}" ]; then NODE_ID=$(saved NODE_ID); fi
 ask NODE_ID "ID node (huruf, angka, . _ - ; maks 64)" ""
@@ -60,10 +65,30 @@ ask NODE_API_KEY "NODE_API_KEY jaringan (harus sama dengan validator lain)" "${d
 SYNC_TIMEOUT_SECS="${SYNC_TIMEOUT_SECS:-180}"
 NO_APPLY="${NO_APPLY:-0}"
 
+# Resolusi DNS seed: env var > node.env > DNSSEED_FILE (deployments/dnsseed.env) > hardcode fallback.
+resolve_dns_setting() {
+  local var=$1 default_val=$2
+  if [ -n "${!var+x}" ]; then
+    return 0
+  fi
+  local v=""
+  if [ -f "$DATA_DIR/node.env" ] && grep -q "^$var=" "$DATA_DIR/node.env" 2>/dev/null; then
+    v=$(saved "$var")
+  elif [ -f "$DNSSEED_FILE" ] && grep -q "^$var=" "$DNSSEED_FILE" 2>/dev/null; then
+    v=$(from_file "$DNSSEED_FILE" "$var")
+  else
+    v="$default_val"
+  fi
+  printf -v "$var" '%s' "$v"
+}
+
+resolve_dns_setting DNS_SEEDS "$DEFAULT_DNS_SEEDS"
+resolve_dns_setting DNS_RESOLVER "$DEFAULT_DNS_RESOLVER"
+resolve_dns_setting DNS_SEED_PORTS "$DEFAULT_DNS_SEED_PORTS"
+[ -n "$DNS_SEEDS" ] || DNS_SEEDS="$DEFAULT_DNS_SEEDS"
+[ -n "$DNS_SEED_PORTS" ] || DNS_SEED_PORTS="$DEFAULT_DNS_SEED_PORTS"
+
 if [ "$CMD" = up ]; then
-  ask DNS_RESOLVER "Server DNS seed (host:port, mis. 192.168.1.5:5353); kosongkan untuk DNS sistem" "$(saved DNS_RESOLVER)" opsional
-  def_ports=$(saved DNS_SEED_PORTS)
-  ask DNS_SEED_PORTS "Port HTTP node yang dicoba pada tiap IP dari seed (pisah koma)" "${def_ports:-9000}"
   def_url=$(saved PUBLIC_URL)
   if [ -z "$def_url" ] && ip=$(lan_ip) && [ -n "$ip" ]; then def_url="http://$ip:$HTTP_PORT"; fi
   def_genesis=$(saved GENESIS_FILE)
@@ -73,7 +98,6 @@ if [ "$CMD" = up ]; then
   ask ORGANIZATION "Nama organisasi" "${def_org:-$NODE_ID}"
   ask GENESIS_FILE "File genesis.json jaringan" "$def_genesis"
 fi
-DNS_RESOLVER="${DNS_RESOLVER:-}"; DNS_SEED_PORTS="${DNS_SEED_PORTS:-9000}"
 PUBLIC_URL="${PUBLIC_URL:-}"; GENESIS_FILE="${GENESIS_FILE:-}"; ORGANIZATION="${ORGANIZATION:-$NODE_ID}"
 
 K="X-Node-Key: $NODE_API_KEY"
@@ -106,9 +130,6 @@ status)
   snapshot
   echo "saya   : $(status_of_me)"
   echo "anggota: $(seg validators votes | list_ids | tr '\n' ' ') (kuorum $(field quorum <<<"$SNAP"))"
-  echo "pemohon: $(seg applications quorum | list_ids | tr '\n' ' ')"
-  votes=${SNAP#*\"votes\":}
-  echo "suara  : ${votes%%\},\"error\"*}"
   exit 0
   ;;
 esac
@@ -118,10 +139,19 @@ esac
 [[ "$HTTP_PORT" =~ ^[0-9]+$ ]] || die "HTTP_PORT harus angka"
 [ -f "$GENESIS_FILE" ] || die "file genesis tidak ditemukan: $GENESIS_FILE (salin genesis.json milik jaringan)"
 case "$GENESIS_FILE" in /*) ;; *) GENESIS_FILE="$PWD/$GENESIS_FILE" ;; esac
+[[ "$DNS_SEEDS" =~ ^[A-Za-z0-9._-]+(,[A-Za-z0-9._-]+)*$ ]] || die "DNS_SEEDS tidak valid '$DNS_SEEDS' (domain dipisah koma)"
 [[ "$DNS_SEED_PORTS" =~ ^[0-9]+(,[0-9]+)*$ ]] || die "DNS_SEED_PORTS harus angka dipisah koma (mis. 9000 atau 9001,9002,9003)"
 [ -z "$DNS_RESOLVER" ] || [[ "$DNS_RESOLVER" =~ ^[^/[:space:]:]+:[0-9]+$ ]] || die "DNS_RESOLVER '$DNS_RESOLVER' salah (format host:port)"
 [ "${SKIP_BUILD:-0}" = 1 ] || command -v go >/dev/null || die "go dibutuhkan untuk build node (atau pakai versi Docker)"
 command -v curl >/dev/null || die "curl dibutuhkan"
+
+if [ "${IN_DOCKER:-0}" = 1 ]; then
+  case "$DNS_RESOLVER" in
+    127.0.0.1:*|localhost:*)
+      echo "PERINGATAN: DNS_RESOLVER='$DNS_RESOLVER' di dalam container merujuk ke container ini sendiri; set DNS_RESOLVER=<ip-host>:15353 atau host.docker.internal:15353" >&2
+      ;;
+  esac
+fi
 
 if interactive && [ "${YES:-0}" != 1 ]; then
   cat <<EOF
@@ -130,7 +160,7 @@ Ringkasan
   ID node       : $NODE_ID
   Alamat publik : $PUBLIC_URL (port lokal $HTTP_PORT)
   Organisasi    : $ORGANIZATION
-  DNS seed      : seed.lokal.test (resolver: ${DNS_RESOLVER:-sistem}, port node: $DNS_SEED_PORTS)
+  DNS seed      : $DNS_SEEDS (resolver: ${DNS_RESOLVER:-sistem}, port node: $DNS_SEED_PORTS)
   Genesis       : $GENESIS_FILE
   Data          : $DATA_DIR
   Daftar jadi validator: $([ "$NO_APPLY" = 1 ] && echo tidak || echo ya)
@@ -175,6 +205,7 @@ CHAIN_ID=$chain_id
 NODE_API_KEY=$NODE_API_KEY
 NODE_ID=$NODE_ID
 PUBLIC_URL=$PUBLIC_URL
+DNS_SEEDS=$DNS_SEEDS
 DNS_RESOLVER=$DNS_RESOLVER
 DNS_SEED_PORTS=$DNS_SEED_PORTS
 ORGANIZATION=$ORGANIZATION
@@ -190,7 +221,7 @@ else
   say "menjalankan node (log: $DATA_DIR/node.log)"
   nohup env HTTP_ADDR=":$HTTP_PORT" BLOCKS_DIR="$DATA_DIR/blocks" GENESIS_FILE="$GENESIS_FILE" CHAIN_ID="$chain_id" \
     NODE_API_KEY="$NODE_API_KEY" NODE_ID="$NODE_ID" \
-    DNS_RESOLVER="$DNS_RESOLVER" DNS_SEED_PORTS="$DNS_SEED_PORTS" NODE_PRIVATE_KEY="$node_key" \
+    DNS_SEEDS="$DNS_SEEDS" DNS_RESOLVER="$DNS_RESOLVER" DNS_SEED_PORTS="$DNS_SEED_PORTS" NODE_PRIVATE_KEY="$node_key" \
     bin/node >>"$DATA_DIR/node.log" 2>&1 &
   echo $! >"$PID_FILE"
 fi
@@ -204,7 +235,7 @@ done
 
 # Node mencari peer lewat DNS seed; tunggu sampai ada yang menjawab.
 {
-  say "mencari peer lewat DNS seed seed.lokal.test (resolver: ${DNS_RESOLVER:-sistem}, port: $DNS_SEED_PORTS)"
+  say "mencari peer lewat DNS seed $DNS_SEEDS (resolver: ${DNS_RESOLVER:-sistem}, port: $DNS_SEED_PORTS)"
   deadline=$((SECONDS + 30))
   while :; do
     found=""
@@ -242,8 +273,6 @@ if [ "$me" = member ]; then
   say "$NODE_ID sudah menjadi validator"
 elif [ "$NO_APPLY" = 1 ]; then
   say "NO_APPLY=1: berjalan sebagai observer, tidak mendaftar"
-elif [ "$me" = applied ]; then
-  say "pendaftaran sudah ada on-chain; menunggu suara"
 else
   say "mendaftar sebagai validator (url $PUBLIC_URL)"
   org=${ORGANIZATION//\\/\\\\}; org=${org//\"/\\\"}
@@ -264,25 +293,26 @@ else
     [ "$SECONDS" -lt "$deadline" ] || die "tx $hash belum masuk blok setelah 30 detik; node ini terhubung ke validator?"
     sleep 1
   done
+
+  deadline=$((SECONDS + 15))
+  while :; do
+    snapshot
+    me=$(status_of_me)
+    [ "$me" = member ] && break
+    [ "$SECONDS" -lt "$deadline" ] || break
+    sleep 1
+  done
 fi
 
 snapshot
 me=$(status_of_me)
-if [ "$me" != member ]; then
+if [ "$me" = member ]; then
   members=$(seg validators votes | list_ids | grep -c . || true)
-  if [ "${IN_DOCKER:-0}" = 1 ]; then status_hint="docker exec <nama-container> $0 status"; else status_hint="NODE_ID=$NODE_ID $0 status"; fi
-  cat <<EOF
-
-Berikutnya: validator yang ada harus menyetujui $NODE_ID; ADD butuh $((members / 2 + 1)) suara.
-Operator tiap validator menjalankan, ke node mereka sendiri:
-
-  curl -s -H 'X-Node-Key: <NODE_API_KEY mereka>' -H 'Content-Type: application/json' \\
-    -X POST <url-node-mereka>/internal/validators/vote -d '{"candidate_id":"$NODE_ID","action":"ADD"}'
-
-Cek progres: $status_hint
-EOF
+  say "selesai: $NODE_ID aktif sebagai validator (anggota: $members, kuorum: $(field quorum <<<"$SNAP")) dan siap mengusulkan/memberi suara pada blok berikutnya"
+elif [ "$NO_APPLY" = 1 ]; then
+  say "observer $NODE_ID aktif dan sinkron"
 else
-  say "selesai: $NODE_ID adalah validator dan akan mengusulkan dan memberi suara pada gilirannya"
+  die "$NODE_ID belum muncul sebagai validator setelah apply ter-commit; cek log $DATA_DIR/node.log"
 fi
 
 if [ "${FOREGROUND:-0}" = 1 ]; then

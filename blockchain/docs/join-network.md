@@ -2,7 +2,7 @@
 
 > Kembali ke [Index Dokumentasi](README.md).
 
-Panduan langkah demi langkah untuk menjalankan node baru di jaringan ini, sebagai **observer** (otomatis, tanpa izin) atau sebagai **validator** (perlu persetujuan mayoritas validator). Latar belakang desainnya ada di [architecture.md](architecture.md#jaringan-node-multi-lembaga--peer-discovery).
+Panduan langkah demi langkah untuk menjalankan node baru di jaringan ini, sebagai **observer** (hanya sinkron & verifikasi) atau sebagai **validator** (langsung aktif setelah mendaftar on-chain tanpa menunggu voting persetujuan). Latar belakang desainnya ada di [architecture.md](architecture.md#jaringan-node-multi-lembaga--peer-discovery).
 
 ## 1. Pilih peran
 
@@ -11,10 +11,10 @@ Panduan langkah demi langkah untuk menjalankan node baru di jaringan ini, sebaga
 | Mengunduh dan memverifikasi seluruh chain | ya | ya |
 | Membuat dan menandatangani blok | tidak | ya |
 | Perlu `NODE_PRIVATE_KEY` | tidak | ya |
-| Perlu persetujuan | tidak | ya, mayoritas validator aktif |
+| Perlu persetujuan voting | tidak | tidak (langsung aktif saat tx join ter-commit) |
 | Dampak ke jaringan | tidak ada | menaikkan kuorum |
 
-Jalur validator adalah jalur observer ditambah tiga langkah (pendaftaran, voting, verifikasi). Jadi **selalu mulai dari observer**, pastikan sinkron, baru mendaftar.
+Jalur validator adalah jalur observer ditambah dua langkah (daftar & verifikasi langsung aktif). Jadi **selalu mulai dari observer**, pastikan sinkron, baru mendaftar.
 
 ## 2. Prasyarat
 
@@ -28,26 +28,24 @@ Jalur validator adalah jalur observer ditambah tiga langkah (pendaftaran, voting
 
 ## Jalan pintas: skrip otomatis untuk validator
 
-`scripts/join-validator.sh` (Linux dan macOS; untuk Windows pakai versi Docker di bawah) menjalankan jalur validator dari awal: cek peer, build, buat identitas, start node, tunggu sinkron, lalu apply. Skrip ini bash murni (butuh `bash`, `curl`, `grep`, `sed`, dan `go` untuk build), dan aman dijalankan ulang: identitas tidak ditimpa dan apply tidak dikirim dua kali.
+`scripts/join-validator.sh` (Linux dan macOS; untuk Windows pakai versi Docker di bawah) menjalankan jalur validator dari awal: membaca konfigurasi DNS seed dari `deployments/dnsseed.env` (atau env/hardcode fallback), build, buat identitas, start node, tunggu sinkron, lalu langsung mendaftar menjadi validator aktif. Skrip ini bash murni (butuh `bash`, `curl`, `grep`, `sed`, dan `go` untuk build), dan aman dijalankan ulang: identitas tidak ditimpa dan apply tidak dikirim dua kali.
 
 ```bash
 ./scripts/join-validator.sh            # sama dengan: up. Nilai yang belum diset akan ditanyakan
-./scripts/join-validator.sh status     # height, status Anda (member/applied), anggota, pemohon, suara
+./scripts/join-validator.sh status     # height, status Anda (member/none), anggota, kuorum
 ./scripts/join-validator.sh stop
 ```
 
-Di terminal interaktif skrip menanyakan: ID node, port, `NODE_API_KEY`, server DNS seed (`DNS_RESOLVER`), port node yang dicoba pada IP dari seed (`DNS_SEED_PORTS`), alamat publik node ini, nama organisasi, dan file genesis. Tiap pertanyaan punya default (alamat publik diisi IP LAN yang terdeteksi, genesis `deployments/genesis.json`) dan di akhir ada ringkasan untuk dikonfirmasi. Saat dijalankan ulang, defaultnya diambil dari jalan sebelumnya.
+Di terminal interaktif skrip menanyakan: ID node, port, `NODE_API_KEY`, alamat publik node ini, nama organisasi, dan file genesis. Konfigurasi DNS seed (`DNS_SEEDS`, `DNS_RESOLVER`, `DNS_SEED_PORTS`) dibaca otomatis dari `deployments/dnsseed.env` (bisa di-override lewat environment atau `$DATA_DIR/node.env`) tanpa ditanyakan berulang kali. Tiap pertanyaan punya default (alamat publik diisi IP LAN yang terdeteksi, genesis `deployments/genesis.json`) dan di akhir ada ringkasan untuk dikonfirmasi.
 
 Tanpa terminal (CI, SSH tanpa tty), set lewat environment:
 ```bash
-NODE_ID=device-b YES=1 \
-DNS_RESOLVER=<ip-seed>:15353 DNS_SEED_PORTS=9001,9002,9003 \
-PUBLIC_URL=http://<ip-b>:9000 ./scripts/join-validator.sh
+NODE_ID=device-b YES=1 PUBLIC_URL=http://<ip-b>:9000 ./scripts/join-validator.sh
 ```
 
-- Tidak ada daftar peer yang diisi manual. Node menemukan validator lewat DNS seed (bagian 5), dan seed **harus memuat semua** validator saat ini karena validator genesis tidak punya URL di chain.
-- Variabel lain: `HTTP_PORT` (9000), `NODE_API_KEY` (`dev-node-key`), `GENESIS_FILE`, `ORGANIZATION`, `DATA_DIR` (`data/validator-<id>`), `NO_APPLY=1` (hanya jadi observer), `YES=1` (lewati konfirmasi), `SYNC_TIMEOUT_SECS` (180).
-- Skrip **tidak bisa menyetujui dirinya sendiri**: operator validator yang ada tetap harus memberi suara `ADD`. Jumlah suara yang dibutuhkan dan perintahnya dicetak di akhir.
+- Tidak ada daftar peer yang diisi manual. Node menemukan validator lewat DNS seed di `deployments/dnsseed.env` (bagian 5), dan seed **harus memuat semua** validator genesis saat ini karena validator genesis tidak punya URL di chain.
+- Variabel lain: `HTTP_PORT` (9000), `NODE_API_KEY` (`dev-node-key`), `DNSSEED_FILE` (`deployments/dnsseed.env`), `DNS_SEEDS`, `DNS_RESOLVER`, `DNS_SEED_PORTS`, `GENESIS_FILE`, `ORGANIZATION`, `DATA_DIR` (`data/validator-<id>`), `NO_APPLY=1` (hanya jadi observer), `YES=1` (lewati konfirmasi), `SYNC_TIMEOUT_SECS` (180).
+- Pendaftaran langsung mempromosikan node Anda menjadi validator aktif tanpa perlu voting dari operator lain.
 - Key disimpan di `DATA_DIR/identity.env` (izin 600). Cadangkan dan jangan dibagikan. `DATA_DIR/node.env` hanya catatan nilai terakhir dan bukan untuk di-source.
 
 ## Jalan pintas lintas-OS: Docker (Linux, macOS, Windows)
@@ -59,17 +57,17 @@ Skrip yang sama tersedia sebagai image Docker, jadi satu-satunya syarat adalah D
 docker build -f deployments/Dockerfile --target validator -t join-validator .
 ```
 
-**2. Jalankan pertama kali, interaktif** (skrip menanyakan ID node, `NODE_API_KEY`, server DNS seed, port node, alamat publik, organisasi, genesis):
+**2. Jalankan pertama kali, interaktif** (skrip menanyakan ID node, port, `NODE_API_KEY`, alamat publik, organisasi, genesis; DNS seed otomatis memakai `/app/deployments/dnsseed.env`):
 ```bash
 docker run -it --name validator -v validator-data:/data -p 9000:9000 join-validator
 ```
 Di Linux tambahkan `--add-host=host.docker.internal:host-gateway` kalau DNS seed berada di mesin yang sama dengan Docker ini.
 
 - **Alamat publik** harus alamat yang bisa dijangkau validator lain, yaitu IP LAN mesin ini dan port yang dipublikasikan, misalnya `http://192.168.1.20:9000`. Dari dalam container, IP container tidak berguna sehingga skrip sengaja tidak menebaknya. Cari IP: macOS `ipconfig getifaddr en0`, Linux `hostname -I`, Windows `ipconfig`.
-- **DNS seed** diisi `host:port` server `dnsseed` yang menjangkau semua validator (bagian 5.1). Dari dalam container jangan pakai `127.0.0.1`; pakai IP LAN seed atau `host.docker.internal`.
+- **DNS seed** otomatis membaca `deployments/dnsseed.env`. Jika perlu override di container (mis. di `dnsseed.env` masih `127.0.0.1`), timpa dengan `-e DNS_RESOLVER=<ip-lan-seed>:15353 -e DNS_SEED_PORTS=9001,9002,9003`.
 - **Genesis** default adalah `deployments/genesis.json` yang ikut di image. Untuk genesis lain: `-v "$PWD/genesis.json:/genesis.json:ro" -e GENESIS_FILE=/genesis.json`.
 
-Setelah pendaftaran terkirim, skrip mencetak jumlah suara yang dibutuhkan dan perintah voting untuk validator lain, lalu menahan container di foreground sambil menampilkan log node.
+Setelah pendaftaran ter-commit, node langsung aktif sebagai validator dan skrip menahan container di foreground sambil menampilkan log node.
 
 **3. Jalankan seterusnya di latar belakang.** Konfigurasi dan identitas tersimpan di volume `validator-data`, jadi tidak ditanyakan lagi:
 ```bash
@@ -238,9 +236,9 @@ Tambahkan ke `my-node.env`:
 NODE_ID=lembaga-y
 NODE_PRIVATE_KEY=<dari keygen>
 ```
-`NODE_ID` harus sama persis dengan yang dipakai `keygen`. Restart node, lalu pastikan masih sinkron (bagian 4.4). Node masih observer sampai disetujui.
+`NODE_ID` harus sama persis dengan yang dipakai `keygen`. Restart node, lalu pastikan masih sinkron (bagian 4.4). Node masih observer sampai transaksi join di bawah ter-commit.
 
-### 6.3 Daftar (tx on-chain)
+### 6.3 Daftar & Langsung Aktif (tx on-chain)
 
 ```bash
 K='X-Node-Key: dev-node-key'
@@ -248,36 +246,31 @@ curl -s -H "$K" -H 'Content-Type: application/json' \
   -X POST http://localhost:9000/internal/validators/apply \
   -d '{"url":"http://<alamat-publik>:9000","organization":"Lembaga Y"}'
 ```
-Node menandatangani permintaan dengan `NODE_PRIVATE_KEY`, lalu menyiarkannya ke validator. Respons `202` dengan `tx_hash` berarti diterima. Dalam beberapa detik, Anda muncul di `applications`:
+Node menandatangani permintaan dengan `NODE_PRIVATE_KEY`, lalu menyiarkannya ke validator. Respons `202` dengan `tx_hash` berarti diterima. Begitu transaksi masuk blok, validator baru langsung masuk ke `validators` dan aktif pada **blok berikutnya** tanpa perlu voting `ADD`.
 
-```bash
-curl -s -H "$K" localhost:9000/p2p/validators | jq '.data.applications'
-```
 `url` harus alamat yang bisa dijangkau validator lain. Alamat ini tercatat permanen di chain.
 
-### 6.4 Minta voting dari validator yang ada
+### 6.4 Mengeluarkan Validator (Opsional — Voting Mayoritas `REMOVE`)
 
-Operator validator aktif menjalankan ini di node mereka sendiri (cukup sampai ambang di bawah tercapai):
+Untuk mengeluarkan validator yang bermasalah atau offline, operator validator aktif memberikan suara `REMOVE` di node masing-masing (ambang mayoritas `⌊N/2⌋+1`):
 
 ```bash
 curl -s -H "X-Node-Key: <key-node-mereka>" -H 'Content-Type: application/json' \
   -X POST http://<node-mereka>/internal/validators/vote \
-  -d '{"candidate_id":"lembaga-y","action":"ADD"}'
+  -d '{"candidate_id":"lembaga-y","action":"REMOVE"}'
 ```
 
-Ambang persetujuan adalah `⌊N/2⌋+1` dari validator saat ini:
-
-| Validator aktif (N) | Suara ADD yang dibutuhkan |
+| Validator aktif (N) | Suara REMOVE yang dibutuhkan |
 |---|---|
 | 3 | 2 |
 | 4 | 3 |
 | 5 | 3 |
 
-Aksi lain: `REJECT` (membuang pendaftaran) dan `REMOVE` (mengeluarkan validator yang sudah anggota). Satu validator hanya bisa memilih sekali per kandidat dan aksi (`GOV_DUPLICATE_VOTE`), dan pemohon tidak bisa memilih dirinya sendiri (`GOV_SIGNER_NOT_VALIDATOR`).
+Satu validator hanya bisa memilih sekali per kandidat dan aksi (`GOV_DUPLICATE_VOTE`), dan non-validator tidak bisa memberi suara (`GOV_SIGNER_NOT_VALIDATOR`).
 
 ### 6.5 Verifikasi
 
-Setelah suara cukup, perubahan berlaku mulai **blok berikutnya**:
+Setelah transaksi join ter-commit di blok H, perubahan berlaku mulai **blok H+1**:
 
 ```bash
 curl -s -H "$K" localhost:9000/p2p/validators | jq '.data | {quorum, validators: [.validators[].id], slot_leader}'

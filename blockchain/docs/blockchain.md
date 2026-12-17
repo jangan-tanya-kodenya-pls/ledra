@@ -30,7 +30,7 @@ Sistem ini adalah **custom Go permissioned blockchain** (Proof-of-Authority deng
 | REST API Gateway | `api-gateway` | Non-validator Signer | `PROJECT_CREATED`, `MILESTONE_PROGRESS_UPDATED`, `DOCUMENT_REGISTERED`, `DISBURSEMENT_REQUESTED`, `PROJECT_FROZEN`, `PROJECT_UNFROZEN`, `CITIZEN_REPORT_FILED` |
 | Payment Worker | `payment-orchestrator` | Non-validator Signer | `PAYMENT_STATUS_RECORDED` |
 
-> **Catatan Governance:** Validator set bersifat dinamis di chain (berawal dari 3 validator di `genesis.json`). Lembaga baru dapat mendaftar (`VALIDATOR_JOIN_REQUESTED`) dan disetujui/ditolak/dikeluarkan (`VALIDATOR_VOTE`) melalui API internal node (`/internal/validators/*`). `[TODO/INCOMPLETE]` Saat ini belum ada endpoint REST API Gateway (`:8080`) untuk mutasi governance validator; hanya tersedia endpoint read-only `GET /api/v1/explorer/validators`.
+> **Catatan Governance:** Validator set bersifat dinamis di chain (berawal dari 3 validator di `genesis.json`). Lembaga baru dapat langsung bergabung menjadi validator lewat `VALIDATOR_JOIN_REQUESTED` (`/internal/validators/apply`) tanpa persetujuan voting, sedangkan pengeluaran validator dilakukan dengan mayoritas suara `REMOVE` lewat `VALIDATOR_VOTE` (`/internal/validators/vote`). `[TODO/INCOMPLETE]` Saat ini belum ada endpoint REST API Gateway (`:8080`) untuk mutasi governance validator; hanya tersedia endpoint read-only `GET /api/v1/explorer/validators`.
 
 ---
 
@@ -49,7 +49,7 @@ Sumber: `internal/blockchain/transaction.go`, `internal/blockchain/validatorset.
 | `PROJECT_FROZEN` | `api-gateway` | `AUDITOR` | `project_id, reason` | `""` |
 | `PROJECT_UNFROZEN` | `api-gateway` | `AUDITOR` | `project_id, reason` | `""` |
 | `CITIZEN_REPORT_FILED` | `api-gateway` | `PUBLIC` | `report_id, project_id, category, content_hash, photo_hash` | `""` |
-| `VALIDATOR_JOIN_REQUESTED` | Self-signed (`validator_id == signer`) | `SYSTEM` | `validator_id, public_key, url, organization` | `"VALIDATOR_APPLIED"` |
+| `VALIDATOR_JOIN_REQUESTED` | Self-signed (`validator_id == signer`) | `SYSTEM` | `validator_id, public_key, url, organization` | `"VALIDATOR_ADDED"` |
 | `VALIDATOR_VOTE` | Validator aktif | `SYSTEM` | `candidate_id, action` (`ADD` \| `REJECT` \| `REMOVE`) | `"VALIDATOR_ADDED"` / `"VALIDATOR_APPLICATION_REJECTED"` / `"VALIDATOR_REMOVED"` (saat kuorum tercapai) |
 
 ---
@@ -92,8 +92,8 @@ Dieksekusi berurutan pada `applyDisbursementRequested`. Aturan `R00`, `R01`, dan
 | `PAYMENT_STATUS_RECORDED` | `payment_id` ada; `status` valid; transisi lolos `CanTransitionPaymentStatus` | `ERR_INVALID_PAYLOAD`, `ERR_PAYMENT_NOT_FOUND`, `ERR_INVALID_STATUS`, `ERR_INVALID_TRANSITION` |
 
 ### 3.3 Aturan Governance Validator (`internal/blockchain/validatorset.go`)
-- `VALIDATOR_JOIN_REQUESTED`: `validator_id` cocok `[A-Za-z0-9._-]{1,64}` dan `== tx.signer`; `url` absolute `http(s)`; ID belum menjadi member/applicant dan belum pernah dipakai public key lain (`GOV_INVALID_PAYLOAD`, `GOV_ALREADY_MEMBER`, `GOV_ALREADY_APPLIED`, `GOV_ID_TAKEN`).
-- `VALIDATOR_VOTE`: signer adalah validator aktif (`GOV_SIGNER_NOT_VALIDATOR`); untuk `ADD`/`REJECT` harus ada di `applications` (`GOV_NO_APPLICATION`); untuk `REMOVE` harus member (`GOV_NOT_MEMBER`) dan bukan validator terakhir (`GOV_LAST_VALIDATOR`); 1 suara per validator per `(action, candidate_id)` (`GOV_DUPLICATE_VOTE`). Perubahan berlaku di **block berikutnya** (`H+1`).
+- `VALIDATOR_JOIN_REQUESTED`: `validator_id` cocok `[A-Za-z0-9._-]{1,64}` dan `== tx.signer`; `url` absolute `http(s)`; ID belum menjadi member dan belum pernah dipakai public key lain (`GOV_INVALID_PAYLOAD`, `GOV_ALREADY_MEMBER`, `GOV_ID_TAKEN`). Saat ter-commit di blok H, kandidat **langsung masuk ke `validators` aktif** (`EventValidatorAdded`) dan berlaku mulai **block berikutnya** (`H+1`).
+- `VALIDATOR_VOTE`: signer adalah validator aktif (`GOV_SIGNER_NOT_VALIDATOR`); untuk `REMOVE` harus member (`GOV_NOT_MEMBER`) dan bukan validator terakhir (`GOV_LAST_VALIDATOR`); untuk `ADD`/`REJECT` (backward-compatibility jika ada antrean lama) harus ada di `applications` (`GOV_NO_APPLICATION`); 1 suara per validator per `(action, candidate_id)` (`GOV_DUPLICATE_VOTE`). Perubahan berlaku di **block berikutnya** (`H+1`).
 
 ### 3.4 Invariant Keuangan On-Chain
 Di setiap block committed, smart contract menjaga invariant:

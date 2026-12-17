@@ -52,7 +52,8 @@ func TestValidatorGovernanceJoinApproveRemoveAndReplay(t *testing.T) {
 	}
 	set := chain.Validators()
 
-	// 1. Anyone can apply: the join request is self-signed. An unknown key cannot vote yet.
+	// 1. Anyone can join directly: the join request is self-signed and adds the validator immediately.
+	// An unknown key still cannot vote before joining.
 	join := gov(blockchain.TxValidatorJoinRequested, "lembaga-x", blockchain.ValidatorJoinPayload{
 		ValidatorID: "lembaga-x", PublicKey: blockchain.EncodePublicKey(xPub),
 		URL: "https://x.example:9000", Organization: "Lembaga X",
@@ -61,22 +62,18 @@ func TestValidatorGovernanceJoinApproveRemoveAndReplay(t *testing.T) {
 	require.Error(t, chain.Validator().ValidateTxStateless(vote("lembaga-x", blockchain.VoteAdd), now, nil, nil))
 
 	blk := commit("node1", []string{"node1", "node2"}, join)
-	assert.Equal(t, blockchain.EventValidatorApplied, blk.Receipts[0].Event)
-	assert.False(t, set.IsMember("lembaga-x"))
-	assert.Len(t, set.Snapshot().Applications, 1)
-
-	// 2. One approval is not a majority; the applicant cannot approve itself; double votes are rejected.
-	blk = commit("node1", []string{"node1", "node2"},
-		vote("node1", blockchain.VoteAdd), vote("lembaga-x", blockchain.VoteAdd), vote("node1", blockchain.VoteAdd))
-	assert.Equal(t, blockchain.ReceiptAccepted, blk.Receipts[0].Status)
-	assert.Equal(t, []string{blockchain.CodeGovNotValidator}, blk.Receipts[1].Codes)
-	assert.Equal(t, []string{blockchain.CodeGovDuplicateVote}, blk.Receipts[2].Codes)
-	assert.False(t, set.IsMember("lembaga-x"))
-
-	blk = commit("node2", []string{"node1", "node2"}, vote("node2", blockchain.VoteAdd))
 	assert.Equal(t, blockchain.EventValidatorAdded, blk.Receipts[0].Event)
 	assert.True(t, set.IsMember("lembaga-x"))
 	assert.Equal(t, 3, set.Quorum(), "4 validators -> majority 3")
+	assert.Empty(t, set.Snapshot().Applications)
+
+	// 2. Re-joining while already a member is rejected.
+	rejoin := gov(blockchain.TxValidatorJoinRequested, "lembaga-x", blockchain.ValidatorJoinPayload{
+		ValidatorID: "lembaga-x", PublicKey: blockchain.EncodePublicKey(xPub),
+		URL: "https://x.example:9000", Organization: "Lembaga X",
+	})
+	blk = commit("node1", []string{"node1", "node2", "node3"}, rejoin)
+	assert.Equal(t, []string{blockchain.CodeGovAlreadyMember}, blk.Receipts[0].Codes)
 
 	// 3. From the next block on, 2 votes are no longer a quorum; the new validator may propose and vote.
 	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
@@ -91,12 +88,18 @@ func TestValidatorGovernanceJoinApproveRemoveAndReplay(t *testing.T) {
 	cand.Signatures = append(cand.Signatures, xVote)
 	require.NoError(t, chain.CommitBlock(ctx, cand, blockchain.ValidateCommit, now+500))
 
-	// 4. A majority can remove a validator again.
+	// 4. A majority can remove a validator (duplicate votes are rejected), and an ex-member cannot vote.
 	blk = commit("node1", []string{"node1", "node2", "node3"},
-		vote("node1", blockchain.VoteRemove), vote("node2", blockchain.VoteRemove), vote("node3", blockchain.VoteRemove))
-	assert.Equal(t, blockchain.EventValidatorRemoved, blk.Receipts[2].Event)
+		vote("node1", blockchain.VoteRemove), vote("node1", blockchain.VoteRemove),
+		vote("node2", blockchain.VoteRemove), vote("node3", blockchain.VoteRemove))
+	assert.Equal(t, blockchain.ReceiptAccepted, blk.Receipts[0].Status)
+	assert.Equal(t, []string{blockchain.CodeGovDuplicateVote}, blk.Receipts[1].Codes)
+	assert.Equal(t, blockchain.EventValidatorRemoved, blk.Receipts[3].Event)
 	assert.False(t, set.IsMember("lembaga-x"))
 	assert.Equal(t, 2, set.Quorum())
+
+	blk = commit("node1", []string{"node1", "node2"}, vote("lembaga-x", blockchain.VoteRemove))
+	assert.Equal(t, []string{blockchain.CodeGovNotValidator}, blk.Receipts[0].Codes)
 
 	// 5. Re-applying under the same id with another key is refused.
 	_, otherPriv, err := blockchain.GenerateKeyPair()

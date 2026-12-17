@@ -4,12 +4,12 @@ Prototype **permissioned blockchain** berbasis Go (`1.27`) untuk mencatat, memva
 
 ## Fitur Utama
 
-- **Validator Terbuka dengan Persetujuan (PoA dinamis):** awalnya 3 validator dari genesis. Siapa pun (lembaga lain) bisa mendaftar menjadi validator lewat transaksi on-chain, dan resmi masuk setelah disetujui mayoritas validator aktif. Leader bergiliran (round-robin) sehingga matinya satu node tidak menghentikan chain. Vote mayoritas, SHA-256, Ed25519, sinkronisasi otomatis, dan deteksi fork.
+- **Validator Terbuka (PoA dinamis):** awalnya 3 validator dari genesis. Lembaga lain dapat langsung bergabung menjadi validator lewat transaksi on-chain (`VALIDATOR_JOIN_REQUESTED`), dan validator dapat dikeluarkan lewat voting mayoritas (`REMOVE`). Leader bergiliran (round-robin) sehingga matinya satu node tidak menghentikan chain. Vote mayoritas, SHA-256, Ed25519, sinkronisasi otomatis, dan deteksi fork.
 - **Jaringan Multi-Lembaga ala Bitcoin:** validator dikelola lembaga berbeda (terdaftar di genesis), siapa pun bisa menjalankan **observer full node** yang memverifikasi seluruh chain. Peer discovery hanya lewat DNS seed `seed.lokal.test` (service `dnsseed/`, tanpa daftar peer manual atau gossip). Lihat [docs/architecture.md](docs/architecture.md#jaringan-node-multi-lembaga--peer-discovery).
 - **Ledger Append-Only:** raw block disimpan sebagai `BYTEA` di PostgreSQL 17 dengan trigger `BEFORE UPDATE OR DELETE` dan `BEFORE TRUNCATE` yang menolak mutasi data.
 - **Smart Contract Deterministik (Go Native):** 14 aturan validasi pencairan (`R00–R13`) meliputi cek pagu, batas termin, urutan termin, progress fisik, kelengkapan dokumen, kesesuaian rekening kontraktor, anti-duplikasi invoice & termin, serta status freeze proyek.
 - **Payment Orchestration Idempotent:** worker stateless membaca state committed, mengirim transfer dengan `Idempotency-Key = payment_id`, menangani retry eksponensial (5xx/timeout tidak pernah dianggap `FAILED`), dan rekonsiliasi status `PENDING`/`UNKNOWN` via inquiry bank.
-- **REST API Lengkap (26 Endpoint):** autentikasi JWT HS256 (`ADMIN`, `AUDITOR`), upload & verifikasi SHA-256 dokumen, idempotency API, laporan warga dengan rate-limit per IP, QR code proyek, masking nomor rekening publik, serta Explorer & Audit Trail.
+- **REST API Lengkap (29 Endpoint):** autentikasi JWT HS256 (`ADMIN`, `AUDITOR`), upload & verifikasi SHA-256 dokumen, idempotency API, laporan warga dengan rate-limit per IP, QR code proyek, masking nomor rekening publik, serta Explorer & Audit Trail.
 
 ---
 

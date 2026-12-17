@@ -24,7 +24,7 @@ COPY scripts/join-validator.sh /app/scripts/join-validator.sh
 
 RUN mkdir -p /data && chown -R app:app /app /data
 
-ENV IN_DOCKER=1 FOREGROUND=1 SKIP_BUILD=1 DATA_DIR=/data HTTP_PORT=9000
+ENV IN_DOCKER=1 FOREGROUND=1 SKIP_BUILD=1 DATA_DIR=/data HTTP_PORT=9000 DNSSEED_FILE=/app/deployments/dnsseed.env
 USER app
 VOLUME /data
 EXPOSE 9000

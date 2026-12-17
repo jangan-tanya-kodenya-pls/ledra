@@ -107,8 +107,8 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 		return fmt.Errorf("CHAIN_ID %q does not match genesis chain_id %q", cfg.ChainID, genesis.ChainID)
 	}
 
-	// NODE_PRIVATE_KEY is optional: without it the node is an observer; with it the node can apply to
-	// become a validator and starts voting/proposing once the validator set approves it.
+	// NODE_PRIVATE_KEY is optional: without it the node is an observer; with it the node can join
+	// as a validator directly via /internal/validators/apply and starts voting/proposing next block.
 	var privKey ed25519.PrivateKey
 	if cfg.NodePrivateKey != "" {
 		if privKey, err = blockchain.DecodePrivateKeySeed(cfg.NodePrivateKey); err != nil {
@@ -334,7 +334,7 @@ func (a *NodeApp) handleGetValidators(c *gin.Context) {
 	})
 }
 
-// handleValidatorApply lets this node's operator apply for a validator seat (signed with NODE_PRIVATE_KEY).
+// handleValidatorApply lets this node's operator join the validator set immediately (self-signed with NODE_PRIVATE_KEY).
 func (a *NodeApp) handleValidatorApply(c *gin.Context) {
 	var req struct {
 		URL          string `json:"url" binding:"required"`

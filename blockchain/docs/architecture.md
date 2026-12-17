@@ -128,16 +128,15 @@ Jaringan dibuka seperti Bitcoin, tetapi tetap sesuai kebutuhan audit anggaran pe
 | **Validator** | `NODE_ID` ada di validator set on-chain + `NODE_PRIVATE_KEY` yang cocok | Membuat blok saat gilirannya, vote/tanda tangan blok (kuorum mayoritas), sinkronisasi, relay |
 | **Observer (full node)** | `NODE_ID` bebas (private key opsional) | Unduh semua blok, verifikasi hash + tanda tangan kuorum sendiri dari genesis, sajikan blok ke node lain. Tidak pernah vote |
 
-### Menjadi validator (siapa pun, dengan persetujuan)
+### Menjadi validator (langsung aktif tanpa voting persetujuan)
 
-Validator set dimulai dari `genesis.validators`, lalu berubah lewat transaksi on-chain. Siapa pun boleh mendaftar tanpa izin, seperti Bitcoin. Bedanya, kursi validator baru diberikan setelah mayoritas validator aktif menyetujui. Tanpa persetujuan, penyerang cukup menjalankan banyak node untuk menguasai mayoritas lalu mengotorisasi pencairan anggaran palsu, padahal transfer bank tidak bisa dibatalkan.
+Validator set dimulai dari `genesis.validators`, lalu bertambah/berkurang lewat transaksi on-chain. Siapa pun (yang memegang `NODE_API_KEY` atau di jaringan `P2P_PUBLIC=true`) dapat langsung bergabung menjadi validator melalui `VALIDATOR_JOIN_REQUESTED`, dan langsung aktif pada blok berikutnya tanpa menunggu voting `ADD`. Untuk mengeluarkan validator yang bermasalah/offline, mayoritas validator aktif tetap dapat melakukan voting `REMOVE`.
 
 | Transaksi | Ditandatangani oleh | Efek |
 |---|---|---|
-| `VALIDATOR_JOIN_REQUESTED` `{validator_id, public_key, url, organization}` | key calon sendiri (self-signed) | Masuk daftar `applications` |
-| `VALIDATOR_VOTE` `{candidate_id, action: ADD}` | validator aktif | Saat suara ≥ mayoritas → calon menjadi validator |
-| `VALIDATOR_VOTE` `{candidate_id, action: REJECT}` | validator aktif | Saat suara ≥ mayoritas → pendaftaran dihapus |
+| `VALIDATOR_JOIN_REQUESTED` `{validator_id, public_key, url, organization}` | key calon sendiri (self-signed) | Langsung masuk `validators` aktif (`VALIDATOR_ADDED`), berlaku mulai blok H+1 |
 | `VALIDATOR_VOTE` `{candidate_id, action: REMOVE}` | validator aktif | Saat suara ≥ mayoritas → validator dikeluarkan (minimal 1 tersisa) |
+| `VALIDATOR_VOTE` `{candidate_id, action: ADD \| REJECT}` | validator aktif | Dipertahankan untuk kompatibilitas backward (jika ada entry lama di `applications`) |
 
 Perubahan di blok H berlaku mulai blok H+1, dan kuorum dihitung ulang (`⌊N/2⌋+1`). Semua node, termasuk observer, membangun validator set yang sama dengan me-replay chain. Satu id hanya bisa dipakai oleh satu public key.
 
@@ -151,15 +150,15 @@ curl -H 'X-Node-Key: <key node sendiri>' -H 'Content-Type: application/json' \
   -d '{"url":"https://node.lembaga-x.example","organization":"Lembaga X"}'
 ```
 
-Setiap operator validator yang setuju menjalankan perintah berikut di node masing-masing:
+Setelah transaksi tersebut masuk blok H, node baru otomatis mulai vote dan mengusulkan blok pada blok H+1 tanpa perlu restart. Untuk mengeluarkan validator:
 
 ```bash
 curl -H 'X-Node-Key: <key>' -H 'Content-Type: application/json' -X POST http://<node>/internal/validators/vote \
-  -d '{"candidate_id":"lembaga-x","action":"ADD"}'
-curl -H 'X-Node-Key: <key>' http://<node>/p2p/validators     # validator, pendaftar, suara, slot_leader
+  -d '{"candidate_id":"lembaga-x","action":"REMOVE"}'
+curl -H 'X-Node-Key: <key>' http://<node>/p2p/validators     # validator, kuorum, slot_leader
 ```
 
-Node calon otomatis mulai vote dan membuat blok begitu ia melihat dirinya di validator set. Tidak perlu restart. Demo lokal: `docker compose --profile outsider up -d lembaga-x` (`deployments/env/lembaga-x.env`).
+Demo lokal: `docker compose --profile outsider up -d lembaga-x` (`deployments/env/lembaga-x.env`).
 
 ### Leader bergiliran & keamanan konsensus
 

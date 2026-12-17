@@ -396,18 +396,12 @@ func TestOutsiderAppliesGetsApprovedAndProposes(t *testing.T) {
 		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
 	}
 
-	// 1. The outsider applies; its node relays the signed join request to the validators.
+	// 1. The outsider joins directly; its node relays the signed join request and becomes a validator on commit.
 	operatorPost(outsider.Router, "/internal/validators/apply", `{"url":"http://lembaga-x","organization":"Lembaga X"}`)
 	require.NoError(t, cluster.nodes["node1"].Consensus.ProduceBlockOnce(ctx))
-
-	// 2. Operators of node1 and node2 approve -> majority of 3.
-	vote := `{"candidate_id":"lembaga-x","action":"ADD"}`
-	operatorPost(cluster.nodes["node1"].Router, "/internal/validators/vote", vote)
-	operatorPost(cluster.nodes["node2"].Router, "/internal/validators/vote", vote)
-	require.NoError(t, cluster.nodes["node3"].Consensus.ProduceBlockOnce(ctx))
 	require.True(t, cluster.nodes["node1"].Chain.Validators().IsMember("lembaga-x"))
 
-	// 3. The outsider syncs, sees itself in the validator set, and proposes the next block itself.
+	// 2. The outsider syncs, sees itself in the validator set, and proposes the next block itself.
 	outsider.Consensus.SyncOnce(ctx)
 	require.True(t, outsider.Consensus.IsValidator())
 
@@ -416,7 +410,7 @@ func TestOutsiderAppliesGetsApprovedAndProposes(t *testing.T) {
 	require.NoError(t, outsider.Consensus.ProduceBlockOnce(ctx))
 
 	head := cluster.nodes["node1"].Chain.Head()
-	assert.Equal(t, uint64(3), head.Height)
+	assert.Equal(t, uint64(2), head.Height)
 	assert.Equal(t, "lembaga-x", head.Proposer)
 	assert.Equal(t, head.Hash, outsider.Chain.Head().Hash)
 	assert.GreaterOrEqual(t, len(head.Signatures), 3, "quorum is now 3 of 4")

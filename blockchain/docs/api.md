@@ -1511,7 +1511,7 @@ Referensi seluruh **29 endpoint** REST API Gateway (`http://localhost:8080`) ber
 
 ### 7.6 `GET /api/v1/explorer/validators`
 - **Auth / Role:** Public
-- **Deskripsi:** Mengambil snapshot validator set on-chain: `quorum`, `validators` aktif, pendaftar `applications`, suara `votes` (`"ACTION:candidate_id" -> voter_ids[]`), dan `slot_leader` saat ini.
+- **Deskripsi:** Mengambil snapshot validator set on-chain: `quorum`, `validators` aktif, `applications` (umumnya kosong `[]` karena join langsung menjadi validator), `votes`, dan `slot_leader` saat ini.
 
 **Parameters:** Tidak ada.
 
@@ -1534,19 +1534,8 @@ Referensi seluruh **29 endpoint** REST API Gateway (`http://localhost:8080`) ber
         "public_key": "U8ZgKvar/v+yTlwqoz0ldRfoIZBywUyis66O0RWVgoo="
       }
     ],
-    "applications": [
-      {
-        "id": "lembaga-x",
-        "public_key": "A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0U1V=",
-        "url": "http://lembaga-x:9000",
-        "organization": "Lembaga X"
-      }
-    ],
-    "votes": {
-      "ADD:lembaga-x": [
-        "node1"
-      ]
-    },
+    "applications": [],
+    "votes": {},
     "slot_leader": "node2"
   },
   "error": null
