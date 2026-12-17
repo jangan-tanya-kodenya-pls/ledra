@@ -21,7 +21,7 @@ import {
   faUserTie,
   faEyeSlash,
 } from "@fortawesome/free-solid-svg-icons";
-import type { CitizenReport, Milestone, Paged, Payment, Project, ProjectDocument, TxLocation } from "@/lib/types";
+import type { Milestone, Payment, Project, ProjectDocument, ProjectReportsResponse, TxLocation } from "@/lib/types";
 import { cn, formatDate, formatRupiah, percent } from "@/lib/format";
 import { useApi } from "@/hooks/useApi";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -67,7 +67,7 @@ export function ProjectDetail() {
   const project = useApi<Project>(`/projects/${id}`, { refreshInterval: 4000 });
   const documents = useApi<ProjectDocument[]>(`/projects/${id}/documents`, { refreshInterval: 8000 });
   const payments = useApi<Payment[]>(`/projects/${id}/payments`, { refreshInterval: 3000 });
-  const reports = useApi<Paged<CitizenReport>>(`/projects/${id}/reports`, { query: { limit: 50 }, refreshInterval: 10000 });
+  const reports = useApi<ProjectReportsResponse>(`/projects/${id}/reports`, { query: { limit: 50 }, refreshInterval: 10000 });
 
   const [tab, setTab] = useState<Tab>("milestones");
   const [modal, setModal] = useState<ModalState>(null);

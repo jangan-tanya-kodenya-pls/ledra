@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
-import { api, TOKEN_STORAGE_KEY } from "@/lib/api";
+import { AUTH_CHANGE_EVENT, authApi, clearStoredSession, TOKEN_STORAGE_KEY } from "@/lib/api";
 import type { LoginResponse, Role } from "@/lib/types";
 
 interface Session {
@@ -26,27 +26,39 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /* localStorage-backed session store (shared across tabs via the "storage" event). */
-const LOCAL_EVENT = "ja-auth-change";
-
 function subscribe(onChange: () => void) {
   const onStorage = (e: StorageEvent) => {
     if (e.key === TOKEN_STORAGE_KEY) onChange();
   };
   window.addEventListener("storage", onStorage);
-  window.addEventListener(LOCAL_EVENT, onChange);
+  window.addEventListener(AUTH_CHANGE_EVENT, onChange);
   return () => {
     window.removeEventListener("storage", onStorage);
-    window.removeEventListener(LOCAL_EVENT, onChange);
+    window.removeEventListener(AUTH_CHANGE_EVENT, onChange);
   };
 }
 
-const readRaw = () => window.localStorage.getItem(TOKEN_STORAGE_KEY);
+const readRaw = () => {
+  const raw = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw) as Partial<Session>;
+    if (!s.token) return null;
+    if (s.expires_at && new Date(s.expires_at).getTime() <= Date.now()) return null;
+    return raw;
+  } catch {
+    return null;
+  }
+};
 const readRawServer = () => null;
 
 function writeSession(s: Session | null) {
-  if (s) window.localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(s));
-  else window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-  window.dispatchEvent(new Event(LOCAL_EVENT));
+  if (s) {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify(s));
+    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+  } else {
+    clearStoredSession();
+  }
 }
 
 const noopSubscribe = () => () => {};
@@ -74,11 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [session]);
 
   const login = useCallback(async (username: string, password: string) => {
-    const res = await api<LoginResponse>("/auth/login", {
-      method: "POST",
-      body: { username, password },
-      anonymous: true,
-    });
+    const res: LoginResponse = await authApi.login({ username, password });
     const s: Session = { token: res.token, role: res.role, expires_at: res.expires_at, username };
     writeSession(s);
     return s;

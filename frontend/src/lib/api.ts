@@ -1,19 +1,37 @@
 import type { ApiErrorBody, Envelope } from "./types";
 
 export const TOKEN_STORAGE_KEY = "ja.auth";
+export const AUTH_CHANGE_EVENT = "ja-auth-change";
+
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080").replace(/\/+$/, "");
+export const API_BASE_URL = API_URL;
+export const API_PREFIX = `${API_URL}/api/v1`;
 
 /** Error thrown for non-2xx responses or envelopes carrying an error. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly details?: unknown;
+  readonly requestId?: string;
 
-  constructor(status: number, body: ApiErrorBody) {
+  constructor(status: number, body: ApiErrorBody, requestId?: string) {
     super(body.message || body.code);
     this.name = "ApiError";
     this.status = status;
     this.code = body.code;
     this.details = body.details;
+    this.requestId = requestId;
+  }
+}
+
+/** Clears the stored JWT session and notifies AuthProvider subscribers. */
+export function clearStoredSession(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+  } catch {
+    // Ignore storage errors (e.g. private browsing restrictions).
   }
 }
 
@@ -32,21 +50,24 @@ export function readStoredToken(): string | null {
   }
 }
 
-type Query = Record<string, string | number | boolean | undefined | null>;
+export type QueryParams = Record<string, string | number | boolean | undefined | null>;
 
 export interface RequestOptions {
   method?: "GET" | "POST";
-  query?: Query;
+  query?: QueryParams;
   /** Plain object is sent as JSON; FormData is sent as multipart. */
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
   /** Skip the Authorization header even when logged in. */
   anonymous?: boolean;
+  /** Request root path directly (e.g. /healthz, /readyz) without the /api/v1 prefix. */
+  rawPath?: boolean;
 }
 
-function buildUrl(path: string, query?: Query): string {
-  const url = path.startsWith("/") ? `/api/v1${path}` : `/api/v1/${path}`;
+function buildUrl(path: string, query?: QueryParams, rawPath?: boolean): string {
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  const url = rawPath ? `${API_URL}${normalized}` : `${API_PREFIX}${normalized}`;
   if (!query) return url;
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(query)) {
@@ -56,7 +77,7 @@ function buildUrl(path: string, query?: Query): string {
   return qs ? `${url}?${qs}` : url;
 }
 
-/** Calls the API gateway through the Next.js rewrite and unwraps the {data, error} envelope. */
+/** Calls the API gateway directly at API_URL and unwraps the {data, error} envelope. */
 export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json", ...opts.headers };
   const token = opts.anonymous ? null : readStoredToken();
@@ -72,7 +93,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
 
   let res: Response;
   try {
-    res = await fetch(buildUrl(path, opts.query), {
+    res = await fetch(buildUrl(path, opts.query, opts.rawPath), {
       method: opts.method ?? (body ? "POST" : "GET"),
       headers,
       body,
@@ -85,6 +106,12 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
       code: "ERR_NETWORK",
       message: "Tidak dapat terhubung ke API gateway. Pastikan backend berjalan.",
     });
+  }
+
+  const requestId = res.headers.get("X-Request-ID") ?? undefined;
+
+  if (res.status === 401 && token) {
+    clearStoredSession();
   }
 
   let envelope: Envelope<T> | null = null;
@@ -101,6 +128,7 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
         code: res.status === 404 ? "ERR_NOT_FOUND" : "ERR_HTTP",
         message: `Permintaan gagal (HTTP ${res.status})`,
       },
+      requestId,
     );
   }
   return envelope?.data as T;
@@ -111,22 +139,46 @@ export async function downloadFile(path: string, fallbackName: string): Promise<
   const headers: Record<string, string> = {};
   const token = readStoredToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`/api/v1${path}`, { headers, cache: "no-store" });
+
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  let res: Response;
+  try {
+    res = await fetch(`${API_PREFIX}${normalized}`, { headers, cache: "no-store" });
+  } catch (err) {
+    if ((err as Error).name === "AbortError") throw err;
+    throw new ApiError(0, {
+      code: "ERR_NETWORK",
+      message: "Tidak dapat terhubung ke API gateway. Pastikan backend berjalan.",
+    });
+  }
+
+  const requestId = res.headers.get("X-Request-ID") ?? undefined;
+
+  if (res.status === 401 && token) {
+    clearStoredSession();
+  }
+
   if (!res.ok) {
     let body: ApiErrorBody = { code: "ERR_HTTP", message: `Unduhan gagal (HTTP ${res.status})` };
     try {
       const env = (await res.json()) as Envelope<unknown>;
       if (env.error) body = env.error;
-    } catch {}
-    throw new ApiError(res.status, body);
+    } catch {
+      // Non-JSON error body.
+    }
+    throw new ApiError(res.status, body, requestId);
   }
+
   const disposition = res.headers.get("Content-Disposition") ?? "";
-  const match = /filename="([^"]+)"/.exec(disposition);
+  const quoted = /filename="([^"]+)"/.exec(disposition);
+  const unquoted = !quoted ? /filename=([^;\s]+)/.exec(disposition) : null;
+  const filename = quoted?.[1] ?? unquoted?.[1] ?? fallbackName;
+
   const blob = await res.blob();
   const href = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = href;
-  a.download = match?.[1] ?? fallbackName;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -146,3 +198,5 @@ export async function sha256File(file: File): Promise<string> {
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
+
+export * from "./endpoints";

@@ -1,6 +1,14 @@
 export const APP_NAME = "Jejak Anggaran";
 export const APP_TAGLINE = "Transparansi pencairan anggaran pemerintah berbasis blockchain";
 
+/** Backend operational limits matching deployments/env/api.env and internal/config/config.go. */
+export const MAX_UPLOAD_MB = 10;
+export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
+export const CITIZEN_RATE_PER_MIN = 5;
+export const TX_WAIT_TIMEOUT_MS = 10_000;
+export const ALLOWED_DOCUMENT_MIMES = ["application/pdf", "image/jpeg", "image/png"] as const;
+export const ALLOWED_REPORT_PHOTO_MIMES = ["image/jpeg", "image/png"] as const;
+
 export const DOC_TYPES = [
   "CONTRACT",
   "INVOICE",
@@ -133,6 +141,15 @@ export const ERROR_LABEL: Record<string, string> = {
   ERR_IDEMPOTENCY_CONFLICT: "Idempotency-Key sudah dipakai untuk permintaan berbeda.",
   ERR_DUPLICATE_TX: "Transaksi duplikat.",
   ERR_DUPLICATE_NONCE: "Nonce transaksi duplikat.",
+  ERR_CONFLICT: "Terjadi konflik konsensus pada node.",
+  ERR_CHAIN_ID_MISMATCH: "Chain ID transaksi tidak sesuai dengan genesis node.",
+  ERR_UNKNOWN_SIGNER: "Penanda tangan transaksi tidak terdaftar.",
+  ERR_SIGNER_NOT_ALLOWED: "Penanda tangan tidak diizinkan untuk tipe transaksi ini.",
+  ERR_HASH_MISMATCH: "Hash transaksi tidak cocok dengan isi transaksi.",
+  ERR_BAD_SIGNATURE: "Tanda tangan Ed25519 transaksi tidak valid.",
+  ERR_NON_CANONICAL_PAYLOAD: "Payload transaksi tidak canonical.",
+  ERR_TX_EXPIRED: "Timestamp transaksi sudah kedaluwarsa.",
+  ERR_TX_FUTURE: "Timestamp transaksi terlalu jauh di masa depan.",
   ERR_FILE_TOO_LARGE: "Ukuran file melebihi batas.",
   ERR_UNSUPPORTED_MEDIA: "Format file tidak didukung (hanya PDF, JPEG, PNG).",
   ERR_RATE_LIMITED: "Terlalu banyak permintaan. Coba lagi dalam satu menit.",

@@ -17,7 +17,7 @@ import {
   faMoneyCheckDollar,
   faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
-import { downloadFile, ApiError } from "@/lib/api";
+import { ApiError, documentsApi } from "@/lib/api";
 import type { CitizenReport, Milestone, Payment, Project, ProjectDocument } from "@/lib/types";
 import { DOC_TYPE_LABEL, REPORT_CATEGORY_LABEL, describeCode } from "@/lib/constants";
 import { cn, formatBytes, formatDateTime, formatRupiah } from "@/lib/format";
@@ -206,7 +206,7 @@ export function DocumentsPanel({
   const download = async (d: ProjectDocument) => {
     setDownloading(d.sha256);
     try {
-      await downloadFile(`/documents/${d.sha256}`, d.file_name);
+      await documentsApi.download(d.sha256, d.file_name);
     } catch (e) {
       toast("error", "Unduhan gagal", e instanceof ApiError ? describeCode(e.code) : String(e));
     } finally {

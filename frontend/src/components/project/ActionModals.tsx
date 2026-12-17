@@ -20,7 +20,13 @@ import {
   faSnowflake,
   faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
-import { api, ApiError, newIdempotencyKey } from "@/lib/api";
+import {
+  ApiError,
+  disbursementsApi,
+  documentsApi,
+  newIdempotencyKey,
+  projectsApi,
+} from "@/lib/api";
 import { useHashedFile } from "@/hooks/useApi";
 import type {
   DisbursementResult,
@@ -30,7 +36,15 @@ import type {
   SimulateResult,
   TxResult,
 } from "@/lib/types";
-import { DISBURSEMENT_RULES, DOC_TYPES, DOC_TYPE_LABEL, describeCode } from "@/lib/constants";
+import {
+  ALLOWED_DOCUMENT_MIMES,
+  DISBURSEMENT_RULES,
+  DOC_TYPES,
+  DOC_TYPE_LABEL,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_MB,
+  describeCode,
+} from "@/lib/constants";
 import { cn, formatBytes, formatRupiah, shortHash } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
 import { Modal } from "@/components/ui/Modal";
@@ -109,11 +123,12 @@ function ProgressModalBody({
     setError(null);
     setResult(null);
     try {
-      const r = await api<TxResult>(`/projects/${project.project_id}/milestones/${milestone.milestone_id}/progress`, {
-        method: "POST",
-        query: { wait: true },
-        body: { progress, note, evidence_hashes: evidence },
-      });
+      const r = await projectsApi.updateMilestoneProgress(
+        project.project_id,
+        milestone.milestone_id,
+        { progress, note, evidence_hashes: evidence },
+        { wait: true },
+      );
       setResult(r);
       if (r.status !== "REJECTED") {
         toast("success", "Progres diperbarui", `${milestone.name}: ${progress}%`);
@@ -236,21 +251,55 @@ function UploadDocumentModalBody({
   const haveTypes = new Set(documents.filter((d) => d.milestone_id === milestoneId).map((d) => d.doc_type));
   const duplicate = hash ? documents.find((d) => d.sha256 === hash) : undefined;
 
+  const handleFileChange = (nextFile: File | null) => {
+    setResult(null);
+    if (!nextFile) {
+      setError(null);
+      setFile(null);
+      return;
+    }
+    if (nextFile.size === 0) {
+      setError("File kosong tidak dapat diunggah.");
+      setFile(null);
+      return;
+    }
+    if (nextFile.size > MAX_UPLOAD_BYTES) {
+      setError(`Ukuran file melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
+      setFile(null);
+      return;
+    }
+    if (nextFile.type && !(ALLOWED_DOCUMENT_MIMES as readonly string[]).includes(nextFile.type)) {
+      setError("Format file tidak didukung (hanya PDF, JPEG, PNG).");
+      setFile(null);
+      return;
+    }
+    setError(null);
+    setFile(nextFile);
+  };
+
   const submit = async () => {
     if (!file) return;
+    if (file.size === 0) {
+      setError("File kosong tidak dapat diunggah.");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(`Ukuran file melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
+      return;
+    }
+    if (file.type && !(ALLOWED_DOCUMENT_MIMES as readonly string[]).includes(file.type)) {
+      setError("Format file tidak didukung (hanya PDF, JPEG, PNG).");
+      return;
+    }
     setLoading(true);
     setError(null);
     setResult(null);
     try {
-      const fd = new FormData();
-      fd.set("milestone_id", milestoneId);
-      fd.set("doc_type", docType);
-      fd.set("file", file);
-      const r = await api<TxResult>(`/projects/${project.project_id}/documents`, {
-        method: "POST",
-        query: { wait: true },
-        body: fd,
-      });
+      const r = await documentsApi.upload(
+        project.project_id,
+        { milestone_id: milestoneId, doc_type: docType, file },
+        { wait: true },
+      );
       setResult(r);
       if (r.status !== "REJECTED") {
         toast("success", "Dokumen terdaftar", `${DOC_TYPE_LABEL[docType]} · ${shortHash(r.tx_hash)}`);
@@ -320,7 +369,7 @@ function UploadDocumentModalBody({
             ))}
           </div>
         )}
-        <FileDrop file={file} onChange={setFile} />
+        <FileDrop file={file} onChange={handleFileChange} />
         {file && (
           <div className="rounded-lg bg-slate-50 p-3 text-xs">
             <p className="font-medium text-slate-600">SHA-256 (dihitung di browser)</p>
@@ -375,8 +424,9 @@ function DisbursementModalBody({
   });
   // Preselect every document registered for the milestone.
   const [hashes, setHashes] = useState<string[]>(() => docsOf(documents, initial?.milestone_id));
-  // One key per modal session: resubmitting the same request never creates a second tx.
-  const [idemKey] = useState(newIdempotencyKey);
+  // One key per submission intent: identical retries keep the same key, edited payloads rotate it.
+  const [idemKey, setIdemKey] = useState(newIdempotencyKey);
+  const [submittedPayload, setSubmittedPayload] = useState<string | null>(null);
   const [simulating, setSimulating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [sim, setSim] = useState<SimulateResult | null>(null);
@@ -412,10 +462,7 @@ function DisbursementModalBody({
     setSimulating(true);
     setError(null);
     try {
-      const r = await api<SimulateResult>(`/projects/${project.project_id}/disbursements/simulate`, {
-        method: "POST",
-        body: body(),
-      });
+      const r = await disbursementsApi.simulate(project.project_id, body());
       setSim(r);
     } catch (e) {
       setError(errText(e));
@@ -425,15 +472,19 @@ function DisbursementModalBody({
   };
 
   const submit = async () => {
+    const payload = body();
+    const serialized = JSON.stringify(payload);
+    let activeKey = idemKey;
+    if (submittedPayload !== null && submittedPayload !== serialized) {
+      activeKey = newIdempotencyKey();
+      setIdemKey(activeKey);
+    }
+    setSubmittedPayload(serialized);
+
     setSubmitting(true);
     setError(null);
     try {
-      const r = await api<DisbursementResult>(`/projects/${project.project_id}/disbursements`, {
-        method: "POST",
-        query: { wait: true },
-        headers: { "Idempotency-Key": idemKey },
-        body: body(),
-      });
+      const r = await disbursementsApi.create(project.project_id, payload, activeKey, { wait: true });
       setResult(r);
       if (r.status === "AUTHORIZED") toast("success", "Pencairan diotorisasi", "Worker akan mengirim transfer ke bank.");
       else if (r.status === "REJECTED") toast("error", "Pengajuan ditolak smart contract", "Penolakan tercatat on-chain.");
@@ -671,11 +722,10 @@ function FreezeModalBody({ open, onClose, project, onDone }: Omit<ModalBaseProps
     setLoading(true);
     setError(null);
     try {
-      const r = await api<TxResult>(`/projects/${project.project_id}/${freezing ? "freeze" : "unfreeze"}`, {
-        method: "POST",
-        query: { wait: true },
-        body: { reason: reason.trim() },
-      });
+      const payload = { reason: reason.trim() };
+      const r = freezing
+        ? await projectsApi.freeze(project.project_id, payload, { wait: true })
+        : await projectsApi.unfreeze(project.project_id, payload, { wait: true });
       setResult(r);
       if (r.status !== "REJECTED") {
         toast("success", freezing ? "Proyek dibekukan" : "Pembekuan dibuka");
@@ -744,7 +794,7 @@ export function QrModal({ open, onClose, project }: { open: boolean; onClose: ()
   if (!open) return null;
   // Only rendered after a click, so window is available.
   const publicUrl = `${window.location.origin}/p/${project.project_id}`;
-  const qrSrc = `/api/v1/projects/${project.project_id}/qr.png`;
+  const qrSrc = projectsApi.qrUrl(project.project_id);
 
   return (
     <Modal open={open} onClose={onClose} size="sm" icon={faQrcode} title="QR code proyek" subtitle="Tempel di papan proyek agar warga bisa memantau.">

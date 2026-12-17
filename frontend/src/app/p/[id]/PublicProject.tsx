@@ -135,7 +135,7 @@ export function PublicProject() {
         ) : (
           <ul className="mt-3 space-y-3">
             {recent_reports.slice(0, 5).map((r) => (
-              <li key={r.id ?? r.report_id} className="rounded-xl bg-slate-50 p-3 text-sm">
+              <li key={r.id} className="rounded-xl bg-slate-50 p-3 text-sm">
                 <p className="text-xs font-semibold text-slate-500">
                   {REPORT_CATEGORY_LABEL[r.category] ?? r.category} · {formatDate(r.created_at)}
                 </p>

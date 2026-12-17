@@ -16,9 +16,9 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
-`API_URL` dibaca oleh `next.config.ts`. Browser memanggil `/api/v1/*` di server Next.js dan
-server itu meneruskannya (rewrite) ke API gateway Go, karena gateway tidak memasang CORS. Untuk
-`next build` / `next start`, set `API_URL` **saat build**, karena rewrite ikut dibakukan ke dalam build.
+`API_URL` dibaca oleh `next.config.ts` dan diteruskan ke client sebagai `NEXT_PUBLIC_API_URL`.
+Browser memanggil endpoint REST API langsung ke `API_URL` (tanpa proxy/rewrite di server Next.js).
+Untuk `next build` / `next start`, set `API_URL` **saat build** agar nilainya ikut dibundel.
 
 ### QR code proyek
 

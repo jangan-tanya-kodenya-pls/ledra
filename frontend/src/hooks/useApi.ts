@@ -42,26 +42,32 @@ export function useApi<T>(path: string | null, options: UseApiOptions = {}): Api
   const [slot, setSlot] = useState<Slot<T>>({ key: null });
   const [tick, setTick] = useState(0);
 
-  const fetcher = useCallback(async (): Promise<{ data?: T; error?: ApiError }> => {
-    try {
-      const data = await api<T>(path as string, {
-        query: JSON.parse(queryKey),
-        headers: JSON.parse(headersKey),
-        anonymous,
-      });
-      return { data };
-    } catch (err) {
-      if (err instanceof ApiError) return { error: err };
-      return { error: new ApiError(0, { code: "ERR_INTERNAL", message: String(err) }) };
-    }
-  }, [path, queryKey, headersKey, anonymous]);
+  const fetcher = useCallback(
+    async (signal?: AbortSignal): Promise<{ data?: T; error?: ApiError; aborted?: boolean }> => {
+      try {
+        const data = await api<T>(path as string, {
+          query: JSON.parse(queryKey),
+          headers: JSON.parse(headersKey),
+          anonymous,
+          signal,
+        });
+        return { data };
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") return { aborted: true };
+        if (err instanceof ApiError) return { error: err };
+        return { error: new ApiError(0, { code: "ERR_INTERNAL", message: String(err) }) };
+      }
+    },
+    [path, queryKey, headersKey, anonymous],
+  );
 
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
+    const controller = new AbortController();
     const load = async () => {
-      const res = await fetcher();
-      if (cancelled) return;
+      const res = await fetcher(controller.signal);
+      if (cancelled || res.aborted) return;
       setSlot((prev) => ({
         key,
         data: res.error ? prev.data : res.data,
@@ -76,6 +82,7 @@ export function useApi<T>(path: string | null, options: UseApiOptions = {}): Api
       : undefined;
     return () => {
       cancelled = true;
+      controller.abort();
       if (timer) window.clearInterval(timer);
     };
   }, [key, fetcher, refreshInterval, tick]);

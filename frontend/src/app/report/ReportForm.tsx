@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowRight,
+  faBan,
   faBullhorn,
   faCircleCheck,
   faCircleExclamation,
@@ -16,18 +17,24 @@ import {
   faUserSecret,
   faScaleUnbalanced,
 } from "@fortawesome/free-solid-svg-icons";
-import { api, ApiError } from "@/lib/api";
-import type { Paged, Project, TxResult } from "@/lib/types";
-import { REPORT_CATEGORIES, REPORT_CATEGORY_HINT, REPORT_CATEGORY_LABEL, describeCode } from "@/lib/constants";
+import { ApiError, reportsApi } from "@/lib/api";
+import type { CitizenReportCreateResponse, Paged, Project } from "@/lib/types";
+import {
+  ALLOWED_REPORT_PHOTO_MIMES,
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_MB,
+  REPORT_CATEGORIES,
+  REPORT_CATEGORY_HINT,
+  REPORT_CATEGORY_LABEL,
+  describeCode,
+} from "@/lib/constants";
 import { cn } from "@/lib/format";
 import { useApi } from "@/hooks/useApi";
 import { Button, ButtonLink, Card, Field, Input, PageHeader, Select, Textarea } from "@/components/ui/primitives";
-import { Alert, Hash } from "@/components/ui/feedback";
+import { Alert, Hash, ReasonList } from "@/components/ui/feedback";
 import { FileDrop } from "@/components/ui/FileDrop";
 
 const CATEGORY_ICON = { QUALITY: faHammer, DELAY: faClock, FRAUD: faScaleUnbalanced, OTHER: faCommentDots } as const;
-
-type ReportResult = TxResult & { report_id: string; content_hash: string; photo_sha256?: string };
 
 export function ReportForm() {
   const search = useSearchParams();
@@ -38,25 +45,67 @@ export function ReportForm() {
   const [contact, setContact] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<ReportResult | null>(null);
+  const [result, setResult] = useState<CitizenReportCreateResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const list = projects.data?.items ?? [];
   // Preselect when there is only one project to choose from.
   const projectId = selectedProject || (list.length === 1 ? list[0].project_id : "");
 
+  const handlePhotoChange = (nextPhoto: File | null) => {
+    if (!nextPhoto) {
+      setError(null);
+      setPhoto(null);
+      return;
+    }
+    if (nextPhoto.size === 0) {
+      setError("File foto kosong.");
+      setPhoto(null);
+      return;
+    }
+    if (nextPhoto.size > MAX_UPLOAD_BYTES) {
+      setError(`Ukuran foto melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
+      setPhoto(null);
+      return;
+    }
+    if (nextPhoto.type && !(ALLOWED_REPORT_PHOTO_MIMES as readonly string[]).includes(nextPhoto.type)) {
+      setError("Format foto harus JPEG atau PNG.");
+      setPhoto(null);
+      return;
+    }
+    setError(null);
+    setPhoto(nextPhoto);
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (photo) {
+      if (photo.size === 0) {
+        setError("File foto kosong.");
+        return;
+      }
+      if (photo.size > MAX_UPLOAD_BYTES) {
+        setError(`Ukuran foto melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
+        return;
+      }
+      if (photo.type && !(ALLOWED_REPORT_PHOTO_MIMES as readonly string[]).includes(photo.type)) {
+        setError("Format foto harus JPEG atau PNG.");
+        return;
+      }
+    }
     setLoading(true);
     setError(null);
     try {
-      const fd = new FormData();
-      fd.set("project_id", projectId);
-      fd.set("category", category);
-      fd.set("description", description.trim());
-      if (contact.trim()) fd.set("contact", contact.trim());
-      if (photo) fd.set("photo", photo);
-      const r = await api<ReportResult>("/reports", { method: "POST", query: { wait: true }, body: fd, anonymous: true });
+      const r = await reportsApi.create(
+        {
+          project_id: projectId,
+          category,
+          description: description.trim(),
+          contact: contact.trim() || undefined,
+          photo,
+        },
+        { wait: true },
+      );
       setResult(r);
     } catch (err) {
       setError(err instanceof ApiError ? describeCode(err.code) : String(err));
@@ -73,21 +122,37 @@ export function ReportForm() {
   };
 
   if (result) {
+    const rejected = result.status === "REJECTED";
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
         <Card className="overflow-hidden">
-          <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-8 text-center text-white">
+          <div
+            className={cn(
+              "p-8 text-center text-white",
+              rejected ? "bg-gradient-to-br from-rose-500 to-red-600" : "bg-gradient-to-br from-emerald-500 to-teal-600",
+            )}
+          >
             <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/20">
-              <FontAwesomeIcon icon={faCircleCheck} className="h-8 w-8" />
+              <FontAwesomeIcon icon={rejected ? faBan : faCircleCheck} className="h-8 w-8" />
             </span>
-            <h1 className="mt-4 text-2xl font-bold">Laporan terkirim</h1>
-            <p className="mt-1 text-emerald-50">
+            <h1 className="mt-4 text-2xl font-bold">{rejected ? "Laporan ditolak smart contract" : "Laporan terkirim"}</h1>
+            <p className={cn("mt-1", rejected ? "text-rose-50" : "text-emerald-50")}>
               {result.status === "SUBMITTED"
                 ? "Bukti laporan sedang dimasukkan ke block berikutnya."
-                : `Bukti laporan tercatat di block #${result.block_height}.`}
+                : rejected
+                  ? `Transaksi ditolak pada block #${result.block_height} dan tetap tercatat sebagai jejak audit.`
+                  : `Bukti laporan tercatat di block #${result.block_height}.`}
             </p>
           </div>
           <dl className="space-y-4 p-6 text-sm">
+            {rejected && result.reasons.length > 0 && (
+              <div>
+                <dt className="mb-2 text-xs font-medium tracking-wide text-slate-500 uppercase">Alasan penolakan</dt>
+                <dd>
+                  <ReasonList codes={result.reasons} />
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-xs font-medium tracking-wide text-slate-500 uppercase">ID laporan</dt>
               <dd className="mt-1 font-mono text-slate-900">{result.report_id}</dd>
@@ -113,7 +178,7 @@ export function ReportForm() {
             <Button variant="secondary" onClick={reset}>
               Kirim laporan lain
             </Button>
-            <ButtonLink href={`/projects/${result.project_id as string}`} iconRight={faArrowRight}>
+            <ButtonLink href={`/projects/${result.project_id}`} iconRight={faArrowRight}>
               Lihat proyek
             </ButtonLink>
           </div>
@@ -190,7 +255,7 @@ export function ReportForm() {
             </Field>
 
             <Field label="Foto (opsional)" hint="JPEG atau PNG. Hash foto ikut dicatat di blockchain.">
-              <FileDrop file={photo} onChange={setPhoto} accept="image/jpeg,image/png" hint="JPEG atau PNG · maks 10 MB" compact />
+              <FileDrop file={photo} onChange={handlePhotoChange} accept="image/jpeg,image/png" hint="JPEG atau PNG · maks 10 MB" compact />
             </Field>
 
             <Field

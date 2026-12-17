@@ -16,8 +16,7 @@ import {
   faPaperPlane,
   faFolderPlus,
 } from "@fortawesome/free-solid-svg-icons";
-import { api, ApiError } from "@/lib/api";
-import type { TxResult } from "@/lib/types";
+import { ApiError, projectsApi } from "@/lib/api";
 import { DOC_TYPES, DOC_TYPE_LABEL, describeCode } from "@/lib/constants";
 import { cn, formatRupiah, percent } from "@/lib/format";
 import { useToast } from "@/components/providers/ToastProvider";
@@ -135,10 +134,8 @@ function NewProjectForm() {
     if (issues.length) return;
     setSubmitting(true);
     try {
-      const res = await api<TxResult & { project_id: string }>("/projects", {
-        method: "POST",
-        query: { wait: true },
-        body: {
+      const res = await projectsApi.create(
+        {
           code: code.trim(),
           name: name.trim(),
           agency: agency.trim(),
@@ -160,7 +157,8 @@ function NewProjectForm() {
             required_doc_types: m.required_doc_types,
           })),
         },
-      });
+        { wait: true },
+      );
       if (res.status === "REJECTED") {
         setRejected(res.reasons ?? []);
         return;

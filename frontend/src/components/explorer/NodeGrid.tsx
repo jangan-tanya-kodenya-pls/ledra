@@ -10,7 +10,7 @@ import {
   faShieldHalved,
   faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
-import { api, ApiError } from "@/lib/api";
+import { ApiError, explorerApi } from "@/lib/api";
 import type { NodeStatus, VerifyChainResult } from "@/lib/types";
 import { cn, formatNumber, shortHash } from "@/lib/format";
 import { useApi } from "@/hooks/useApi";
@@ -30,7 +30,7 @@ function NodeCard({ node, maxHeight, verifiable }: { node: NodeStatus; maxHeight
     setVerifying(true);
     setError(null);
     try {
-      const r = await api<VerifyChainResult>("/explorer/verify", { query: { node: node.node_id } });
+      const r = await explorerApi.verify(node.node_id);
       setResult(r);
     } catch (e) {
       setResult(null);

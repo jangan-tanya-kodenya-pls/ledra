@@ -13,10 +13,10 @@ import {
   faShieldHalved,
   faTriangleExclamation,
 } from "@fortawesome/free-solid-svg-icons";
-import { api, ApiError } from "@/lib/api";
+import { ApiError, documentsApi, projectsApi } from "@/lib/api";
 import { useHashedFile } from "@/hooks/useApi";
 import type { Project, VerifyDocumentResult } from "@/lib/types";
-import { DOC_TYPE_LABEL, describeCode } from "@/lib/constants";
+import { DOC_TYPE_LABEL, MAX_UPLOAD_BYTES, MAX_UPLOAD_MB, describeCode } from "@/lib/constants";
 import { Button, Card, KeyValue, PageHeader } from "@/components/ui/primitives";
 import { Alert, Hash } from "@/components/ui/feedback";
 import { FileDrop } from "@/components/ui/FileDrop";
@@ -29,23 +29,39 @@ export function VerifyView() {
   const [error, setError] = useState<string | null>(null);
 
   const setFile = (f: File | null) => {
-    selectFile(f);
     setResult(null);
     setProject(null);
+    if (f && f.size === 0) {
+      selectFile(null);
+      setError("File kosong tidak dapat diverifikasi.");
+      return;
+    }
+    if (f && f.size > MAX_UPLOAD_BYTES) {
+      selectFile(null);
+      setError(`Ukuran file melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
+      return;
+    }
+    selectFile(f);
     setError(null);
   };
 
   const verify = async () => {
     if (!file) return;
+    if (file.size === 0) {
+      setError("File kosong tidak dapat diverifikasi.");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(`Ukuran file melebihi batas maksimal ${MAX_UPLOAD_MB} MB.`);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const fd = new FormData();
-      fd.set("file", file);
-      const r = await api<VerifyDocumentResult>("/documents/verify", { method: "POST", body: fd });
+      const r = await documentsApi.verify(file);
       setResult(r);
       if (r.registered && r.project_id) {
-        api<Project>(`/projects/${r.project_id}`).then(setProject).catch(() => {});
+        projectsApi.get(r.project_id).then(setProject).catch(() => {});
       }
     } catch (e) {
       setError(e instanceof ApiError ? describeCode(e.code) : String(e));
@@ -146,9 +162,17 @@ export function VerifyView() {
                 <p className="mt-3 text-xl font-bold">Tidak terdaftar</p>
                 <p className="mt-1 text-sm text-amber-50">Hash file ini tidak ditemukan di blockchain.</p>
               </div>
-              <div className="p-6 text-sm text-slate-600">
-                Kemungkinan file telah diubah, berbeda versi, atau memang belum pernah didaftarkan. Bandingkan dengan
-                dokumen di halaman proyek terkait.
+              <div className="space-y-3 p-6 text-sm text-slate-600">
+                <div>
+                  <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">SHA-256 (server)</p>
+                  <div className="mt-1">
+                    <Hash value={result.sha256} full />
+                  </div>
+                </div>
+                <p>
+                  Kemungkinan file telah diubah, berbeda versi, atau memang belum pernah didaftarkan. Bandingkan dengan
+                  dokumen di halaman proyek terkait.
+                </p>
               </div>
             </Card>
           )}
