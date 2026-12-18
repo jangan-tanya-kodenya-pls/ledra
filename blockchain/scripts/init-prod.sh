@@ -144,8 +144,9 @@ fi
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-echo "==> Generating random Ed25519 keys & genesis (chain_id=${CHAIN_ID})..."
-go run ./cmd/keygen -out "$TMP_DIR" -chain-id "$CHAIN_ID"
+GENESIS_TIME_MS="$(date +%s)000"
+echo "==> Generating random Ed25519 keys & genesis (chain_id=${CHAIN_ID}, genesis_time_ms=${GENESIS_TIME_MS})..."
+go run ./cmd/keygen -out "$TMP_DIR" -chain-id "$CHAIN_ID" -genesis-time-ms "$GENESIS_TIME_MS"
 
 extract_env() {
   local file="$1" key="$2"
@@ -198,6 +199,7 @@ DNS_RESOLVER=${DNS_RESOLVER}
 DNS_SEED_PORTS=9001,9002,9003
 DISCOVERY_INTERVAL_MS=10000
 P2P_PUBLIC=false
+PEERS=node1=http://node1:9000,node2=http://node2:9000,node3=http://node3:9000
 EOF
 
   cat >"${OUT_DIR}/api.env" <<EOF

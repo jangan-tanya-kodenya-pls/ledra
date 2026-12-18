@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -45,25 +46,26 @@ type NodeConfig struct {
 	DNSSeedPorts        []string `env:"DNS_SEED_PORTS" envSeparator:"," envDefault:"9000"` // HTTP ports tried on each A-record IP
 	P2PPublic           bool     `env:"P2P_PUBLIC" envDefault:"false"`
 	DiscoveryIntervalMs int      `env:"DISCOVERY_INTERVAL_MS" envDefault:"30000"`
+	Peers               []string `env:"PEERS" envSeparator:","` // optional static/bootstrap peers ("id=url"), merged with DNS_SEEDS
 }
 
 // APIConfig holds runtime configuration for the REST API gateway.
 type APIConfig struct {
-	LogLevel          string        `env:"LOG_LEVEL" envDefault:"info"`
-	HTTPAddr          string        `env:"HTTP_ADDR" envDefault:":8080"`
-	DatabaseURL       string        `env:"DATABASE_URL,required"`
-	AutoMigrate       bool          `env:"AUTO_MIGRATE" envDefault:"true"`
-	ChainID           string        `env:"CHAIN_ID,required"`
-	NodeAPIKey        string        `env:"NODE_API_KEY,required"`
-	NodeURLs          []string      `env:"NODE_URLS,required" envSeparator:","`
-	SignerID          string        `env:"SIGNER_ID" envDefault:"api-gateway"`
-	SignerPrivateKey  string        `env:"SIGNER_PRIVATE_KEY,required"`
-	JWTSecret         string        `env:"JWT_SECRET,required"`
-	JWTTTL            time.Duration `env:"JWT_TTL" envDefault:"8h"`
-	SeedUsers         string        `env:"SEED_USERS"`
-	UploadDir         string        `env:"UPLOAD_DIR" envDefault:"/data/uploads"`
-	MaxUploadMB       int64         `env:"MAX_UPLOAD_MB" envDefault:"10"`
-	PublicBaseURL     string        `env:"PUBLIC_BASE_URL" envDefault:"http://localhost:8080"`
+	LogLevel           string        `env:"LOG_LEVEL" envDefault:"info"`
+	HTTPAddr           string        `env:"HTTP_ADDR" envDefault:":8080"`
+	DatabaseURL        string        `env:"DATABASE_URL,required"`
+	AutoMigrate        bool          `env:"AUTO_MIGRATE" envDefault:"true"`
+	ChainID            string        `env:"CHAIN_ID,required"`
+	NodeAPIKey         string        `env:"NODE_API_KEY,required"`
+	NodeURLs           []string      `env:"NODE_URLS,required" envSeparator:","`
+	SignerID           string        `env:"SIGNER_ID" envDefault:"api-gateway"`
+	SignerPrivateKey   string        `env:"SIGNER_PRIVATE_KEY,required"`
+	JWTSecret          string        `env:"JWT_SECRET,required"`
+	JWTTTL             time.Duration `env:"JWT_TTL" envDefault:"8h"`
+	SeedUsers          string        `env:"SEED_USERS"`
+	UploadDir          string        `env:"UPLOAD_DIR" envDefault:"/data/uploads"`
+	MaxUploadMB        int64         `env:"MAX_UPLOAD_MB" envDefault:"10"`
+	PublicBaseURL      string        `env:"PUBLIC_BASE_URL" envDefault:"http://localhost:8080"`
 	CitizenRatePerMin  int           `env:"CITIZEN_RATE_PER_MIN" envDefault:"5"`
 	TxWaitTimeoutMs    int           `env:"TX_WAIT_TIMEOUT_MS" envDefault:"10000"`
 	CORSAllowedOrigins []string      `env:"CORS_ALLOWED_ORIGINS" envSeparator:"," envDefault:"http://localhost:3000"`
@@ -137,7 +139,36 @@ func (c NodeConfig) Validate() error {
 	if c.RoundTimeoutMs < 0 {
 		return errors.New("ROUND_TIMEOUT_MS must be >= 0")
 	}
+	if _, err := c.ParsePeers(); err != nil {
+		return err
+	}
 	return nil
+}
+
+// ParsePeers parses PEERS ("id=url,...") entries into a map of node ID to normalized base URL.
+func (c NodeConfig) ParsePeers() (map[string]string, error) {
+	out := make(map[string]string, len(c.Peers))
+	for _, entry := range c.Peers {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		id, rawURL, ok := strings.Cut(entry, "=")
+		if !ok {
+			return nil, fmt.Errorf("invalid PEERS entry %q: expected id=url", entry)
+		}
+		id = strings.TrimSpace(id)
+		rawURL = strings.TrimRight(strings.TrimSpace(rawURL), "/")
+		if id == "" || rawURL == "" {
+			return nil, fmt.Errorf("invalid PEERS entry %q: id and url must not be empty", entry)
+		}
+		u, err := url.Parse(rawURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return nil, fmt.Errorf("invalid PEERS url %q for %q: must be an http(s) URL", rawURL, id)
+		}
+		out[id] = rawURL
+	}
+	return out, nil
 }
 
 // LoadAPIConfig parses and validates APIConfig from environment variables.

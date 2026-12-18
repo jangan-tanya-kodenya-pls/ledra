@@ -237,6 +237,33 @@ func (c *Consensus) SubmitTx(ctx context.Context, tx Transaction) error {
 	return nil
 }
 
+// RelayPendingTxs relays currently queued mempool transactions to a newly discovered validator peer.
+func (c *Consensus) RelayPendingTxs(ctx context.Context, peerID, url string) {
+	if c.peerClient == nil || peerID == "" || url == "" || peerID == c.nodeID || !c.isValidatorID(peerID) {
+		return
+	}
+	txs := c.mempool.Peek(c.maxTxPerBlock)
+	for _, tx := range txs {
+		if ctx.Err() != nil {
+			return
+		}
+		err := func() error {
+			pctx, cancel := context.WithTimeout(ctx, c.proposeTimeout)
+			defer cancel()
+			return c.peerClient.RelayTx(pctx, url, tx)
+		}()
+		if err == nil {
+			continue
+		}
+		var coded *CodedError
+		if errors.As(err, &coded) && (coded.ErrorCode() == ErrCodeDuplicateTx || coded.ErrorCode() == ErrCodeDuplicateNonce) {
+			continue
+		}
+		c.logger.Debug("relay pending tx failed", slog.String("peer_id", peerID), slog.String("tx_hash", tx.Hash), slog.Any("error", err))
+		return
+	}
+}
+
 // ReceiveTx validates and queues a tx relayed by another node without relaying it again (no loops).
 func (c *Consensus) ReceiveTx(tx Transaction) error {
 	hasTx := func(hash string) bool {
@@ -441,7 +468,11 @@ func (c *Consensus) ProduceBlockOnce(ctx context.Context) error {
 	quorum := c.chain.Validators().Quorum()
 	if len(votes) < quorum {
 		c.logger.Warn("quorum not reached; keeping transactions in mempool",
-			slog.Uint64("height", cand.Height), slog.Int("votes", len(votes)), slog.Int("quorum", quorum))
+			slog.Uint64("height", cand.Height),
+			slog.Int("votes", len(votes)),
+			slog.Int("quorum", quorum),
+			slog.Int("validator_peers", len(c.validatorPeers())),
+		)
 		return nil
 	}
 

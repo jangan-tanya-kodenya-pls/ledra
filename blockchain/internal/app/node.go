@@ -116,8 +116,17 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 		}
 	}
 
-	// Discovery is DNS seeds only, like Bitcoin's first contact. It is asked again in the background, so a seed
-	// that is down or has not seen the other nodes yet just means this node starts alone and catches up later.
+	staticPeers, err := cfg.ParsePeers()
+	if err != nil {
+		return fmt.Errorf("parse PEERS: %w", err)
+	}
+	delete(staticPeers, cfg.NodeID)
+
+	peers := make(map[string]string, len(staticPeers))
+	for id, u := range staticPeers {
+		peers[id] = u
+	}
+
 	resolver := p2p.NewResolver(cfg.DNSResolver)
 	discover := func(ctx context.Context) map[string]string {
 		return p2p.Discover(ctx, p2p.Sources{
@@ -125,13 +134,21 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 			SeedPorts: cfg.DNSSeedPorts, Logger: logger,
 		})
 	}
-	peers := map[string]string{}
-	for id, u := range discover(ctx) {
-		if id != cfg.NodeID {
+	if len(cfg.DNSSeeds) > 0 {
+		discoverCtx, cancelDiscover := context.WithTimeout(ctx, 3*time.Second)
+		discovered := discover(discoverCtx)
+		cancelDiscover()
+		for id, u := range discovered {
+			if id == cfg.NodeID {
+				continue
+			}
+			if _, pinned := staticPeers[id]; pinned {
+				continue
+			}
 			peers[id] = u
 		}
 	}
-	logger.Info("p2p: initial peers from DNS seed", slog.Int("peers", len(peers)))
+	logger.Info("p2p: initial peers configured", slog.Int("peers", len(peers)), slog.Int("static_peers", len(staticPeers)))
 
 	var store blockchain.BlockStore
 	if cfg.BlocksDir != "" {
@@ -195,7 +212,9 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 		defer close(loopDone)
 		nodeApp.Consensus.Run(loopCtx)
 	}()
-	go runDiscovery(loopCtx, nodeApp.Consensus, discover, time.Duration(cfg.DiscoveryIntervalMs)*time.Millisecond, logger)
+	if len(cfg.DNSSeeds) > 0 {
+		go runDiscovery(loopCtx, nodeApp.Consensus, discover, staticPeers, time.Duration(cfg.DiscoveryIntervalMs)*time.Millisecond, logger)
+	}
 
 	srvErr := internalhttp.RunServer(ctx, cfg.HTTPAddr, nodeApp.Router, logger)
 	cancelLoop()
@@ -206,15 +225,19 @@ func RunNode(ctx context.Context, cfg config.NodeConfig, logger *slog.Logger) er
 // runDiscovery asks the DNS seed again so nodes that start later (or that the seed only just saw) are
 // added to the address book. With no peers yet it retries every 2s instead of waiting a full interval.
 func runDiscovery(ctx context.Context, cons *blockchain.Consensus, discover func(context.Context) map[string]string,
-	interval time.Duration, logger *slog.Logger) {
+	pinnedPeers map[string]string, interval time.Duration, logger *slog.Logger) {
 	if interval <= 0 {
 		interval = 30 * time.Second
 	}
 	for {
 		for id, u := range discover(ctx) {
+			if _, pinned := pinnedPeers[id]; pinned {
+				continue
+			}
 			if cons.AddPeer(id, u) {
 				logger.Info("p2p: discovered peer", slog.String("peer_id", id), slog.String("url", u))
 				cons.TriggerSync()
+				cons.RelayPendingTxs(ctx, id, u)
 			}
 		}
 		wait := interval

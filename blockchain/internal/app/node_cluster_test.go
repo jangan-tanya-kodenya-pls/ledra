@@ -19,6 +19,7 @@ import (
 
 	"golang-blockchain/internal/app"
 	"golang-blockchain/internal/blockchain"
+	"golang-blockchain/internal/config"
 	"golang-blockchain/internal/nodeclient"
 	"golang-blockchain/internal/smartcontract"
 	"golang-blockchain/internal/storage/memstore"
@@ -414,4 +415,174 @@ func TestOutsiderAppliesGetsApprovedAndProposes(t *testing.T) {
 	assert.Equal(t, "lembaga-x", head.Proposer)
 	assert.Equal(t, head.Hash, outsider.Chain.Head().Hash)
 	assert.GreaterOrEqual(t, len(head.Signatures), 3, "quorum is now 3 of 4")
+}
+
+func TestAPICreateProjectWaitCommitGetAndExplorerBlocks(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	cluster := newTestCluster(t)
+
+	run1Ctx, cancel1 := context.WithCancel(ctx)
+	run23Ctx, cancel23 := context.WithCancel(ctx)
+	var wg1, wg23 sync.WaitGroup
+	wg1.Go(func() { cluster.nodes["node1"].Consensus.Run(run1Ctx) })
+	wg23.Go(func() { cluster.nodes["node2"].Consensus.Run(run23Ctx) })
+	wg23.Go(func() { cluster.nodes["node3"].Consensus.Run(run23Ctx) })
+	defer func() {
+		cancel1()
+		cancel23()
+		wg1.Wait()
+		wg23.Wait()
+	}()
+
+	_, apiPriv := blockchain.DeterministicKeyPair(cluster.genesis.ChainID, "api-gateway")
+	newAPI := func() *app.APIApp {
+		a := app.NewAPIApp(app.APIDeps{
+			ChainID:           cluster.genesis.ChainID,
+			SignerID:          "api-gateway",
+			SignerPrivKey:     apiPriv,
+			JWTSecret:         "test-jwt-secret-must-be-at-least-32-chars",
+			JWTTTL:            time.Hour,
+			UploadDir:         t.TempDir(),
+			MaxUploadMB:       10,
+			PublicBaseURL:     "http://localhost:8080",
+			CitizenRatePerMin: 10,
+			TxWaitTimeout:     5 * time.Second,
+			TxPollInterval:    25 * time.Millisecond,
+			Store:             newMemAPIStore(),
+			Nodes:             cluster.client,
+			Logger:            slog.New(slog.NewTextHandler(io.Discard, nil)),
+		})
+		require.NoError(t, a.Auth.SeedUsers(ctx, []config.SeedUser{
+			{Username: "admin", Password: "admin123", Role: "ADMIN"},
+		}))
+		return a
+	}
+
+	apiApp := newAPI()
+	loginResp, err := apiApp.Auth.Login(ctx, "admin", "admin123")
+	require.NoError(t, err)
+	token := loginResp.Token
+
+	makeBody := func(code string) map[string]any {
+		return map[string]any{
+			"code":           code,
+			"name":           "Proyek " + code,
+			"agency":         "Dinas PUPR",
+			"location":       "Desa Contoh",
+			"fiscal_year":    2026,
+			"budget_ceiling": 1000000000,
+			"contractor": map[string]string{
+				"name":           "CV Kontraktor",
+				"bank_code":      "002",
+				"account_number": "1234567000",
+				"account_name":   "CV KONTRAKTOR",
+			},
+			"milestones": []map[string]any{
+				{
+					"milestone_id":      "M1",
+					"seq":               1,
+					"name":              "Tahap 1",
+					"amount":            1000000000,
+					"required_progress": 100,
+				},
+			},
+		}
+	}
+
+	// 1. POST /api/v1/projects?wait=true commits on-chain and returns 200 ACCEPTED + block_height=1.
+	rec1 := doJSONReq(t, apiApp.Router, http.MethodPost, "/api/v1/projects?wait=true", token, makeBody("PRJ-001"), nil)
+	require.Equal(t, http.StatusOK, rec1.Code, rec1.Body.String())
+	var createEnv struct {
+		Data struct {
+			ProjectID   string `json:"project_id"`
+			Status      string `json:"status"`
+			TxHash      string `json:"tx_hash"`
+			BlockHeight uint64 `json:"block_height"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(rec1.Body.Bytes(), &createEnv))
+	assert.NotEmpty(t, createEnv.Data.ProjectID)
+	assert.NotEmpty(t, createEnv.Data.TxHash)
+	assert.Equal(t, "ACCEPTED", createEnv.Data.Status)
+	assert.Equal(t, uint64(1), createEnv.Data.BlockHeight)
+
+	// 2. GET /api/v1/projects/:id returns 200 with matching project.
+	recGet1 := doJSONReq(t, apiApp.Router, http.MethodGet, "/api/v1/projects/"+createEnv.Data.ProjectID, "", nil, nil)
+	require.Equal(t, http.StatusOK, recGet1.Code, recGet1.Body.String())
+	assert.Contains(t, recGet1.Body.String(), "PRJ-001")
+
+	// 3. GET /api/v1/explorer/blocks returns genesis (0) and new block (1).
+	recBlocks1 := doJSONReq(t, apiApp.Router, http.MethodGet, "/api/v1/explorer/blocks?limit=20&offset=0", "", nil, nil)
+	require.Equal(t, http.StatusOK, recBlocks1.Code, recBlocks1.Body.String())
+	var blocksEnv struct {
+		Data struct {
+			Total uint64             `json:"total"`
+			Items []blockchain.Block `json:"items"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(recBlocks1.Body.Bytes(), &blocksEnv))
+	assert.Equal(t, uint64(2), blocksEnv.Data.Total)
+	require.Len(t, blocksEnv.Data.Items, 2)
+	assert.Equal(t, uint64(1), blocksEnv.Data.Items[0].Height)
+	assert.Equal(t, uint64(0), blocksEnv.Data.Items[1].Height)
+
+	// Ensure node1 also saw block 1 before taking node1 offline at height 1.
+	require.Eventually(t, func() bool {
+		return cluster.nodes["node1"].Chain.Head().Height == 1
+	}, 2*time.Second, 20*time.Millisecond)
+
+	// 4. Take node1 offline; node2 + node3 still commit project 2 at height 2.
+	cancel1()
+	wg1.Wait()
+	cluster.net.SetOnline("node1", false)
+
+	rec2 := doJSONReq(t, apiApp.Router, http.MethodPost, "/api/v1/projects?wait=true", token, makeBody("PRJ-002"), nil)
+	require.Equal(t, http.StatusOK, rec2.Code, rec2.Body.String())
+	var create2Env struct {
+		Data struct {
+			ProjectID   string `json:"project_id"`
+			Status      string `json:"status"`
+			BlockHeight uint64 `json:"block_height"`
+		} `json:"data"`
+	}
+	require.NoError(t, json.Unmarshal(rec2.Body.Bytes(), &create2Env))
+	assert.Equal(t, "ACCEPTED", create2Env.Data.Status)
+	assert.Equal(t, uint64(2), create2Env.Data.BlockHeight)
+
+	// Bring node1 back online WITHOUT syncing (still at height 1) and query via a fresh client that hits node1 first.
+	cluster.net.SetOnline("node1", true)
+	freshClient := nodeclient.NewWithHTTPClient(
+		[]string{cluster.urls["node1"], cluster.urls["node2"], cluster.urls["node3"]},
+		"test-node-key",
+		&http.Client{Transport: cluster.net, Timeout: 2 * time.Second},
+	)
+	freshAPI := app.NewAPIApp(app.APIDeps{
+		ChainID:           cluster.genesis.ChainID,
+		SignerID:          "api-gateway",
+		SignerPrivKey:     apiPriv,
+		JWTSecret:         "test-jwt-secret-must-be-at-least-32-chars",
+		JWTTTL:            time.Hour,
+		UploadDir:         t.TempDir(),
+		MaxUploadMB:       10,
+		PublicBaseURL:     "http://localhost:8080",
+		CitizenRatePerMin: 10,
+		TxWaitTimeout:     5 * time.Second,
+		TxPollInterval:    25 * time.Millisecond,
+		Store:             newMemAPIStore(),
+		Nodes:             freshClient,
+		Logger:            slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+
+	recGet2 := doJSONReq(t, freshAPI.Router, http.MethodGet, "/api/v1/projects/"+create2Env.Data.ProjectID, "", nil, nil)
+	require.Equal(t, http.StatusOK, recGet2.Code, recGet2.Body.String())
+	assert.Contains(t, recGet2.Body.String(), "PRJ-002")
+
+	recBlocks2 := doJSONReq(t, freshAPI.Router, http.MethodGet, "/api/v1/explorer/blocks?limit=20&offset=0", "", nil, nil)
+	require.Equal(t, http.StatusOK, recBlocks2.Code, recBlocks2.Body.String())
+	require.NoError(t, json.Unmarshal(recBlocks2.Body.Bytes(), &blocksEnv))
+	assert.Equal(t, uint64(3), blocksEnv.Data.Total)
+	require.Len(t, blocksEnv.Data.Items, 3)
+	assert.Equal(t, uint64(2), blocksEnv.Data.Items[0].Height)
 }

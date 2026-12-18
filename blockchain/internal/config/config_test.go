@@ -130,3 +130,29 @@ func TestNodeConfigDNSSeedDefaults(t *testing.T) {
 	assert.Equal(t, "127.0.0.1:5353", cfg.DNSResolver)
 	assert.Equal(t, []string{"9001", "9002"}, cfg.DNSSeedPorts)
 }
+
+func TestNodeConfigParsePeers(t *testing.T) {
+	t.Setenv("BLOCKS_DIR", "/data/blocks")
+	t.Setenv("CHAIN_ID", "c")
+	t.Setenv("GENESIS_FILE", "g.json")
+	t.Setenv("NODE_ID", "node1")
+	t.Setenv("NODE_API_KEY", "k")
+	t.Setenv("PEERS", "node1=http://node1:9000/, node2 = http://node2:9000/ , ")
+
+	cfg, err := config.LoadNodeConfig()
+	require.NoError(t, err)
+	peers, err := cfg.ParsePeers()
+	require.NoError(t, err)
+	assert.Equal(t, map[string]string{
+		"node1": "http://node1:9000",
+		"node2": "http://node2:9000",
+	}, peers)
+
+	t.Setenv("PEERS", "missing-equals")
+	_, err = config.LoadNodeConfig()
+	require.Error(t, err)
+
+	t.Setenv("PEERS", "node2=ftp://node2:9000")
+	_, err = config.LoadNodeConfig()
+	require.Error(t, err)
+}

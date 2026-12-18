@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"golang-blockchain/internal/blockchain"
@@ -42,6 +43,9 @@ type Client struct {
 	nodeURLs   []string
 	apiKey     string
 	httpClient *http.Client
+
+	mu           sync.RWMutex
+	preferredURL string
 }
 
 // New constructs a Client targeting nodeURLs with apiKey and request timeout.
@@ -185,12 +189,13 @@ func (c *Client) PingAny(ctx context.Context) error {
 // SubmitTx submits a signed transaction trying configured node URLs in order with fallback.
 func (c *Client) SubmitTx(ctx context.Context, tx blockchain.Transaction) (string, error) {
 	var lastErr error
-	for _, base := range c.nodeURLs {
+	for _, base := range c.orderedNodeURLs() {
 		var out struct {
 			TxHash string `json:"tx_hash"`
 		}
 		err := c.doJSON(ctx, http.MethodPost, base+"/internal/tx", tx, &out)
 		if err == nil {
+			c.setPreferredURL(base)
 			return out.TxHash, nil
 		}
 		var coded *blockchain.CodedError
@@ -217,22 +222,114 @@ func (c *Client) SubmitTx(ctx context.Context, tx blockchain.Transaction) (strin
 	}
 }
 
-// GetTx fetches transaction status (PENDING or COMMITTED) from the first reachable node.
+// GetTx fetches transaction status (PENDING or COMMITTED), checking across nodes so a lagging
+// node does not hide a committed transaction.
 func (c *Client) GetTx(ctx context.Context, hash string) (TxStatusResponse, error) {
-	var out TxStatusResponse
-	err := c.withFallback(ctx, func(base string) error {
-		return c.doJSON(ctx, http.MethodGet, base+"/internal/tx/"+url.PathEscape(hash), nil, &out)
-	})
-	return out, err
+	var (
+		pendingResp TxStatusResponse
+		havePending bool
+		sawNotFound bool
+		lastErr     error
+	)
+	for _, base := range c.orderedNodeURLs() {
+		if ctx.Err() != nil {
+			return TxStatusResponse{}, ctx.Err()
+		}
+		var res TxStatusResponse
+		err := c.doJSON(ctx, http.MethodGet, base+"/internal/tx/"+url.PathEscape(hash), nil, &res)
+		if err == nil {
+			if res.Status == "COMMITTED" {
+				c.setPreferredURL(base)
+				return res, nil
+			}
+			if !havePending {
+				pendingResp = res
+				havePending = true
+			}
+			continue
+		}
+		if errors.Is(err, ErrNotFound) {
+			sawNotFound = true
+			continue
+		}
+		var coded *blockchain.CodedError
+		if errors.As(err, &coded) {
+			return TxStatusResponse{}, coded
+		}
+		lastErr = err
+	}
+	if havePending {
+		return pendingResp, nil
+	}
+	if sawNotFound {
+		return TxStatusResponse{}, ErrNotFound
+	}
+	if lastErr == nil {
+		return TxStatusResponse{}, internalhttp.NewDomainError(internalhttp.ErrNodeUnavailable, "no blockchain nodes configured", nil)
+	}
+	return TxStatusResponse{}, &internalhttp.DomainError{
+		Code:    internalhttp.ErrNodeUnavailable,
+		Message: "all blockchain nodes unavailable",
+		Err:     lastErr,
+	}
 }
 
-// GetAnyHead fetches the chain head from the first reachable node.
+// GetAnyHead queries all configured nodes and returns the chain head with the highest height.
 func (c *Client) GetAnyHead(ctx context.Context) (blockchain.HeadInfo, error) {
-	var out blockchain.HeadInfo
-	err := c.withFallback(ctx, func(base string) error {
-		return c.doJSON(ctx, http.MethodGet, base+"/internal/chain/head", nil, &out)
-	})
-	return out, err
+	if len(c.nodeURLs) == 0 {
+		return blockchain.HeadInfo{}, internalhttp.NewDomainError(internalhttp.ErrNodeUnavailable, "no blockchain nodes configured", nil)
+	}
+
+	type headResult struct {
+		head blockchain.HeadInfo
+		err  error
+	}
+	results := make([]headResult, len(c.nodeURLs))
+	var wg sync.WaitGroup
+	for i, base := range c.nodeURLs {
+		wg.Add(1)
+		go func(idx int, nodeURL string) {
+			defer wg.Done()
+			var out blockchain.HeadInfo
+			err := c.doJSON(ctx, http.MethodGet, nodeURL+"/internal/chain/head", nil, &out)
+			results[idx] = headResult{head: out, err: err}
+		}(i, base)
+	}
+	wg.Wait()
+
+	bestIdx := -1
+	var firstCoded *blockchain.CodedError
+	var lastErr error
+	for i, r := range results {
+		if r.err == nil {
+			if bestIdx == -1 || r.head.Height > results[bestIdx].head.Height {
+				bestIdx = i
+			}
+			continue
+		}
+		if firstCoded == nil {
+			var coded *blockchain.CodedError
+			if errors.As(r.err, &coded) {
+				firstCoded = coded
+			}
+		}
+		lastErr = r.err
+	}
+	if bestIdx >= 0 {
+		c.setPreferredURL(c.nodeURLs[bestIdx])
+		return results[bestIdx].head, nil
+	}
+	if firstCoded != nil {
+		return blockchain.HeadInfo{}, firstCoded
+	}
+	if ctx.Err() != nil {
+		return blockchain.HeadInfo{}, ctx.Err()
+	}
+	return blockchain.HeadInfo{}, &internalhttp.DomainError{
+		Code:    internalhttp.ErrNodeUnavailable,
+		Message: "all blockchain nodes unavailable",
+		Err:     lastErr,
+	}
 }
 
 // GetValidators fetches the on-chain validator set, applications and votes from the first reachable node.
@@ -244,27 +341,59 @@ func (c *Client) GetValidators(ctx context.Context) (ValidatorsResponse, error) 
 	return out, err
 }
 
-// GetBlock fetches a block by height from the first reachable node.
+// GetBlock fetches a block by height, falling back past lagging nodes that return 404.
 func (c *Client) GetBlock(ctx context.Context, height uint64) (blockchain.Block, error) {
 	var out blockchain.Block
-	err := c.withFallback(ctx, func(base string) error {
+	err := c.withNotFoundFallback(ctx, func(base string) error {
 		return c.doJSON(ctx, http.MethodGet, fmt.Sprintf("%s/internal/blocks/%d", base, height), nil, &out)
 	})
 	return out, err
 }
 
-// GetRangeBlocks fetches a range of blocks from the first reachable node.
+// GetRangeBlocks fetches a range of blocks, falling back past lagging nodes when from > 0 returns empty.
 func (c *Client) GetRangeBlocks(ctx context.Context, from uint64, limit int) ([]blockchain.Block, error) {
-	var out []blockchain.Block
-	err := c.withFallback(ctx, func(base string) error {
-		blocks, err := c.GetBlocks(ctx, base, from, limit)
-		if err != nil {
-			return err
+	var (
+		sawEmpty    bool
+		sawNotFound bool
+		lastErr     error
+	)
+	for _, base := range c.orderedNodeURLs() {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
 		}
-		out = blocks
-		return nil
-	})
-	return out, err
+		blocks, err := c.GetBlocks(ctx, base, from, limit)
+		if err == nil {
+			if len(blocks) > 0 || from == 0 {
+				c.setPreferredURL(base)
+				return blocks, nil
+			}
+			sawEmpty = true
+			continue
+		}
+		if errors.Is(err, ErrNotFound) {
+			sawNotFound = true
+			continue
+		}
+		var coded *blockchain.CodedError
+		if errors.As(err, &coded) {
+			return nil, coded
+		}
+		lastErr = err
+	}
+	if sawEmpty {
+		return []blockchain.Block{}, nil
+	}
+	if sawNotFound {
+		return nil, ErrNotFound
+	}
+	if lastErr == nil {
+		return nil, internalhttp.NewDomainError(internalhttp.ErrNodeUnavailable, "no blockchain nodes configured", nil)
+	}
+	return nil, &internalhttp.DomainError{
+		Code:    internalhttp.ErrNodeUnavailable,
+		Message: "all blockchain nodes unavailable",
+		Err:     lastErr,
+	}
 }
 
 // SimulateTx runs a dry-run smart contract simulation against committed state on a node.
@@ -288,10 +417,10 @@ func (c *Client) ListProjects(ctx context.Context) ([]*smartcontract.Project, er
 	return out, err
 }
 
-// GetProject returns a committed project by ID from a node.
+// GetProject returns a committed project by ID, falling back past lagging nodes that return 404.
 func (c *Client) GetProject(ctx context.Context, id string) (*smartcontract.Project, error) {
 	var out smartcontract.Project
-	err := c.withFallback(ctx, func(base string) error {
+	err := c.withNotFoundFallback(ctx, func(base string) error {
 		return c.doJSON(ctx, http.MethodGet, base+"/internal/state/projects/"+url.PathEscape(id), nil, &out)
 	})
 	if err != nil {
@@ -367,10 +496,10 @@ func (c *Client) ListPayments(ctx context.Context, statusFilter, projectID strin
 	return out, err
 }
 
-// GetPayment returns a committed payment by payment_id.
+// GetPayment returns a committed payment by payment_id, falling back past lagging nodes that return 404.
 func (c *Client) GetPayment(ctx context.Context, id string) (*smartcontract.Payment, error) {
 	var out smartcontract.Payment
-	err := c.withFallback(ctx, func(base string) error {
+	err := c.withNotFoundFallback(ctx, func(base string) error {
 		return c.doJSON(ctx, http.MethodGet, base+"/internal/state/payments/"+url.PathEscape(id), nil, &out)
 	})
 	if err != nil {
@@ -379,10 +508,10 @@ func (c *Client) GetPayment(ctx context.Context, id string) (*smartcontract.Paym
 	return &out, nil
 }
 
-// GetDocument returns an on-chain document registration by sha256.
+// GetDocument returns an on-chain document registration by sha256, falling back past lagging nodes that return 404.
 func (c *Client) GetDocument(ctx context.Context, sha256Hex string) (*smartcontract.Document, error) {
 	var out smartcontract.Document
-	err := c.withFallback(ctx, func(base string) error {
+	err := c.withNotFoundFallback(ctx, func(base string) error {
 		return c.doJSON(ctx, http.MethodGet, base+"/internal/state/documents/"+url.PathEscape(sha256Hex), nil, &out)
 	})
 	if err != nil {
@@ -391,24 +520,72 @@ func (c *Client) GetDocument(ctx context.Context, sha256Hex string) (*smartcontr
 	return &out, nil
 }
 
+func (c *Client) setPreferredURL(base string) {
+	c.mu.Lock()
+	c.preferredURL = base
+	c.mu.Unlock()
+}
+
+func (c *Client) orderedNodeURLs() []string {
+	c.mu.RLock()
+	pref := c.preferredURL
+	c.mu.RUnlock()
+
+	if pref == "" || len(c.nodeURLs) <= 1 {
+		return c.nodeURLs
+	}
+	out := make([]string, 0, len(c.nodeURLs))
+	found := false
+	for _, u := range c.nodeURLs {
+		if u == pref && !found {
+			found = true
+			continue
+		}
+		out = append(out, u)
+	}
+	if !found {
+		return c.nodeURLs
+	}
+	return append([]string{pref}, out...)
+}
+
 func (c *Client) withFallback(ctx context.Context, fn func(base string) error) error {
-	var lastErr error
-	for _, base := range c.nodeURLs {
+	return c.fallbackLoop(ctx, true, fn)
+}
+
+func (c *Client) withNotFoundFallback(ctx context.Context, fn func(base string) error) error {
+	return c.fallbackLoop(ctx, false, fn)
+}
+
+func (c *Client) fallbackLoop(ctx context.Context, stopOnNotFound bool, fn func(base string) error) error {
+	var (
+		sawNotFound bool
+		lastErr     error
+	)
+	for _, base := range c.orderedNodeURLs() {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		err := fn(base)
 		if err == nil {
+			c.setPreferredURL(base)
 			return nil
 		}
 		if errors.Is(err, ErrNotFound) {
-			return err
+			if stopOnNotFound {
+				return err
+			}
+			sawNotFound = true
+			continue
 		}
 		var coded *blockchain.CodedError
 		if errors.As(err, &coded) {
 			return coded
 		}
 		lastErr = err
+	}
+	if sawNotFound {
+		return ErrNotFound
 	}
 	if lastErr == nil {
 		return internalhttp.NewDomainError(internalhttp.ErrNodeUnavailable, "no blockchain nodes configured", nil)

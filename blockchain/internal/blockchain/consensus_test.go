@@ -354,3 +354,54 @@ func TestFreshObserverDownloadsWholeChainFromPeers(t *testing.T) {
 	assert.False(t, obs.IsValidator())
 	assert.False(t, obs.ForkDetected())
 }
+
+func TestRelayPendingTxsOnNewPeer(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	g := loadDevGenesis(t)
+	nowMs := g.GenesisTimeMs + 100_000
+	nowFn := func() int64 { return nowMs }
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	peerNet := &fakePeerClient{
+		nodes:   map[string]*blockchain.Consensus{},
+		chains:  map[string]*blockchain.Chain{},
+		offline: map[string]bool{},
+	}
+
+	// Start node1 and node2 with empty peer books (simulating startup before discovery).
+	for _, id := range []string{"node1", "node2"} {
+		ch := blockchain.NewChain(g, memstore.New(), &acceptAllExecutor{})
+		require.NoError(t, ch.Init(ctx))
+		_, priv := blockchain.DeterministicKeyPair(g.ChainID, id)
+		cons := blockchain.NewConsensus(blockchain.ConsensusOptions{
+			NodeID:         id,
+			PrivKey:        priv,
+			Peers:          map[string]string{},
+			Chain:          ch,
+			PeerClient:     peerNet,
+			Logger:         logger,
+			ProposeTimeout: time.Second,
+			NowFn:          nowFn,
+		})
+		peerNet.nodes[id] = cons
+		peerNet.chains[id] = ch
+	}
+
+	_, apiPriv := blockchain.DeterministicKeyPair(g.ChainID, "api-gateway")
+	tx := makeSignedTx(t, g.ChainID, blockchain.TxProjectCreated, "api-gateway", "relay-1", nowMs, "p-relay", "relay", apiPriv)
+	require.NoError(t, peerNet.nodes["node1"].SubmitTx(ctx, tx))
+
+	// Discover node2 later and relay queued mempool transactions -> node2 can now propose and commit.
+	require.True(t, peerNet.nodes["node1"].AddPeer("node2", "node2"))
+	require.True(t, peerNet.nodes["node2"].AddPeer("node1", "node1"))
+	peerNet.nodes["node1"].RelayPendingTxs(ctx, "node2", "node2")
+
+	assert.Equal(t, 1, peerNet.nodes["node2"].Mempool().Len())
+	require.NoError(t, peerNet.nodes["node2"].ProduceBlockOnce(ctx))
+
+	assert.Equal(t, uint64(1), peerNet.nodes["node2"].HeadInfo().Height)
+	assert.Equal(t, uint64(1), peerNet.nodes["node1"].HeadInfo().Height)
+	assert.Equal(t, peerNet.nodes["node2"].HeadInfo().Hash, peerNet.nodes["node1"].HeadInfo().Hash)
+}
