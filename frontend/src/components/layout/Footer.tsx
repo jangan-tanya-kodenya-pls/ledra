@@ -11,9 +11,7 @@ export function Footer() {
           <p className="mt-3 max-w-md text-sm text-[#334155]">
             {APP_TAGLINE}. Setiap pengajuan pencairan diperiksa aturan otomatis secara deterministik sebelum bank mentransfer dana.
           </p>
-          <p className="mt-3 max-w-md text-xs text-[#475569]">
-            Menggunakan konsensus Proof-of-Authority kuorum mayoritas, tanda tangan Ed25519, dan sidik jari berkas SHA-256 pada buku besar append-only.
-          </p>
+          
         </div>
         <div>
           <p className="font-heading text-sm font-semibold text-[#0A1F3A]">Layanan Publik</p>
@@ -56,9 +54,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-[#CBD5E1] bg-[#EEF1F4]/60 py-4 text-center text-xs font-medium text-[#475569]">
-        Portal Transparansi Anggaran Publik · Transfer perbankan dijalankan melalui simulator mock bank (lingkungan uji)
-      </div>
+      
     </footer>
   );
 }
