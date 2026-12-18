@@ -86,7 +86,7 @@ export function ProjectsView() {
       />
 
       <Card className="mb-6 flex flex-col gap-3 p-3.5 lg:flex-row lg:items-center">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <FontAwesomeIcon
             icon={faMagnifyingGlass}
             className="absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[#475569]"
@@ -98,7 +98,7 @@ export function ProjectsView() {
             className="pl-9"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
           <div className="flex rounded-lg border border-[#CBD5E1] bg-[#EEF1F4] p-1">
             {(
               [
@@ -120,7 +120,7 @@ export function ProjectsView() {
               </button>
             ))}
           </div>
-          <Select value={year} onChange={(e) => setYear(e.target.value)} className="w-auto">
+          <Select value={year} onChange={(e) => setYear(e.target.value)} className="w-auto!">
             <option value="">Semua Tahun</option>
             {years.map((y) => (
               <option key={y} value={y}>
@@ -128,7 +128,7 @@ export function ProjectsView() {
               </option>
             ))}
           </Select>
-          <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="w-auto">
+          <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="w-auto!">
             <option value="newest">Terbaru</option>
             <option value="budget">Pagu Terbesar</option>
             <option value="absorbed">Realisasi Cair Tertinggi</option>
