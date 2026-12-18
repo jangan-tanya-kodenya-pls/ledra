@@ -56,12 +56,12 @@ export function TxDetail() {
       </ButtonLink>
 
       <div className="flex flex-wrap items-center gap-4">
-        <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] text-[#0369A1]">
+        <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]">
           <FontAwesomeIcon icon={TX_ICON[t.type] ?? faCircleNodes} className="h-6 w-6" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-[#0369A1]">Catatan Transaksi</p>
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-[#0F172A]">
+          <p className="text-sm font-semibold text-[#0F766E]">Catatan Transaksi</p>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-[#0A1F3A]">
             {TX_TYPE_LABEL[t.type] ?? t.type}
           </h1>
         </div>
@@ -93,7 +93,7 @@ export function TxDetail() {
           {d.receipt.event === "PAYMENT_AUTHORIZED" && (
             <Link
               href={`/payments/${t.hash}`}
-              className="inline-flex items-center gap-2 font-semibold underline hover:text-[#075985]"
+              className="inline-flex items-center gap-2 font-semibold underline hover:text-[#115E59]"
             >
               <FontAwesomeIcon icon={faMoneyCheckDollar} className="h-3.5 w-3.5" />
               Pantau Status Transfer Bank
@@ -115,8 +115,8 @@ export function TxDetail() {
             className={cn(
               "-mb-px min-h-[44px] cursor-pointer border-b-2 px-4 py-3 text-sm font-semibold transition-colors",
               tab === item.key
-                ? "border-[#0369A1] text-[#0369A1]"
-                : "border-transparent text-[#475569] hover:text-[#0F172A]",
+                ? "border-[#0F766E] text-[#0F766E]"
+                : "border-transparent text-[#475569] hover:text-[#0A1F3A]",
             )}
           >
             {item.label}
@@ -135,7 +135,7 @@ export function TxDetail() {
               {d.block_height !== undefined && d.status === "COMMITTED" ? (
                 <Link
                   href={`/explorer/blocks/${d.block_height}`}
-                  className="font-mono font-bold text-[#0369A1] hover:underline"
+                  className="font-mono font-bold text-[#0F766E] hover:underline"
                 >
                   #{d.block_height}
                 </Link>
@@ -150,7 +150,7 @@ export function TxDetail() {
             <KeyValue label="Waktu Pengiriman">{formatDateTime(t.timestamp_ms)}</KeyValue>
             {projectId && (
               <KeyValue label="Proyek Terkait" className="sm:col-span-2">
-                <Link href={`/projects/${projectId}`} className="font-semibold text-[#0369A1] hover:underline">
+                <Link href={`/projects/${projectId}`} className="font-semibold text-[#0F766E] hover:underline">
                   Buka halaman transparansi proyek →
                 </Link>
               </KeyValue>

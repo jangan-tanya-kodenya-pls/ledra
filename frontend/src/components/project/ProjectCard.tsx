@@ -56,11 +56,11 @@ export function ProjectCard({ project }: { project: Project }) {
   return (
     <Link
       href={`/projects/${project.project_id}`}
-      className="group block h-full cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+      className="group block h-full cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
     >
-      <Card className="flex h-full flex-col p-5 transition-colors duration-150 group-hover:border-[#0369A1]">
+      <Card className="flex h-full flex-col p-5 transition-colors duration-150 group-hover:border-[#0F766E]">
         <div className="flex items-start justify-between gap-2">
-          <span className="rounded-md border border-[#CBD5E1] bg-[#EEF1F4] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0F172A]">
+          <span className="rounded-md border border-[#CBD5E1] bg-[#EEF1F4] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0A1F3A]">
             {project.code} · TA {project.fiscal_year}
           </span>
           {project.frozen ? (
@@ -72,7 +72,7 @@ export function ProjectCard({ project }: { project: Project }) {
           )}
         </div>
 
-        <h3 className="font-heading mt-3 line-clamp-2 text-lg font-bold text-[#0F172A] group-hover:text-[#0369A1]">
+        <h3 className="font-heading mt-3 line-clamp-2 text-lg font-bold text-[#0A1F3A] group-hover:text-[#0F766E]">
           {project.name}
         </h3>
 
@@ -91,7 +91,7 @@ export function ProjectCard({ project }: { project: Project }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <p className="text-xs font-medium text-[#475569]">Pagu Anggaran</p>
-              <p className="font-heading text-base font-bold text-[#0F172A] tabular-nums">
+              <p className="font-heading text-base font-bold text-[#0A1F3A] tabular-nums">
                 {formatRupiahCompact(project.budget_ceiling)}
               </p>
             </div>
@@ -107,17 +107,17 @@ export function ProjectCard({ project }: { project: Project }) {
           <div>
             <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-[#334155]">
               <span>Progres Fisik Rata-rata</span>
-              <span className="tabular-nums text-[#0F172A]">{avgProgress}%</span>
+              <span className="tabular-nums text-[#0A1F3A]">{avgProgress}%</span>
             </div>
             <ProgressBar value={avgProgress} tone={avgProgress >= 100 ? "emerald" : "sky"} size="sm" />
           </div>
 
           <div className="flex items-center justify-between border-t border-[#CBD5E1] pt-3 text-sm">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] tabular-nums">
-              <FontAwesomeIcon icon={faBullhorn} className="h-3.5 w-3.5 text-[#0369A1]" />
+              <FontAwesomeIcon icon={faBullhorn} className="h-3.5 w-3.5 text-[#0F766E]" />
               {reportTotal} laporan warga
             </span>
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0369A1]">
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F766E]">
               Lihat Detail <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
             </span>
           </div>

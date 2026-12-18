@@ -81,7 +81,7 @@ function ValidatorsPanel({
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-heading text-sm font-semibold text-[#0F172A]">{v.id}</span>
+                    <span className="font-heading text-sm font-semibold text-[#0A1F3A]">{v.id}</span>
                     {data.slot_leader === v.id && (
                       <Badge tone="amber" icon={faCrown}>
                         Leader Saat Ini
@@ -117,7 +117,7 @@ function ValidatorsPanel({
                           <FontAwesomeIcon icon={faUserClock} className="h-4 w-4" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-[#0F172A]">{a.id}</p>
+                          <p className="text-sm font-semibold text-[#0A1F3A]">{a.id}</p>
                           <p className="truncate text-xs text-[#475569]">{a.organization || a.url}</p>
                         </div>
                         <span className="text-xs font-bold text-[#92400E] tabular-nums">
@@ -183,7 +183,7 @@ function ChainIntegrityVerifier({ nodes }: { nodes: NodeStatus[] }) {
       <div className="p-5 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="sm:w-64">
-            <label htmlFor="verify-node-select" className="mb-1.5 block text-sm font-semibold text-[#0F172A]">
+            <label htmlFor="verify-node-select" className="mb-1.5 block text-sm font-semibold text-[#0A1F3A]">
               Pilih Node Validator
             </label>
             <Select
@@ -353,8 +353,8 @@ export function ExplorerView() {
       {/* Network Nodes */}
       <section id="nodes" className="mb-10 scroll-mt-24">
         <div className="mb-4 flex items-center gap-2">
-          <FontAwesomeIcon icon={faServer} className="h-4 w-4 text-[#0369A1]" />
-          <h2 className="font-heading text-lg font-bold text-[#0F172A]">Status Node Jaringan</h2>
+          <FontAwesomeIcon icon={faServer} className="h-4 w-4 text-[#0F766E]" />
+          <h2 className="font-heading text-lg font-bold text-[#0A1F3A]">Status Node Jaringan</h2>
         </div>
         <NodeGrid nodesOverride={nodes.data} />
       </section>

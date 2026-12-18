@@ -36,7 +36,7 @@ function NodeCard({ node, maxHeight }: { node: NodeStatus; maxHeight: number }) 
         </div>
       )}
       <div className="min-w-0">
-        <p className="font-heading flex items-center gap-2 truncate text-base font-semibold text-[#0F172A]">
+        <p className="font-heading flex items-center gap-2 truncate text-base font-semibold text-[#0A1F3A]">
           <FontAwesomeIcon
             icon={faServer}
             className={cn("h-4 w-4 shrink-0", node.online ? "text-[#065F46]" : "text-[#475569]")}
@@ -59,7 +59,7 @@ function NodeCard({ node, maxHeight }: { node: NodeStatus; maxHeight: number }) 
       <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
         <div>
           <dt className="text-xs font-medium text-[#475569]">Tinggi Blok</dt>
-          <dd className={cn("font-mono font-bold tabular-nums", lagging ? "text-[#92400E]" : "text-[#0F172A]")}>
+          <dd className={cn("font-mono font-bold tabular-nums", lagging ? "text-[#92400E]" : "text-[#0A1F3A]")}>
             {node.online ? `#${formatNumber(node.height)}` : "-"}
           </dd>
         </div>

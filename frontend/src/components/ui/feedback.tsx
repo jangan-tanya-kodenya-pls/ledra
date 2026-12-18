@@ -45,7 +45,7 @@ export function EmptyState({
       <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#CBD5E1] bg-[#EEF1F4] text-[#475569]">
         <FontAwesomeIcon icon={icon} className="h-5 w-5" />
       </span>
-      <p className="font-heading mt-4 text-base font-semibold text-[#0F172A]">{title}</p>
+      <p className="font-heading mt-4 text-base font-semibold text-[#0A1F3A]">{title}</p>
       {description && <p className="mt-1 max-w-md text-sm text-[#475569]">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -68,7 +68,7 @@ export function ErrorState({
       <span className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]">
         <FontAwesomeIcon icon={offline ? faPlugCircleXmark : faTriangleExclamation} className="h-5 w-5" />
       </span>
-      <p className="font-heading mt-4 text-base font-semibold text-[#0F172A]">{describeCode(code)}</p>
+      <p className="font-heading mt-4 text-base font-semibold text-[#0A1F3A]">{describeCode(code)}</p>
       <p className="mt-1 max-w-md text-sm text-[#475569]">{error.message}</p>
       {onRetry && (
         <Button variant="secondary" size="sm" icon={faRotateRight} onClick={onRetry} className="mt-5">
@@ -93,7 +93,7 @@ export function Alert({
   className?: string;
 }) {
   const style = {
-    info: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]",
+    info: "border-[#99F6E4] bg-[#F0FDFA] text-[#115E59]",
     success: "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]",
     warning: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
     danger: "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]",
@@ -122,9 +122,9 @@ export function ReasonList({ codes, className }: { codes: string[]; className?: 
               <FontAwesomeIcon icon={faXmark} className="h-3 w-3" />
             </span>
             <div className="min-w-0 text-sm">
-              <p className="font-semibold text-[#0F172A]">{describeCode(code)}</p>
+              <p className="font-semibold text-[#0A1F3A]">{describeCode(code)}</p>
               <p className="mt-0.5 font-mono text-xs text-[#475569]">
-                {rule && <span className="mr-1.5 rounded bg-[#EEF1F4] px-1.5 py-0.5 font-semibold text-[#0F172A]">{rule}</span>}
+                {rule && <span className="mr-1.5 rounded bg-[#EEF1F4] px-1.5 py-0.5 font-semibold text-[#0A1F3A]">{rule}</span>}
                 {code}
               </p>
             </div>
@@ -172,7 +172,7 @@ export function Hash({
           href={href}
           title={value}
           className={cn(
-            "cursor-pointer font-mono text-[0.8125rem] font-medium text-[#0369A1] hover:text-[#075985] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]",
+            "cursor-pointer font-mono text-[0.8125rem] font-medium text-[#0F766E] hover:text-[#115E59] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]",
             full && "break-all",
           )}
         >
@@ -186,7 +186,7 @@ export function Hash({
       <button
         type="button"
         onClick={copy}
-        className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#475569] transition-colors hover:bg-[#EEF1F4] hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+        className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#475569] transition-colors hover:bg-[#EEF1F4] hover:text-[#0A1F3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
         aria-label="Salin nilai"
         title="Salin nilai"
       >
@@ -200,7 +200,7 @@ export function JsonView({ value, className }: { value: unknown; className?: str
   return (
     <pre
       className={cn(
-        "scrollbar-thin max-h-96 overflow-auto rounded-lg border border-[#CBD5E1] bg-[#0F172A] p-4 font-mono text-xs leading-relaxed text-[#E2E8F0]",
+        "scrollbar-thin max-h-96 overflow-auto rounded-lg border border-[#CBD5E1] bg-[#0A1F3A] p-4 font-mono text-xs leading-relaxed text-[#E2E8F0]",
         className,
       )}
     >

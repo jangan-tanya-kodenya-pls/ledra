@@ -28,7 +28,7 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 const STYLES: Record<ToastKind, { icon: typeof faCircleInfo; border: string; iconColor: string }> = {
   success: { icon: faCircleCheck, border: "border-[#A7F3D0]", iconColor: "text-[#065F46]" },
   error: { icon: faCircleExclamation, border: "border-[#FECACA]", iconColor: "text-[#991B1B]" },
-  info: { icon: faCircleInfo, border: "border-[#BFDBFE]", iconColor: "text-[#0369A1]" },
+  info: { icon: faCircleInfo, border: "border-[#99F6E4]", iconColor: "text-[#0F766E]" },
 };
 
 let nextId = 1;
@@ -70,13 +70,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             >
               <FontAwesomeIcon icon={s.icon} className={cn("mt-0.5 h-5 w-5 shrink-0", s.iconColor)} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[#0F172A]">{t.title}</p>
+                <p className="text-sm font-semibold text-[#0A1F3A]">{t.title}</p>
                 {t.message && <p className="mt-0.5 break-words text-sm text-[#334155]">{t.message}</p>}
               </div>
               <button
                 type="button"
                 onClick={() => dismiss(t.id)}
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#475569] transition-colors hover:bg-[#EEF1F4] hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#475569] transition-colors hover:bg-[#EEF1F4] hover:text-[#0A1F3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
                 aria-label="Tutup notifikasi"
               >
                 <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />

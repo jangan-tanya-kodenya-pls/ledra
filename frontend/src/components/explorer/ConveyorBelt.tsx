@@ -229,7 +229,7 @@ export function ConveyorBelt({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#CBD5E1] px-5 py-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="font-heading text-lg font-bold text-[#0F172A]">
+            <h2 className="font-heading text-lg font-bold text-[#0A1F3A]">
               Alur Pengesahan Blok &amp; Transaksi
             </h2>
             <Badge tone={paused ? "amber" : "emerald"} icon={paused ? faPause : faCheckCircle}>
@@ -251,8 +251,8 @@ export function ConveyorBelt({
               className={cn(
                 "inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors",
                 viewMode === "belt"
-                  ? "bg-white text-[#0F172A]"
-                  : "text-[#475569] hover:text-[#0F172A]",
+                  ? "bg-white text-[#0A1F3A]"
+                  : "text-[#475569] hover:text-[#0A1F3A]",
               )}
             >
               <FontAwesomeIcon icon={faTableCellsLarge} className="h-3.5 w-3.5" />
@@ -264,8 +264,8 @@ export function ConveyorBelt({
               className={cn(
                 "inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-colors",
                 viewMode === "table"
-                  ? "bg-white text-[#0F172A]"
-                  : "text-[#475569] hover:text-[#0F172A]",
+                  ? "bg-white text-[#0A1F3A]"
+                  : "text-[#475569] hover:text-[#0A1F3A]",
               )}
             >
               <FontAwesomeIcon icon={faList} className="h-3.5 w-3.5" />
@@ -298,7 +298,7 @@ export function ConveyorBelt({
                   type="button"
                   onClick={() => scrollBelt(-1)}
                   aria-label="Geser rantai blok ke kiri"
-                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] transition-colors hover:bg-[#EEF1F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#0A1F3A] transition-colors hover:bg-[#EEF1F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
                 >
                   <FontAwesomeIcon icon={faChevronLeft} className="h-3.5 w-3.5" />
                 </button>
@@ -306,7 +306,7 @@ export function ConveyorBelt({
                   type="button"
                   onClick={() => scrollBelt(1)}
                   aria-label="Geser rantai blok ke kanan"
-                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] transition-colors hover:bg-[#EEF1F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                  className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[#CBD5E1] bg-white text-[#0A1F3A] transition-colors hover:bg-[#EEF1F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
                 >
                   <FontAwesomeIcon icon={faChevronRight} className="h-3.5 w-3.5" />
                 </button>
@@ -355,11 +355,11 @@ export function ConveyorBelt({
                 className="flex shrink-0 flex-col items-center justify-between self-stretch px-2 pt-1 pb-5"
                 title="Batas antrean pengesahan (kiri) menuju rantai blok permanen (kanan)"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0369A1]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0F766E]">
                   <FontAwesomeIcon icon={faArrowsUpDown} className="h-2.5 w-2.5" />
                 </span>
-                <div className="my-1.5 flex-1 border-l-2 border-dashed border-[#0369A1]/65" />
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0369A1]">
+                <div className="my-1.5 flex-1 border-l-2 border-dashed border-[#0F766E]/65" />
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0F766E]">
                   <FontAwesomeIcon icon={faArrowRightArrowLeft} className="h-2.5 w-2.5" />
                 </span>
               </div>
@@ -401,7 +401,7 @@ export function ConveyorBelt({
           </div>
 
           {/* CRISP HORIZONTAL DIVIDER + CONNECTED INLINE DETAIL PANEL (bottom half of mempool.space layout) */}
-          <div className="border-t-2 border-[#0369A1] bg-white p-5">
+          <div className="border-t-2 border-[#0F766E] bg-white p-5">
             {isPendingSelected ? (
               /* === INLINE PANEL A: PROSPECTIVE / UNCONFIRMED QUEUE === */
               <div className="space-y-5">
@@ -409,7 +409,7 @@ export function ConveyorBelt({
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h3 className="font-heading text-xl font-bold text-[#0F172A] sm:text-2xl">
+                      <h3 className="font-heading text-xl font-bold text-[#0A1F3A] sm:text-2xl">
                         Antrean Blok #{formatNumber(headHeight + (selectedPendingSlot ?? 1))}
                       </h3>
                       <span className="font-mono text-xs font-medium text-[#475569]">
@@ -430,20 +430,20 @@ export function ConveyorBelt({
                   <div className="divide-y divide-[#CBD5E1] rounded-xl border border-[#CBD5E1] bg-[#F7F6F2]">
                     <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                       <span className="font-medium text-[#475569]">Pemimpin Giliran (Slot Leader)</span>
-                      <span className="font-mono font-bold text-[#0F172A]">
+                      <span className="font-mono font-bold text-[#0A1F3A]">
                         {selectedPendingSlot === 2 && nextRotationLeader ? nextRotationLeader : slotLeader}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                       <span className="font-medium text-[#475569]">Estimasi Pengesahan</span>
-                      <span className="font-semibold text-[#0F172A] tabular-nums">
+                      <span className="font-semibold text-[#0A1F3A] tabular-nums">
                         {selectedPendingSlot === 2 ? "Slot berikutnya (~8 detik)" : "Dalam ~4 detik"}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                       <span className="font-medium text-[#475569]">Mekanisme Konsensus</span>
                       <div className="flex flex-wrap gap-1.5">
-                        <span className="rounded bg-[#0369A1] px-2 py-0.5 text-xs font-semibold text-white">
+                        <span className="rounded bg-[#0F766E] px-2 py-0.5 text-xs font-semibold text-white">
                           PoA Rotating-Proposer
                         </span>
                         <span className="rounded bg-[#065F46] px-2 py-0.5 text-xs font-semibold text-white tabular-nums">
@@ -463,7 +463,7 @@ export function ConveyorBelt({
                     </div>
                     <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                       <span className="font-medium text-[#475569]">Transaksi Sesi Dipantau</span>
-                      <span className="font-mono font-bold text-[#0F172A] tabular-nums">
+                      <span className="font-mono font-bold text-[#0A1F3A] tabular-nums">
                         {pendingTracked.length} menunggu · {recentlyCommittedTracked.length} masuk blok
                       </span>
                     </div>
@@ -477,7 +477,7 @@ export function ConveyorBelt({
                 <div className="rounded-xl border border-[#CBD5E1] bg-[#F7F6F2] p-4">
                   <div className="grid items-start gap-4 lg:grid-cols-[1.15fr_1fr]">
                     <form onSubmit={addWatch}>
-                      <label htmlFor="watch-tx-input" className="block text-sm font-semibold text-[#0F172A]">
+                      <label htmlFor="watch-tx-input" className="block text-sm font-semibold text-[#0A1F3A]">
                         Pantau Status Transaksi Secara Live (64 hex)
                       </label>
                       <p className="mt-0.5 text-xs text-[#475569]">
@@ -489,7 +489,7 @@ export function ConveyorBelt({
                           value={watchInput}
                           onChange={(e) => setWatchInput(e.target.value)}
                           placeholder="Tempel 64 karakter hex tx_hash…"
-                          className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 font-mono text-xs text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                          className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 font-mono text-xs text-[#0A1F3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
                         />
                         <Button type="submit" size="sm" icon={faMagnifyingGlass}>
                           Pantau
@@ -589,7 +589,7 @@ export function ConveyorBelt({
                       <button
                         type="button"
                         onClick={() => setFocus({ kind: "block", hash: block.hash })}
-                        className="mb-2 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#0369A1] hover:underline"
+                        className="mb-2 inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#0F766E] hover:underline"
                       >
                         <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" />
                         Kembali ke Ringkasan Blok #{formatNumber(block.height)}
@@ -597,7 +597,7 @@ export function ConveyorBelt({
 
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                          <h3 className="font-heading text-xl font-bold text-[#0F172A] sm:text-2xl">
+                          <h3 className="font-heading text-xl font-bold text-[#0A1F3A] sm:text-2xl">
                             Transaksi
                           </h3>
                           <Hash value={tx.hash} head={16} tail={12} className="text-sm" />
@@ -630,8 +630,8 @@ export function ConveyorBelt({
                           className={cn(
                             "-mb-px min-h-[44px] cursor-pointer border-b-2 px-4 py-2 text-sm font-semibold transition-colors",
                             detailTab === t.key
-                              ? "border-[#0369A1] text-[#0369A1]"
-                              : "border-transparent text-[#475569] hover:text-[#0F172A]",
+                              ? "border-[#0F766E] text-[#0F766E]"
+                              : "border-transparent text-[#475569] hover:text-[#0A1F3A]",
                           )}
                         >
                           {t.label}
@@ -654,14 +654,14 @@ export function ConveyorBelt({
                           <div className="divide-y divide-[#CBD5E1] rounded-xl border border-[#CBD5E1] bg-[#F7F6F2]">
                             <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                               <span className="font-medium text-[#475569]">Waktu Pencatatan</span>
-                              <span className="font-semibold text-[#0F172A] tabular-nums">
+                              <span className="font-semibold text-[#0A1F3A] tabular-nums">
                                 {formatDateTime(tx.timestamp_ms)}
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                               <span className="font-medium text-[#475569]">Pihak Pencatat</span>
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A]">
-                                <FontAwesomeIcon icon={faUserCheck} className="h-3.5 w-3.5 text-[#0369A1]" />
+                              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A1F3A]">
+                                <FontAwesomeIcon icon={faUserCheck} className="h-3.5 w-3.5 text-[#0F766E]" />
                                 {tx.actor} · {ACTOR_ROLE_LABEL[tx.actor_role] ?? tx.actor_role}
                               </span>
                             </div>
@@ -688,7 +688,7 @@ export function ConveyorBelt({
                               <span className="font-medium text-[#475569]">
                                 {amount !== undefined ? "Nominal Dana" : "Tindakan"}
                               </span>
-                              <span className="font-mono font-bold text-[#0F172A] tabular-nums">
+                              <span className="font-mono font-bold text-[#0A1F3A] tabular-nums">
                                 {amount !== undefined
                                   ? formatRupiah(amount)
                                   : (TX_TYPE_LABEL[tx.type] ?? tx.type)}
@@ -698,7 +698,7 @@ export function ConveyorBelt({
                               <span className="font-medium text-[#475569]">Disahkan pada Blok</span>
                               <Link
                                 href={`/explorer/blocks/${block.height}`}
-                                className="font-mono font-bold text-[#0369A1] hover:underline tabular-nums"
+                                className="font-mono font-bold text-[#0F766E] hover:underline tabular-nums"
                               >
                                 #{formatNumber(block.height)} (Urutan #{index + 1})
                               </Link>
@@ -707,7 +707,7 @@ export function ConveyorBelt({
                               <span className="font-medium text-[#475569]">
                                 {docFile ? "Berkas Lampiran" : "Ringkasan"}
                               </span>
-                              <span className="truncate font-medium text-[#0F172A]">
+                              <span className="truncate font-medium text-[#0A1F3A]">
                                 {docFile || summarizePayload(tx.type, payload) || "-"}
                               </span>
                             </div>
@@ -740,11 +740,11 @@ export function ConveyorBelt({
                         <div className="grid gap-3 rounded-xl border border-[#CBD5E1] bg-[#F7F6F2] p-4 sm:grid-cols-2">
                           <div>
                             <p className="text-xs font-semibold text-[#475569]">Signer</p>
-                            <p className="mt-0.5 font-mono text-xs text-[#0F172A]">{tx.signer}</p>
+                            <p className="mt-0.5 font-mono text-xs text-[#0A1F3A]">{tx.signer}</p>
                           </div>
                           <div>
                             <p className="text-xs font-semibold text-[#475569]">Nonce</p>
-                            <p className="mt-0.5 font-mono text-xs text-[#0F172A]">{tx.nonce}</p>
+                            <p className="mt-0.5 font-mono text-xs text-[#0A1F3A]">{tx.nonce}</p>
                           </div>
                           <div className="sm:col-span-2">
                             <p className="text-xs font-semibold text-[#475569]">Signature (Ed25519)</p>
@@ -771,7 +771,7 @@ export function ConveyorBelt({
                     {/* Header Row (matching screenshot's title + hash + status badge) */}
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <h3 className="font-heading text-xl font-bold text-[#0F172A] tabular-nums sm:text-2xl">
+                        <h3 className="font-heading text-xl font-bold text-[#0A1F3A] tabular-nums sm:text-2xl">
                           Blok #{formatNumber(block.height)}
                         </h3>
                         <Hash value={block.hash} head={16} tail={12} className="text-sm" />
@@ -805,8 +805,8 @@ export function ConveyorBelt({
                             className={cn(
                               "-mb-px min-h-[44px] cursor-pointer border-b-2 px-4 py-2 text-sm font-semibold transition-colors",
                               detailTab === t.key
-                                ? "border-[#0369A1] text-[#0369A1]"
-                                : "border-transparent text-[#475569] hover:text-[#0F172A]",
+                                ? "border-[#0F766E] text-[#0F766E]"
+                                : "border-transparent text-[#475569] hover:text-[#0A1F3A]",
                             )}
                           >
                             {t.label}
@@ -839,15 +839,15 @@ export function ConveyorBelt({
                           <div className="divide-y divide-[#CBD5E1] rounded-xl border border-[#CBD5E1] bg-[#F7F6F2]">
                             <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                               <span className="font-medium text-[#475569]">Waktu Pengesahan</span>
-                              <span className="text-right font-semibold text-[#0F172A] tabular-nums">
+                              <span className="text-right font-semibold text-[#0A1F3A] tabular-nums">
                                 {now ? timeAgo(block.timestamp_ms, now) : "-"} ·{" "}
                                 <span className="font-normal text-[#475569]">{formatDateTime(block.timestamp_ms)}</span>
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                               <span className="font-medium text-[#475569]">Pencatat (Proposer)</span>
-                              <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[#0F172A]">
-                                <FontAwesomeIcon icon={faShieldHalved} className="h-3.5 w-3.5 text-[#0369A1]" />
+                              <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[#0A1F3A]">
+                                <FontAwesomeIcon icon={faShieldHalved} className="h-3.5 w-3.5 text-[#0F766E]" />
                                 {proposer.id}
                                 {proposer.org && (
                                   <span className="font-sans text-xs font-medium text-[#475569]">({proposer.org})</span>
@@ -893,14 +893,14 @@ export function ConveyorBelt({
                             </div>
                             <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                               <span className="font-medium text-[#475569]">Persetujuan Validator</span>
-                              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0F172A] tabular-nums">
-                                <FontAwesomeIcon icon={faFileSignature} className="h-3.5 w-3.5 text-[#0369A1]" />
+                              <span className="inline-flex items-center gap-1.5 font-semibold text-[#0A1F3A] tabular-nums">
+                                <FontAwesomeIcon icon={faFileSignature} className="h-3.5 w-3.5 text-[#0F766E]" />
                                 {block.height === 0 ? "Genesis (Otomatis)" : `${totalSigs} dari ${totalVals} Tanda Tangan`}
                               </span>
                             </div>
                             <div className="flex items-center justify-between gap-4 px-4 py-3 text-sm">
                               <span className="font-medium text-[#475569]">Ringkasan Transaksi</span>
-                              <span className="font-semibold text-[#0F172A] tabular-nums">
+                              <span className="font-semibold text-[#0A1F3A] tabular-nums">
                                 {block.transactions.length} catatan ({metrics.acceptedCount} disetujui, {metrics.rejectedCount} ditolak)
                               </span>
                             </div>
@@ -910,7 +910,7 @@ export function ConveyorBelt({
                         {/* Interactive Semantic Transaction Mosaic inside Selected Block */}
                         <div>
                           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                            <h4 className="font-heading text-sm font-bold text-[#0F172A]">
+                            <h4 className="font-heading text-sm font-bold text-[#0A1F3A]">
                               Mosaic Transaksi di Blok #{formatNumber(block.height)} ({block.transactions.length})
                             </h4>
                             <span className="text-xs text-[#475569]">
@@ -945,10 +945,10 @@ export function ConveyorBelt({
                                       setDetailTab("citizen");
                                     }}
                                     className={cn(
-                                      "group flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]",
+                                      "group flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]",
                                       isRejected
                                         ? "border-[#FECACA] bg-[#FEF2F2] hover:border-[#DC2626]"
-                                        : "border-[#CBD5E1] bg-white hover:border-[#0369A1] hover:bg-[#EFF6FF]/40",
+                                        : "border-[#CBD5E1] bg-white hover:border-[#0F766E] hover:bg-[#F0FDFA]/40",
                                     )}
                                   >
                                     <span
@@ -965,7 +965,7 @@ export function ConveyorBelt({
                                     </span>
                                     <div className="min-w-0 flex-1">
                                       <div className="flex items-center justify-between gap-2">
-                                        <span className="truncate text-xs font-bold text-[#0F172A]">
+                                        <span className="truncate text-xs font-bold text-[#0A1F3A]">
                                           {meta.shortLabel}
                                         </span>
                                         <span
@@ -1030,7 +1030,7 @@ export function ConveyorBelt({
                             <ul className="divide-y divide-[#CBD5E1] rounded-xl border border-[#CBD5E1]">
                               {block.signatures.map((v) => (
                                 <li key={v.validator_id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-xs">
-                                  <span className="flex items-center gap-1.5 font-mono font-semibold text-[#0F172A]">
+                                  <span className="flex items-center gap-1.5 font-mono font-semibold text-[#0A1F3A]">
                                     <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3 text-[#065F46]" />
                                     {v.validator_id}
                                   </span>
@@ -1055,13 +1055,13 @@ export function ConveyorBelt({
 
             {/* Semantic Legend */}
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#CBD5E1] pt-4 text-xs text-[#334155]">
-              <span className="font-semibold text-[#0F172A]">Keterangan Warna:</span>
+              <span className="font-semibold text-[#0A1F3A]">Keterangan Warna:</span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-sm bg-[#6E7E2B]" />
                 Antrean Blok (Pending)
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm bg-[#0369A1]" />
+                <span className="h-3 w-3 rounded-sm bg-[#0F766E]" />
                 Blok Terkonfirmasi
               </span>
               {[
@@ -1070,7 +1070,7 @@ export function ConveyorBelt({
                 { color: "#2563EB", label: "Progress Fisik" },
                 { color: "#475569", label: "Dokumen" },
                 { color: "#D97706", label: "Pembekuan" },
-                { color: "#0284C7", label: "Laporan Warga" },
+                { color: "#0D9488", label: "Laporan Warga" },
               ].map((item) => (
                 <span key={item.label} className="inline-flex items-center gap-1.5">
                   <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: item.color }} />
@@ -1103,7 +1103,7 @@ export function ConveyorBelt({
                 const rejectedCount = b.receipts.filter((r) => r.status === "REJECTED").length;
                 return (
                   <tr key={b.hash} className="hover:bg-[#EEF1F4]/50">
-                    <td className="px-5 py-3.5 font-mono font-bold text-[#0F172A] tabular-nums">
+                    <td className="px-5 py-3.5 font-mono font-bold text-[#0A1F3A] tabular-nums">
                       #{formatNumber(b.height)}
                     </td>
                     <td className="px-5 py-3.5 font-mono text-xs text-[#334155]">
@@ -1111,7 +1111,7 @@ export function ConveyorBelt({
                     </td>
                     <td className="px-5 py-3.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-[#0F172A] tabular-nums">
+                        <span className="font-semibold text-[#0A1F3A] tabular-nums">
                           {b.transactions.length} transaksi
                         </span>
                         {rejectedCount > 0 && (
@@ -1129,7 +1129,7 @@ export function ConveyorBelt({
                     </td>
                     <td className="px-5 py-3.5 text-xs font-semibold text-[#334155] tabular-nums">
                       <span className="inline-flex items-center gap-1.5">
-                        <FontAwesomeIcon icon={faShieldHalved} className="h-3.5 w-3.5 text-[#0369A1]" />
+                        <FontAwesomeIcon icon={faShieldHalved} className="h-3.5 w-3.5 text-[#0F766E]" />
                         {b.height === 0 ? "Genesis" : `${b.signatures.length}/${Math.max(validatorCount, b.signatures.length)}`}
                       </span>
                     </td>

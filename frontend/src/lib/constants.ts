@@ -70,14 +70,14 @@ export const TX_BRICK_META: Record<
   string,
   { color: string; wide?: boolean; shortLabel: string }
 > = {
-  PROJECT_CREATED: { color: "#0369A1", wide: true, shortLabel: "Proyek Baru" },
+  PROJECT_CREATED: { color: "#0F766E", wide: true, shortLabel: "Proyek Baru" },
   DISBURSEMENT_REQUESTED: { color: "#059669", wide: true, shortLabel: "Pencairan Dana" },
   PAYMENT_STATUS_RECORDED: { color: "#0D9488", shortLabel: "Hasil Bank" },
   DOCUMENT_REGISTERED: { color: "#475569", shortLabel: "Dokumen" },
   MILESTONE_PROGRESS_UPDATED: { color: "#2563EB", shortLabel: "Progress Fisik" },
   PROJECT_FROZEN: { color: "#D97706", shortLabel: "Dibekukan" },
   PROJECT_UNFROZEN: { color: "#D97706", shortLabel: "Dibuka" },
-  CITIZEN_REPORT_FILED: { color: "#0284C7", shortLabel: "Laporan Warga" },
+  CITIZEN_REPORT_FILED: { color: "#0D9488", shortLabel: "Laporan Warga" },
   VALIDATOR_JOIN_REQUESTED: { color: "#334155", shortLabel: "Daftar Validator" },
   VALIDATOR_VOTE: { color: "#334155", shortLabel: "Suara Validator" },
   GENESIS: { color: "#334155", shortLabel: "Genesis" },

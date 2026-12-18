@@ -36,7 +36,7 @@ const STEP_ICON: Record<string, IconDefinition> = {
 };
 
 const STEP_COLOR: Record<string, string> = {
-  AUTHORIZED: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]",
+  AUTHORIZED: "border-[#99F6E4] bg-[#F0FDFA] text-[#115E59]",
   PENDING: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
   UNKNOWN: "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]",
   PAID: "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]",
@@ -77,7 +77,7 @@ function Pipeline({ status }: { status: string }) {
               >
                 <FontAwesomeIcon icon={s.icon} className="h-4 w-4" />
               </span>
-              <span className={cn("text-center text-xs font-semibold", done ? "text-[#0F172A]" : "text-[#475569]")}>
+              <span className={cn("text-center text-xs font-semibold", done ? "text-[#0A1F3A]" : "text-[#475569]")}>
                 {s.label}
               </span>
             </div>
@@ -133,25 +133,25 @@ export function PaymentDetail() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="flex items-center gap-2 text-sm font-semibold text-[#0369A1]">
+          <p className="flex items-center gap-2 text-sm font-semibold text-[#0F766E]">
             <FontAwesomeIcon icon={faMoneyCheckDollar} className="h-3.5 w-3.5" />
             Pelacak Pencairan &amp; Transfer Bank
           </p>
-          <h1 className="font-heading mt-1 text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums sm:text-3xl">
+          <h1 className="font-heading mt-1 text-2xl font-bold tracking-tight text-[#0A1F3A] tabular-nums sm:text-3xl">
             {isFull ? formatRupiah(data.amount) : PAYMENT_STATUS_LABEL[data.status]}
           </h1>
           {isFull && (
             <p className="mt-1 text-sm text-[#334155]">
               {data.milestone_id}
               {milestone ? ` · ${milestone.name}` : ""} · Faktur{" "}
-              <span className="font-mono font-semibold text-[#0F172A]">{data.invoice_number}</span>
+              <span className="font-mono font-semibold text-[#0A1F3A]">{data.invoice_number}</span>
             </p>
           )}
         </div>
         <div className="flex items-center gap-3">
           {!final && (
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569]">
-              <FontAwesomeIcon icon={faRotate} spin className="h-3 w-3 text-[#0369A1]" />
+              <FontAwesomeIcon icon={faRotate} spin className="h-3 w-3 text-[#0F766E]" />
               memantau otomatis
             </span>
           )}
@@ -192,7 +192,7 @@ export function PaymentDetail() {
                 {data.beneficiary.account_name}
               </KeyValue>
               {isMasked && (
-                <div className="col-span-2 flex items-start gap-2 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-2.5 text-xs text-[#1E40AF]">
+                <div className="col-span-2 flex items-start gap-2 rounded-lg border border-[#99F6E4] bg-[#F0FDFA] p-2.5 text-xs text-[#115E59]">
                   <FontAwesomeIcon icon={faEyeSlash} className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>Sebagian nomor rekening disembunyikan untuk privasi publik.</span>
                 </div>
@@ -208,7 +208,7 @@ export function PaymentDetail() {
               <KeyValue label="Disahkan di Blok">
                 <Link
                   href={`/explorer/blocks/${data.authorized_height}`}
-                  className="font-mono font-semibold text-[#0369A1] hover:underline"
+                  className="font-mono font-semibold text-[#0F766E] hover:underline"
                 >
                   #{data.authorized_height}
                 </Link>
@@ -240,7 +240,7 @@ export function PaymentDetail() {
                   </span>
                   <div className="min-w-0 flex-1 pt-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-semibold text-[#0F172A]">{PAYMENT_STATUS_LABEL[h.status] ?? h.status}</p>
+                      <p className="font-semibold text-[#0A1F3A]">{PAYMENT_STATUS_LABEL[h.status] ?? h.status}</p>
                       {h.attempt ? (
                         <span className="rounded border border-[#CBD5E1] bg-[#EEF1F4] px-2 py-0.5 text-xs font-semibold text-[#334155]">
                           percobaan {h.attempt}

@@ -113,7 +113,7 @@ export function ProjectsView() {
                 onClick={() => setFilter(k)}
                 className={cn(
                   "min-h-[36px] cursor-pointer rounded-md px-3 text-sm font-semibold transition-colors",
-                  filter === k ? "bg-white text-[#0F172A]" : "text-[#475569] hover:text-[#0F172A]",
+                  filter === k ? "bg-white text-[#0A1F3A]" : "text-[#475569] hover:text-[#0A1F3A]",
                 )}
               >
                 {label}
@@ -147,7 +147,7 @@ export function ProjectsView() {
                 aria-label={label}
                 className={cn(
                   "inline-flex min-h-[36px] min-w-[36px] cursor-pointer items-center justify-center rounded-md transition-colors",
-                  view === k ? "bg-white text-[#0F172A]" : "text-[#475569] hover:text-[#0F172A]",
+                  view === k ? "bg-white text-[#0A1F3A]" : "text-[#475569] hover:text-[#0A1F3A]",
                 )}
               >
                 <FontAwesomeIcon icon={icon} className="h-3.5 w-3.5" />
@@ -208,7 +208,7 @@ export function ProjectsView() {
                       <td className="px-5 py-3.5">
                         <Link
                           href={`/projects/${p.project_id}`}
-                          className="font-heading cursor-pointer font-semibold text-[#0F172A] hover:text-[#0369A1] hover:underline"
+                          className="font-heading cursor-pointer font-semibold text-[#0A1F3A] hover:text-[#0F766E] hover:underline"
                         >
                           {p.name}
                         </Link>
@@ -220,7 +220,7 @@ export function ProjectsView() {
                         {p.agency}
                         <p className="text-xs text-[#475569]">{p.location}</p>
                       </td>
-                      <td className="px-5 py-3.5 text-right font-mono font-semibold whitespace-nowrap text-[#0F172A] tabular-nums">
+                      <td className="px-5 py-3.5 text-right font-mono font-semibold whitespace-nowrap text-[#0A1F3A] tabular-nums">
                         {formatRupiah(p.budget_ceiling)}
                       </td>
                       <td className="px-5 py-3.5 space-y-2">

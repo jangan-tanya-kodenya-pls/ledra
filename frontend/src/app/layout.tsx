@@ -45,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${lexend.variable} ${sourceSans3.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans text-[#0F172A] bg-[#F7F6F2]">
+      <body className="flex min-h-full flex-col font-sans text-[#0A1F3A] bg-[#F7F6F2]">
         <AuthProvider>
           <ToastProvider>
             <Suspense fallback={<NavbarShell />}>

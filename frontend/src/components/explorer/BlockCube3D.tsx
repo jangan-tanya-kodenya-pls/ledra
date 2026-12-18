@@ -41,16 +41,16 @@ const CUBE_PALETTE: Record<
     heightText: "text-[#64748B]",
   },
   confirmed: {
-    top: "#0C4A6E",
-    left: "#082F49",
-    frontBg: "linear-gradient(180deg, #0284C7 0%, #0369A1 55%, #075985 100%)",
+    top: "#134E4A",
+    left: "#0A1F3A",
+    frontBg: "linear-gradient(180deg, #0D9488 0%, #0F766E 55%, #115E59 100%)",
     border: "rgba(255,255,255,0.22)",
-    heightText: "text-[#0369A1]",
+    heightText: "text-[#0F766E]",
   },
   genesis: {
-    top: "#1E293B",
-    left: "#0F172A",
-    frontBg: "linear-gradient(180deg, #475569 0%, #334155 55%, #1E293B 100%)",
+    top: "#13304F",
+    left: "#0A1F3A",
+    frontBg: "linear-gradient(180deg, #475569 0%, #334155 55%, #13304F 100%)",
     border: "rgba(255,255,255,0.2)",
     heightText: "text-[#334155]",
   },
@@ -169,7 +169,7 @@ export function BlockCube3D({
         className={cn(
           "mb-1.5 text-center font-mono font-bold tracking-tight tabular-nums",
           size === "lg" ? "text-base" : size === "md" ? "text-sm" : "text-xs",
-          selected ? "text-[#0F172A]" : palette.heightText,
+          selected ? "text-[#0A1F3A]" : palette.heightText,
         )}
         style={{ paddingLeft: D }}
       >
@@ -210,7 +210,7 @@ export function BlockCube3D({
             height: H,
             background: palette.frontBg,
             boxShadow: selected
-              ? "0 0 0 2px #0F172A, 0 8px 18px -6px rgba(15, 23, 42, 0.35)"
+              ? "0 0 0 2px #0A1F3A, 0 8px 18px -6px rgba(15, 23, 42, 0.35)"
               : rejectedCount > 0
                 ? "inset 0 0 0 2px rgba(254, 202, 202, 0.9), 0 4px 10px -4px rgba(15, 23, 42, 0.25)"
                 : `inset 1px 1px 0 ${palette.border}, 0 4px 10px -4px rgba(15, 23, 42, 0.22)`,
@@ -271,10 +271,10 @@ export function BlockCube3D({
             "inline-flex max-w-full items-center gap-1.5 rounded-md border px-2 py-0.5 font-semibold",
             size === "lg" ? "text-xs" : "text-[11px]",
             selected
-              ? "border-[#0369A1] bg-[#EFF6FF] text-[#0369A1]"
+              ? "border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]"
               : tone === "pending" || tone === "pending-next"
                 ? "border-[#E2E8F0] bg-white text-[#334155]"
-                : "border-[#CBD5E1] bg-white text-[#0F172A]",
+                : "border-[#CBD5E1] bg-white text-[#0A1F3A]",
           )}
         >
           <FontAwesomeIcon
@@ -285,7 +285,7 @@ export function BlockCube3D({
                 ? "text-[#B45309]"
                 : tone === "pending-next"
                   ? "text-[#64748B]"
-                  : "text-[#0369A1]",
+                  : "text-[#0F766E]",
             )}
           />
           <span className="truncate font-mono">{bottomBadge}</span>
@@ -302,7 +302,7 @@ export function BlockCube3D({
           {selected && (
             <svg width="28" height="14" viewBox="0 0 28 14" className="block translate-y-[2px]">
               <polygon points="14,1 27,14 1,14" fill="#FFFFFF" />
-              <polyline points="1,14 14,1 27,14" fill="none" stroke="#0369A1" strokeWidth="2" />
+              <polyline points="1,14 14,1 27,14" fill="none" stroke="#0F766E" strokeWidth="2" />
             </svg>
           )}
         </div>
@@ -315,7 +315,7 @@ export function BlockCube3D({
       <Link
         href={href}
         aria-label={ariaLabel}
-        className="group inline-block shrink-0 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
+        className="group inline-block shrink-0 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2"
       >
         {cubeInner}
       </Link>
@@ -328,7 +328,7 @@ export function BlockCube3D({
       onClick={onClick}
       aria-label={ariaLabel}
       aria-pressed={selected}
-      className="group inline-block shrink-0 cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2"
+      className="group inline-block shrink-0 cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2"
     >
       {cubeInner}
     </button>

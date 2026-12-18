@@ -86,12 +86,12 @@ export function BlockDetail() {
       </div>
 
       <div className="flex items-center gap-4">
-        <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] text-[#0369A1]">
+        <span className="flex h-14 w-14 items-center justify-center rounded-xl border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]">
           <FontAwesomeIcon icon={faCube} className="h-6 w-6" />
         </span>
         <div>
-          <p className="text-sm font-semibold text-[#0369A1]">Blok Tercatat Permanen</p>
-          <h1 className="font-heading font-mono text-3xl font-bold tracking-tight text-[#0F172A] tabular-nums">
+          <p className="text-sm font-semibold text-[#0F766E]">Blok Tercatat Permanen</p>
+          <h1 className="font-heading font-mono text-3xl font-bold tracking-tight text-[#0A1F3A] tabular-nums">
             #{formatNumber(b.height)}
           </h1>
         </div>
@@ -110,8 +110,8 @@ export function BlockDetail() {
             className={cn(
               "-mb-px min-h-[44px] cursor-pointer border-b-2 px-4 py-3 text-sm font-semibold transition-colors",
               tab === t.key
-                ? "border-[#0369A1] text-[#0369A1]"
-                : "border-transparent text-[#475569] hover:text-[#0F172A]",
+                ? "border-[#0F766E] text-[#0F766E]"
+                : "border-transparent text-[#475569] hover:text-[#0A1F3A]",
             )}
           >
             {t.label}
@@ -141,8 +141,8 @@ export function BlockDetail() {
 
           <div>
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <FontAwesomeIcon icon={faArrowRightArrowLeft} className="h-4 w-4 text-[#0369A1]" />
-              <h2 className="font-heading text-lg font-bold text-[#0F172A]">Daftar Transaksi &amp; Hasil Pemeriksaan</h2>
+              <FontAwesomeIcon icon={faArrowRightArrowLeft} className="h-4 w-4 text-[#0F766E]" />
+              <h2 className="font-heading text-lg font-bold text-[#0A1F3A]">Daftar Transaksi &amp; Hasil Pemeriksaan</h2>
               {!role && (
                 <span className="text-xs font-medium text-[#475569]">
                   (Nomor rekening dimasking untuk privasi publik)
@@ -203,7 +203,7 @@ export function BlockDetail() {
               <ul className="divide-y divide-[#CBD5E1]">
                 {b.signatures.map((s) => (
                   <li key={s.validator_id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
-                    <span className="w-28 font-mono font-semibold text-[#0F172A]">{s.validator_id}</span>
+                    <span className="w-28 font-mono font-semibold text-[#0A1F3A]">{s.validator_id}</span>
                     <Hash value={s.signature} head={16} tail={12} className="min-w-0 flex-1" />
                   </li>
                 ))}
@@ -222,7 +222,7 @@ export function BlockDetail() {
 
       <p className="mt-8 text-center text-sm text-[#475569]">
         Ingin memastikan seluruh rantai blok belum dimodifikasi?{" "}
-        <Link href="/explorer" className="font-semibold text-[#0369A1] hover:underline">
+        <Link href="/explorer" className="font-semibold text-[#0F766E] hover:underline">
           Jalankan verifikasi penuh di Live Explorer
         </Link>
       </p>

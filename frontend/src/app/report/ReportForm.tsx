@@ -165,7 +165,7 @@ export function ReportForm() {
             )}
             <div>
               <dt className="text-xs font-semibold tracking-wide text-[#475569] uppercase">ID Laporan</dt>
-              <dd className="mt-1 font-mono text-[#0F172A]">{result.report_id}</dd>
+              <dd className="mt-1 font-mono text-[#0A1F3A]">{result.report_id}</dd>
             </div>
             <div>
               <dt className="text-xs font-semibold tracking-wide text-[#475569] uppercase">Sidik Jari Isi Laporan</dt>
@@ -219,7 +219,7 @@ export function ReportForm() {
             </Field>
 
             <div>
-              <p className="mb-1.5 text-sm font-semibold text-[#0F172A]">
+              <p className="mb-1.5 text-sm font-semibold text-[#0A1F3A]">
                 Kategori Temuan <span className="text-[#991B1B]">*</span>
               </p>
               <div className="grid gap-2.5 sm:grid-cols-2">
@@ -231,20 +231,20 @@ export function ReportForm() {
                     className={cn(
                       "flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border p-3.5 text-left transition-colors",
                       category === c
-                        ? "border-[#0369A1] bg-[#EFF6FF]"
+                        ? "border-[#0F766E] bg-[#F0FDFA]"
                         : "border-[#CBD5E1] bg-white hover:bg-[#EEF1F4]/60",
                     )}
                   >
                     <span
                       className={cn(
                         "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
-                        category === c ? "bg-[#0369A1] text-white" : "bg-[#EEF1F4] text-[#475569]",
+                        category === c ? "bg-[#0F766E] text-white" : "bg-[#EEF1F4] text-[#475569]",
                       )}
                     >
                       <FontAwesomeIcon icon={CATEGORY_ICON[c]} className="h-3.5 w-3.5" />
                     </span>
                     <span>
-                      <span className="block text-sm font-semibold text-[#0F172A]">{REPORT_CATEGORY_LABEL[c]}</span>
+                      <span className="block text-sm font-semibold text-[#0A1F3A]">{REPORT_CATEGORY_LABEL[c]}</span>
                       <span className="block text-xs text-[#475569]">{REPORT_CATEGORY_HINT[c]}</span>
                     </span>
                   </button>
@@ -307,10 +307,10 @@ export function ReportForm() {
 
         <div className="space-y-4">
           <Card className="p-6">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] text-[#0369A1]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]">
               <FontAwesomeIcon icon={faUserSecret} className="h-4 w-4" />
             </span>
-            <p className="font-heading mt-4 font-bold text-[#0F172A]">Perlindungan Privasi Pelapor</p>
+            <p className="font-heading mt-4 font-bold text-[#0A1F3A]">Perlindungan Privasi Pelapor</p>
             <ul className="mt-3 space-y-2 text-sm text-[#334155]">
               <li>• Tidak perlu membuat akun atau masuk ke sistem.</li>
               <li>• Kontak pelapor disimpan terpisah dan tidak pernah dikembalikan API publik.</li>
@@ -321,10 +321,10 @@ export function ReportForm() {
           {projectId && (
             <Link
               href={`/projects/${projectId}`}
-              className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl border border-[#CBD5E1] bg-white p-4 text-sm font-semibold text-[#0F172A] transition-colors hover:border-[#0369A1] hover:text-[#0369A1]"
+              className="flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl border border-[#CBD5E1] bg-white p-4 text-sm font-semibold text-[#0A1F3A] transition-colors hover:border-[#0F766E] hover:text-[#0F766E]"
             >
               Lihat Laporan Lain untuk Proyek Ini
-              <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5 text-[#0369A1]" />
+              <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5 text-[#0F766E]" />
             </Link>
           )}
         </div>

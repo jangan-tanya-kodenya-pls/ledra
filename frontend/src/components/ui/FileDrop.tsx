@@ -37,7 +37,7 @@ export function FileDrop({
           <FontAwesomeIcon icon={icon} className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[#0F172A]">{file.name}</p>
+          <p className="truncate text-sm font-semibold text-[#0A1F3A]">{file.name}</p>
           <p className="text-xs text-[#334155]">
             {file.type || "format tidak diketahui"} · {formatBytes(file.size)}
           </p>
@@ -48,7 +48,7 @@ export function FileDrop({
             onChange(null);
             if (inputRef.current) inputRef.current.value = "";
           }}
-          className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-[#475569] transition-colors hover:bg-white hover:text-[#991B1B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+          className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-[#475569] transition-colors hover:bg-white hover:text-[#991B1B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
           aria-label="Hapus berkas"
         >
           <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
@@ -72,16 +72,16 @@ export function FileDrop({
         if (f) onChange(f);
       }}
       className={cn(
-        "flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed text-center transition-colors duration-150 focus-within:ring-2 focus-within:ring-[#0369A1]",
+        "flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed text-center transition-colors duration-150 focus-within:ring-2 focus-within:ring-[#0F766E]",
         compact ? "gap-1.5 px-4 py-5" : "gap-3 px-6 py-10",
         dragging
-          ? "border-[#0369A1] bg-[#EFF6FF]"
-          : "border-[#CBD5E1] bg-[#EEF1F4]/60 hover:border-[#0369A1] hover:bg-[#EFF6FF]/60",
+          ? "border-[#0F766E] bg-[#F0FDFA]"
+          : "border-[#CBD5E1] bg-[#EEF1F4]/60 hover:border-[#0F766E] hover:bg-[#F0FDFA]/60",
       )}
     >
       <span
         className={cn(
-          "flex items-center justify-center rounded-xl border border-[#CBD5E1] bg-white text-[#0369A1]",
+          "flex items-center justify-center rounded-xl border border-[#CBD5E1] bg-white text-[#0F766E]",
           compact ? "h-10 w-10" : "h-12 w-12",
         )}
       >
@@ -89,7 +89,7 @@ export function FileDrop({
       </span>
       <div>
         <p className="text-sm font-medium text-[#334155]">
-          <span className="font-semibold text-[#0369A1]">Pilih berkas</span> atau seret ke area ini
+          <span className="font-semibold text-[#0F766E]">Pilih berkas</span> atau seret ke area ini
         </p>
         <p className="mt-0.5 text-xs text-[#475569]">{hint}</p>
       </div>

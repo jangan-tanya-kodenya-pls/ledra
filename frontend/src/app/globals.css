@@ -12,19 +12,19 @@
   --bg-surface: #FFFFFF;
   --bg-subtle: #EEF1F4;
   --border-default: #CBD5E1;
-  --text-primary: #0F172A;
+  --text-primary: #0A1F3A;
   --text-secondary: #334155;
   --text-muted: #475569;
-  --accent-primary: #0369A1;
-  --accent-primary-hover: #075985;
+  --accent-primary: #0F766E;
+  --accent-primary-hover: #115E59;
   --status-paid-bg: #ECFDF5;
   --status-paid-fg: #065F46;
   --status-pending-bg: #FFFBEB;
   --status-pending-fg: #92400E;
   --status-rejected-bg: #FEF2F2;
   --status-rejected-fg: #991B1B;
-  --status-info-bg: #EFF6FF;
-  --status-info-fg: #1E40AF;
+  --status-info-bg: #F0FDFA;
+  --status-info-fg: #115E59;
 }
 
 body {

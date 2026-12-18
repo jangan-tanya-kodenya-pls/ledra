@@ -14,17 +14,17 @@ type Size = "sm" | "md" | "lg";
 
 const VARIANT: Record<Variant, string> = {
   primary:
-    "bg-[#0369A1] text-white border border-[#0369A1] hover:bg-[#075985] hover:border-[#075985]",
+    "bg-[#0F766E] text-white border border-[#0F766E] hover:bg-[#115E59] hover:border-[#115E59]",
   secondary:
-    "bg-white text-[#0F172A] border border-[#CBD5E1] hover:bg-[#EEF1F4]",
+    "bg-white text-[#0A1F3A] border border-[#CBD5E1] hover:bg-[#EEF1F4]",
   ghost:
-    "bg-transparent text-[#334155] border border-transparent hover:bg-[#EEF1F4] hover:text-[#0F172A]",
+    "bg-transparent text-[#334155] border border-transparent hover:bg-[#EEF1F4] hover:text-[#0A1F3A]",
   danger:
     "bg-[#991B1B] text-white border border-[#991B1B] hover:bg-[#7F1D1D]",
   warning:
     "bg-[#92400E] text-white border border-[#92400E] hover:bg-[#78350F]",
   dark:
-    "bg-[#0F172A] text-white border border-[#0F172A] hover:bg-[#1E293B]",
+    "bg-[#0A1F3A] text-white border border-[#0A1F3A] hover:bg-[#13304F]",
 };
 
 const SIZE: Record<Size, string> = {
@@ -35,7 +35,7 @@ const SIZE: Record<Size, string> = {
 
 function buttonClass(variant: Variant, size: Size, className?: string) {
   return cn(
-    "inline-flex shrink-0 cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex shrink-0 cursor-pointer items-center justify-center font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
     VARIANT[variant],
     SIZE[size],
     className,
@@ -136,8 +136,8 @@ export function CardHeader({
       )}
     >
       <div className="min-w-0 flex-1">
-        <h2 className="font-heading flex items-center gap-2 text-base font-semibold text-[#0F172A]">
-          {icon && <FontAwesomeIcon icon={icon} className="h-4 w-4 shrink-0 text-[#0369A1]" />}
+        <h2 className="font-heading flex items-center gap-2 text-base font-semibold text-[#0A1F3A]">
+          {icon && <FontAwesomeIcon icon={icon} className="h-4 w-4 shrink-0 text-[#0F766E]" />}
           <span className="min-w-0">{title}</span>
         </h2>
         {subtitle && <p className="mt-0.5 text-sm text-[#475569]">{subtitle}</p>}
@@ -156,9 +156,9 @@ const TONE: Record<Tone, string> = {
   emerald: "bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]",
   amber: "bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]",
   rose: "bg-[#FEF2F2] text-[#991B1B] border-[#FECACA]",
-  sky: "bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]",
+  sky: "bg-[#F0FDFA] text-[#115E59] border-[#99F6E4]",
   violet: "bg-[#FFFBEB] text-[#92400E] border-[#FDE68A]",
-  indigo: "bg-[#EFF6FF] text-[#1E40AF] border-[#BFDBFE]",
+  indigo: "bg-[#F0FDFA] text-[#115E59] border-[#99F6E4]",
 };
 
 export function Badge({
@@ -189,7 +189,7 @@ export function Badge({
 /* --------------------------------- Inputs ---------------------------------- */
 
 const inputBase =
-  "block min-h-[44px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base text-[#0F172A] placeholder:text-[#475569] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:border-[#0369A1] disabled:cursor-not-allowed disabled:bg-[#EEF1F4] disabled:text-[#475569]";
+  "block min-h-[44px] w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-base text-[#0A1F3A] placeholder:text-[#475569] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] focus-visible:border-[#0F766E] disabled:cursor-not-allowed disabled:bg-[#EEF1F4] disabled:text-[#475569]";
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...rest }, ref) {
@@ -232,7 +232,7 @@ export function Field({
 }) {
   return (
     <div className={className}>
-      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-semibold text-[#0F172A]">
+      <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-semibold text-[#0A1F3A]">
         {label}
         {required && <span className="ml-1 text-[#991B1B]">*</span>}
       </label>
@@ -249,7 +249,7 @@ export function Field({
 /* --------------------------------- Others ---------------------------------- */
 
 export function Spinner({ className }: { className?: string }) {
-  return <FontAwesomeIcon icon={faSpinner} spinPulse className={cn("h-5 w-5 text-[#0369A1]", className)} />;
+  return <FontAwesomeIcon icon={faSpinner} spinPulse className={cn("h-5 w-5 text-[#0F766E]", className)} />;
 }
 
 export function Skeleton({ className }: { className?: string }) {
@@ -273,7 +273,7 @@ export function ProgressBar({
   const color = {
     emerald: "bg-[#065F46]",
     amber: "bg-[#D97706]",
-    sky: "bg-[#0369A1]",
+    sky: "bg-[#0F766E]",
     rose: "bg-[#991B1B]",
     slate: "bg-[#475569]",
   }[tone];
@@ -283,7 +283,7 @@ export function ProgressBar({
       <div className={cn("h-full rounded-full transition-all duration-200", color)} style={{ width: `${v}%` }} />
       {marker !== undefined && (
         <div
-          className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-[#0F172A]"
+          className="absolute -top-1 -bottom-1 w-0.5 rounded-full bg-[#0A1F3A]"
           style={{ left: `calc(${Math.min(100, Math.max(0, marker))}% - 1px)` }}
           title={`Syarat minimum ${marker}%`}
         />
@@ -304,7 +304,7 @@ export function KeyValue({
   return (
     <div className={cn("min-w-0", className)}>
       <dt className="text-xs font-semibold tracking-wide text-[#475569] uppercase">{label}</dt>
-      <dd className="mt-1 text-sm break-words text-[#0F172A]">{children}</dd>
+      <dd className="mt-1 text-sm break-words text-[#0A1F3A]">{children}</dd>
     </div>
   );
 }
@@ -324,8 +324,8 @@ export function PageHeader({
   return (
     <div className="mb-8 flex flex-col gap-4 border-b border-[#CBD5E1] pb-6 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-1 text-sm font-semibold text-[#0369A1]">{eyebrow}</div>}
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">{title}</h1>
+        {eyebrow && <div className="mb-1 text-sm font-semibold text-[#0F766E]">{eyebrow}</div>}
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-[#0A1F3A] sm:text-3xl">{title}</h1>
         {description && <p className="mt-1.5 max-w-3xl text-base text-[#334155]">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

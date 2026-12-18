@@ -34,7 +34,7 @@ export function MoneyInput({
           const digits = e.target.value.replace(/\D/g, "").slice(0, 16);
           onChange(digits === "" ? "" : Number(digits));
         }}
-        className="block min-h-[44px] w-full rounded-lg border border-[#CBD5E1] bg-white py-2.5 pr-3.5 pl-10 text-base text-[#0F172A] tabular-nums placeholder:text-[#475569] transition-colors duration-150 focus-visible:border-[#0369A1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] disabled:cursor-not-allowed disabled:bg-[#EEF1F4] disabled:text-[#475569]"
+        className="block min-h-[44px] w-full rounded-lg border border-[#CBD5E1] bg-white py-2.5 pr-3.5 pl-10 text-base text-[#0A1F3A] tabular-nums placeholder:text-[#475569] transition-colors duration-150 focus-visible:border-[#0F766E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] disabled:cursor-not-allowed disabled:bg-[#EEF1F4] disabled:text-[#475569]"
       />
     </div>
   );

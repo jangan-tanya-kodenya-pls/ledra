@@ -99,10 +99,10 @@ export function TxTimeline({ items, showProject }: { items: TxLocation[]; showPr
               )}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <p className="font-heading font-semibold text-[#0F172A]">{TX_TYPE_LABEL[tx.type] ?? tx.type}</p>
+                <p className="font-heading font-semibold text-[#0A1F3A]">{TX_TYPE_LABEL[tx.type] ?? tx.type}</p>
                 <ReceiptBadge status={receipt.status} />
                 {receipt.event && (
-                  <span className="rounded border border-[#BFDBFE] bg-[#EFF6FF] px-2 py-0.5 font-mono text-xs font-semibold text-[#1E40AF]">
+                  <span className="rounded border border-[#99F6E4] bg-[#F0FDFA] px-2 py-0.5 font-mono text-xs font-semibold text-[#115E59]">
                     {receipt.event}
                   </span>
                 )}
@@ -113,14 +113,14 @@ export function TxTimeline({ items, showProject }: { items: TxLocation[]; showPr
               <p className="mt-1.5 text-sm text-[#334155]">{summarizePayload(tx.type, tx.payload ?? {})}</p>
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#475569]">
                 <span>
-                  Dicatat oleh <span className="font-semibold text-[#0F172A]">{tx.actor}</span> (
+                  Dicatat oleh <span className="font-semibold text-[#0A1F3A]">{tx.actor}</span> (
                   {ACTOR_ROLE_LABEL[tx.actor_role] ?? tx.actor_role})
                 </span>
                 <span>
                   Blok{" "}
                   <Link
                     href={`/explorer/blocks/${loc.block_height}`}
-                    className="cursor-pointer font-mono font-semibold text-[#0369A1] hover:underline"
+                    className="cursor-pointer font-mono font-semibold text-[#0F766E] hover:underline"
                   >
                     #{loc.block_height}
                   </Link>
@@ -131,7 +131,7 @@ export function TxTimeline({ items, showProject }: { items: TxLocation[]; showPr
                 {showProject && projectId && (
                   <Link
                     href={`/projects/${projectId}`}
-                    className="cursor-pointer font-semibold text-[#0369A1] hover:underline"
+                    className="cursor-pointer font-semibold text-[#0F766E] hover:underline"
                   >
                     Buka proyek
                   </Link>
@@ -139,7 +139,7 @@ export function TxTimeline({ items, showProject }: { items: TxLocation[]; showPr
                 <button
                   type="button"
                   onClick={() => setOpen(expanded ? null : tx.hash)}
-                  className="ml-auto inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] hover:bg-[#EEF1F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                  className="ml-auto inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-md border border-[#CBD5E1] bg-white px-2.5 py-1 text-xs font-semibold text-[#334155] hover:bg-[#EEF1F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
                 >
                   Bukti Kriptografi &amp; JSON
                   <FontAwesomeIcon icon={faChevronDown} className={cn("h-2.5 w-2.5 transition-transform", expanded && "rotate-180")} />

@@ -88,10 +88,10 @@ export function VerifyView() {
           {file && (
             <div className="mt-4 rounded-xl border border-[#CBD5E1] bg-[#F7F6F2] p-4">
               <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#475569] uppercase">
-                <FontAwesomeIcon icon={faFingerprint} className="h-3.5 w-3.5 text-[#0369A1]" />
+                <FontAwesomeIcon icon={faFingerprint} className="h-3.5 w-3.5 text-[#0F766E]" />
                 Sidik Jari SHA-256 (dihitung di peramban Anda)
               </p>
-              <p className="mt-2 font-mono text-sm break-all text-[#0F172A]">{localHash ?? "menghitung…"}</p>
+              <p className="mt-2 font-mono text-sm break-all text-[#0A1F3A]">{localHash ?? "menghitung…"}</p>
             </div>
           )}
           <div className="mt-5 flex gap-2">
@@ -114,7 +114,7 @@ export function VerifyView() {
         <div className="space-y-4">
           {!result && (
             <Card className="p-6">
-              <p className="font-heading font-bold text-[#0F172A]">Cara Kerja Pemeriksaan</p>
+              <p className="font-heading font-bold text-[#0A1F3A]">Cara Kerja Pemeriksaan</p>
               <ol className="mt-3 divide-y divide-[#CBD5E1] text-sm text-[#334155]">
                 {[
                   "Saat petugas mendaftarkan dokumen resmi, sidik jari SHA-256 berkas dikunci permanen di jaringan node.",
@@ -122,7 +122,7 @@ export function VerifyView() {
                   "Berkas tidak disimpan oleh fitur pemeriksaan ini; hanya sidik jari yang dicocokkan.",
                 ].map((t, i) => (
                   <li key={i} className="flex gap-3 py-3.5 first:pt-1 last:pb-0">
-                    <span className="font-mono text-xs font-bold text-[#0369A1] tabular-nums pt-0.5">
+                    <span className="font-mono text-xs font-bold text-[#0F766E] tabular-nums pt-0.5">
                       0{i + 1}
                     </span>
                     <span>{t}</span>
@@ -146,12 +146,12 @@ export function VerifyView() {
                   <Hash value={result.sha256} full />
                 </KeyValue>
                 <KeyValue label="Proyek Terkait" className="col-span-2">
-                  <Link href={`/projects/${result.project_id}`} className="font-semibold text-[#0369A1] hover:underline">
+                  <Link href={`/projects/${result.project_id}`} className="font-semibold text-[#0F766E] hover:underline">
                     {project?.name ?? result.project_id} <FontAwesomeIcon icon={faArrowRight} className="ml-1 h-3 w-3" />
                   </Link>
                 </KeyValue>
                 <KeyValue label="Tercatat di Blok">
-                  <Link href={`/explorer/blocks/${result.block_height}`} className="font-mono font-semibold text-[#0369A1] hover:underline">
+                  <Link href={`/explorer/blocks/${result.block_height}`} className="font-mono font-semibold text-[#0F766E] hover:underline">
                     #{result.block_height}
                   </Link>
                 </KeyValue>

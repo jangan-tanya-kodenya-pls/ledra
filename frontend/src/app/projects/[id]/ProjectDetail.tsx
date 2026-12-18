@@ -142,7 +142,7 @@ export function ProjectDetail() {
       <div className="flex flex-col gap-5 border-b border-[#CBD5E1] pb-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md border border-[#CBD5E1] bg-[#EEF1F4] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0F172A]">
+            <span className="rounded-md border border-[#CBD5E1] bg-[#EEF1F4] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#0A1F3A]">
               {p.code}
             </span>
             {p.frozen ? (
@@ -153,7 +153,7 @@ export function ProjectDetail() {
               </Badge>
             )}
           </div>
-          <h1 className="font-heading mt-3 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">{p.name}</h1>
+          <h1 className="font-heading mt-3 text-2xl font-bold tracking-tight text-[#0A1F3A] sm:text-3xl">{p.name}</h1>
           <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#334155]">
             <span className="inline-flex items-center gap-2">
               <FontAwesomeIcon icon={faBuildingColumns} className="h-3.5 w-3.5 text-[#475569]" />
@@ -208,7 +208,7 @@ export function ProjectDetail() {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <div>
               <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">Pagu Anggaran</p>
-              <p className="font-heading mt-1 text-xl font-bold text-[#0F172A] tabular-nums">
+              <p className="font-heading mt-1 text-xl font-bold text-[#0A1F3A] tabular-nums">
                 {formatRupiah(p.budget_ceiling)}
               </p>
             </div>
@@ -226,7 +226,7 @@ export function ProjectDetail() {
             </div>
             <div>
               <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">Sisa Pagu</p>
-              <p className="font-heading mt-1 text-xl font-bold text-[#0F172A] tabular-nums">
+              <p className="font-heading mt-1 text-xl font-bold text-[#0A1F3A] tabular-nums">
                 {formatRupiah(p.remaining)}
               </p>
             </div>
@@ -243,7 +243,7 @@ export function ProjectDetail() {
         <Card className="p-6">
           <div className="min-w-0">
             <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">Kontraktor Resmi</p>
-            <p className="font-heading mt-0.5 truncate text-lg font-bold text-[#0F172A]">{p.contractor.name}</p>
+            <p className="font-heading mt-0.5 truncate text-lg font-bold text-[#0A1F3A]">{p.contractor.name}</p>
           </div>
           <dl className="mt-5 grid grid-cols-2 gap-4">
             <KeyValue label="Kode Bank">{p.contractor.bank_code}</KeyValue>
@@ -255,7 +255,7 @@ export function ProjectDetail() {
             </KeyValue>
           </dl>
           {isMasked && (
-            <p className="mt-4 flex items-start gap-2 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] p-3 text-xs text-[#1E40AF]">
+            <p className="mt-4 flex items-start gap-2 rounded-lg border border-[#99F6E4] bg-[#F0FDFA] p-3 text-xs text-[#115E59]">
               <FontAwesomeIcon icon={faEyeSlash} className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>
                 Sebagian nomor rekening disembunyikan untuk privasi publik. Masuk sebagai Admin/Auditor untuk melihat nomor penuh.
@@ -276,8 +276,8 @@ export function ProjectDetail() {
               className={cn(
                 "-mb-px flex min-h-[44px] cursor-pointer items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold whitespace-nowrap transition-colors",
                 tab === t.key
-                  ? "border-[#0369A1] text-[#0369A1]"
-                  : "border-transparent text-[#475569] hover:border-[#CBD5E1] hover:text-[#0F172A]",
+                  ? "border-[#0F766E] text-[#0F766E]"
+                  : "border-transparent text-[#475569] hover:border-[#CBD5E1] hover:text-[#0A1F3A]",
               )}
             >
               <FontAwesomeIcon icon={t.icon} className="h-3.5 w-3.5" />
@@ -286,7 +286,7 @@ export function ProjectDetail() {
                 <span
                   className={cn(
                     "rounded-md px-2 py-0.5 text-xs font-bold tabular-nums",
-                    tab === t.key ? "bg-[#EFF6FF] text-[#0369A1]" : "bg-[#EEF1F4] text-[#475569]",
+                    tab === t.key ? "bg-[#F0FDFA] text-[#0F766E]" : "bg-[#EEF1F4] text-[#475569]",
                   )}
                 >
                   {t.count}
@@ -364,7 +364,7 @@ export function ProjectDetail() {
                         <a
                           href={projectsApi.qrUrl(p.project_id)}
                           download={`qr-${p.code}.png`}
-                          className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#0369A1] px-3.5 text-xs font-semibold text-white hover:bg-[#075985]"
+                          className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#0F766E] px-3.5 text-xs font-semibold text-white hover:bg-[#115E59]"
                         >
                           <FontAwesomeIcon icon={faDownload} className="h-3.5 w-3.5" />
                           Unduh PNG
@@ -380,7 +380,7 @@ export function ProjectDetail() {
 
               {role ? (
                 <div>
-                  <h3 className="font-heading mb-4 text-lg font-bold text-[#0F172A]">
+                  <h3 className="font-heading mb-4 text-lg font-bold text-[#0A1F3A]">
                     Audit Trail Lengkap Proyek (Unmasked)
                   </h3>
                   <AuditTrail projectId={p.project_id} />

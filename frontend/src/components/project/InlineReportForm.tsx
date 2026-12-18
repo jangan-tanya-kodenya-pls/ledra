@@ -113,7 +113,7 @@ export function InlineReportForm({
   return (
     <form onSubmit={submit} className="space-y-4">
       <div>
-        <p className="mb-1.5 text-sm font-semibold text-[#0F172A]">
+        <p className="mb-1.5 text-sm font-semibold text-[#0A1F3A]">
           Kategori Laporan <span className="text-[#991B1B]">*</span>
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -125,16 +125,16 @@ export function InlineReportForm({
               className={cn(
                 "flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-left transition-colors",
                 category === c
-                  ? "border-[#0369A1] bg-[#EFF6FF]"
+                  ? "border-[#0F766E] bg-[#F0FDFA]"
                   : "border-[#CBD5E1] bg-white hover:bg-[#EEF1F4]/60",
               )}
             >
               <FontAwesomeIcon
                 icon={CATEGORY_ICON[c]}
-                className={cn("mt-0.5 h-4 w-4 shrink-0", category === c ? "text-[#0369A1]" : "text-[#475569]")}
+                className={cn("mt-0.5 h-4 w-4 shrink-0", category === c ? "text-[#0F766E]" : "text-[#475569]")}
               />
               <div>
-                <span className="block text-sm font-semibold text-[#0F172A]">{REPORT_CATEGORY_LABEL[c]}</span>
+                <span className="block text-sm font-semibold text-[#0A1F3A]">{REPORT_CATEGORY_LABEL[c]}</span>
                 <span className="block text-xs text-[#475569]">{REPORT_CATEGORY_HINT[c]}</span>
               </div>
             </button>

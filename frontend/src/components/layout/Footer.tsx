@@ -1,16 +1,13 @@
 import Link from "next/link";
-import { APP_NAME, APP_TAGLINE } from "@/lib/constants";
-import { Logo } from "./Logo";
+import { APP_TAGLINE } from "@/lib/constants";
+import { LogoFull } from "./Logo";
 
 export function Footer() {
   return (
     <footer className="mt-20 border-t border-[#CBD5E1] bg-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
         <div className="md:col-span-2">
-          <div className="flex items-center gap-2.5">
-            <Logo />
-            <span className="font-heading text-base font-bold text-[#0F172A]">{APP_NAME}</span>
-          </div>
+          <LogoFull />
           <p className="mt-3 max-w-md text-sm text-[#334155]">
             {APP_TAGLINE}. Setiap pengajuan pencairan diperiksa aturan otomatis secara deterministik sebelum bank mentransfer dana.
           </p>
@@ -19,40 +16,40 @@ export function Footer() {
           </p>
         </div>
         <div>
-          <p className="font-heading text-sm font-semibold text-[#0F172A]">Layanan Publik</p>
+          <p className="font-heading text-sm font-semibold text-[#0A1F3A]">Layanan Publik</p>
           <ul className="mt-3 space-y-2 text-sm text-[#334155]">
             <li>
-              <Link className="inline-block py-1 hover:text-[#0369A1] hover:underline" href="/projects">
+              <Link className="inline-block py-1 hover:text-[#0F766E] hover:underline" href="/projects">
                 Daftar Proyek Anggaran
               </Link>
             </li>
             <li>
-              <Link className="inline-block py-1 hover:text-[#0369A1] hover:underline" href="/verify">
+              <Link className="inline-block py-1 hover:text-[#0F766E] hover:underline" href="/verify">
                 Cek Keaslian Dokumen
               </Link>
             </li>
             <li>
-              <Link className="inline-block py-1 hover:text-[#0369A1] hover:underline" href="/report">
+              <Link className="inline-block py-1 hover:text-[#0F766E] hover:underline" href="/report">
                 Kirim Laporan Warga
               </Link>
             </li>
           </ul>
         </div>
         <div>
-          <p className="font-heading text-sm font-semibold text-[#0F172A]">Jaringan &amp; Pengawasan</p>
+          <p className="font-heading text-sm font-semibold text-[#0A1F3A]">Jaringan &amp; Pengawasan</p>
           <ul className="mt-3 space-y-2 text-sm text-[#334155]">
             <li>
-              <Link className="inline-block py-1 hover:text-[#0369A1] hover:underline" href="/explorer">
+              <Link className="inline-block py-1 hover:text-[#0F766E] hover:underline" href="/explorer">
                 Live Explorer &amp; Verifikasi
               </Link>
             </li>
             <li>
-              <Link className="inline-block py-1 hover:text-[#0369A1] hover:underline" href="/audit">
+              <Link className="inline-block py-1 hover:text-[#0F766E] hover:underline" href="/audit">
                 Daftar Anomali &amp; Penolakan
               </Link>
             </li>
             <li>
-              <Link className="inline-block py-1 hover:text-[#0369A1] hover:underline" href="/login">
+              <Link className="inline-block py-1 hover:text-[#0F766E] hover:underline" href="/login">
                 Masuk Petugas (Admin / Auditor)
               </Link>
             </li>

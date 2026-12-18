@@ -46,8 +46,8 @@ export function PublicProject() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
       <Card className="overflow-hidden">
-        <div className="border-b border-[#CBD5E1] bg-[#0369A1] p-6 text-white">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#E0F2FE]">
+        <div className="border-b border-[#CBD5E1] bg-[#0F766E] p-6 text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#CCFBF1]">
             <span className="inline-flex items-center gap-1.5">
               <FontAwesomeIcon icon={faShieldHalved} className="h-3.5 w-3.5" />
               Ringkasan Resmi Terverifikasi Jaringan
@@ -77,7 +77,7 @@ export function PublicProject() {
             <FontAwesomeIcon icon={faUserTie} className="h-3.5 w-3.5 text-[#475569]" />
             <span>
               {p.contractor.name} · Rekening{" "}
-              <span className="font-mono font-semibold text-[#0F172A]">{p.contractor.account_number}</span>
+              <span className="font-mono font-semibold text-[#0A1F3A]">{p.contractor.account_number}</span>
             </span>
           </p>
           {p.contractor.account_number.includes("*") && (
@@ -91,11 +91,11 @@ export function PublicProject() {
 
       {/* 5-Second Financial Summary */}
       <Card className="mt-4 p-5">
-        <h2 className="font-heading text-base font-bold text-[#0F172A]">Ringkasan Anggaran Proyek</h2>
+        <h2 className="font-heading text-base font-bold text-[#0A1F3A]">Ringkasan Anggaran Proyek</h2>
         <div className="mt-3 grid grid-cols-2 gap-4">
           <div>
             <p className="text-xs font-medium text-[#475569]">Pagu Anggaran</p>
-            <p className="font-heading text-lg font-bold text-[#0F172A] tabular-nums">
+            <p className="font-heading text-lg font-bold text-[#0A1F3A] tabular-nums">
               {formatRupiah(p.budget_ceiling)}
             </p>
           </div>
@@ -109,7 +109,7 @@ export function PublicProject() {
           </div>
           <div>
             <p className="text-xs font-medium text-[#475569]">Sisa Pagu</p>
-            <p className="font-heading text-base font-bold text-[#0F172A] tabular-nums">{formatRupiah(p.remaining)}</p>
+            <p className="font-heading text-base font-bold text-[#0A1F3A] tabular-nums">{formatRupiah(p.remaining)}</p>
           </div>
         </div>
         <div className="mt-4">
@@ -122,7 +122,7 @@ export function PublicProject() {
 
       {/* Milestones */}
       <Card className="mt-4 p-5">
-        <h2 className="font-heading text-base font-bold text-[#0F172A]">Tahapan Pembangunan</h2>
+        <h2 className="font-heading text-base font-bold text-[#0A1F3A]">Tahapan Pembangunan</h2>
         <ol className="mt-4 space-y-4">
           {[...p.milestones]
             .sort((a, b) => a.seq - b.seq)
@@ -131,7 +131,7 @@ export function PublicProject() {
               return (
                 <li key={m.milestone_id} className="border-b border-[#CBD5E1] pb-4 last:border-b-0 last:pb-0">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <span className="font-semibold text-[#0F172A]">
+                    <span className="font-semibold text-[#0A1F3A]">
                       {m.seq}. {m.name}
                     </span>
                     {pay ? (
@@ -161,7 +161,7 @@ export function PublicProject() {
       {/* Citizen Reports List & Inline Form */}
       <Card className="mt-4 p-5">
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-base font-bold text-[#0F172A]">Laporan Pengawasan Warga</h2>
+          <h2 className="font-heading text-base font-bold text-[#0A1F3A]">Laporan Pengawasan Warga</h2>
           <Badge tone="slate">{total_reports} laporan</Badge>
         </div>
         {recent_reports.length === 0 ? (
@@ -175,14 +175,14 @@ export function PublicProject() {
                 <p className="text-xs font-semibold text-[#475569]">
                   {REPORT_CATEGORY_LABEL[r.category] ?? r.category} · {formatDate(r.created_at)}
                 </p>
-                <p className="mt-1 line-clamp-3 text-[#0F172A]">{r.description}</p>
+                <p className="mt-1 line-clamp-3 text-[#0A1F3A]">{r.description}</p>
               </li>
             ))}
           </ul>
         )}
 
         <div className="mt-5 border-t border-[#CBD5E1] pt-5">
-          <h3 className="font-heading mb-3 text-sm font-bold text-[#0F172A]">Kirim Laporan Warga</h3>
+          <h3 className="font-heading mb-3 text-sm font-bold text-[#0A1F3A]">Kirim Laporan Warga</h3>
           <InlineReportForm projectId={p.project_id} onSubmitted={() => void summary.refresh()} />
         </div>
       </Card>

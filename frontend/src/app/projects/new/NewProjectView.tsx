@@ -301,8 +301,8 @@ function NewProjectForm() {
             {milestones.map((m, i) => (
               <div key={m.key} className="rounded-xl border border-[#CBD5E1] bg-[#F7F6F2] p-4">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="inline-flex items-center gap-2 text-sm font-bold text-[#0F172A]">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0369A1] font-mono text-xs text-white">
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-[#0A1F3A]">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0F766E] font-mono text-xs text-white">
                       {i + 1}
                     </span>
                     Tahapan M{i + 1}
@@ -362,8 +362,8 @@ function NewProjectForm() {
                           className={cn(
                             "min-h-[36px] cursor-pointer rounded-md border px-3 py-1 text-xs font-semibold transition-colors",
                             on
-                              ? "border-[#0369A1] bg-[#0369A1] text-white"
-                              : "border-[#CBD5E1] bg-white text-[#334155] hover:border-[#0369A1]",
+                              ? "border-[#0F766E] bg-[#0F766E] text-white"
+                              : "border-[#CBD5E1] bg-white text-[#334155] hover:border-[#0F766E]",
                           )}
                         >
                           {DOC_TYPE_LABEL[dt]}
@@ -375,7 +375,7 @@ function NewProjectForm() {
               </div>
             ))}
 
-            <div className="rounded-xl border border-[#CBD5E1] bg-[#0F172A] p-4 text-white">
+            <div className="rounded-xl border border-[#CBD5E1] bg-[#0A1F3A] p-4 text-white">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="text-[#CBD5E1]">Total Anggaran Seluruh Tahapan</span>
                 <span className="font-mono font-bold tabular-nums">

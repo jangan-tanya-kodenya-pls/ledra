@@ -14,27 +14,27 @@ export function BlockRow({ block, highlight }: { block: Block; highlight?: boole
     <Link
       href={`/explorer/blocks/${block.height}`}
       className={cn(
-        "group flex min-h-[56px] cursor-pointer items-center gap-4 px-5 py-3.5 transition-colors hover:bg-[#EFF6FF]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0369A1]",
+        "group flex min-h-[56px] cursor-pointer items-center gap-4 px-5 py-3.5 transition-colors hover:bg-[#F0FDFA]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#0F766E]",
         highlight && "block-in",
       )}
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#CBD5E1] bg-[#EEF1F4] text-[#334155] transition-colors group-hover:border-[#BFDBFE] group-hover:bg-[#EFF6FF] group-hover:text-[#0369A1]">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#CBD5E1] bg-[#EEF1F4] text-[#334155] transition-colors group-hover:border-[#99F6E4] group-hover:bg-[#F0FDFA] group-hover:text-[#0F766E]">
         <FontAwesomeIcon icon={faCube} className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-sm font-bold text-[#0F172A] tabular-nums">#{formatNumber(block.height)}</span>
+          <span className="font-mono text-sm font-bold text-[#0A1F3A] tabular-nums">#{formatNumber(block.height)}</span>
           <span className="truncate font-mono text-xs text-[#475569]">{shortHash(block.hash, 8, 6)}</span>
         </div>
         <p className="mt-0.5 truncate text-xs text-[#475569]">
-          Pencatat <span className="font-mono font-semibold text-[#0F172A]">{block.proposer || "genesis"}</span>
+          Pencatat <span className="font-mono font-semibold text-[#0A1F3A]">{block.proposer || "genesis"}</span>
           {" · "}
           <span className="tabular-nums">{now ? timeAgo(block.timestamp_ms, now) : ""}</span>
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2.5 text-xs text-[#475569]">
         <span className="hidden items-center gap-1.5 font-semibold sm:flex tabular-nums" title="Tanda tangan validator">
-          <FontAwesomeIcon icon={faFileSignature} className="h-3 w-3 text-[#0369A1]" />
+          <FontAwesomeIcon icon={faFileSignature} className="h-3 w-3 text-[#0F766E]" />
           {block.signatures.length}
         </span>
         <span

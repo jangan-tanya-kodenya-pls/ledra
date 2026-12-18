@@ -60,8 +60,8 @@ export function LoginForm() {
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
-          <Logo className="h-12 w-12" />
-          <h1 className="font-heading mt-4 text-2xl font-bold tracking-tight text-[#0F172A]">Masuk Petugas</h1>
+          <Logo className="h-14 w-14" />
+          <h1 className="font-heading mt-4 text-2xl font-bold tracking-tight text-[#0A1F3A]">Masuk Petugas</h1>
           <p className="mt-1 text-sm text-[#475569]">
             Khusus Admin Instansi dan Auditor Pengawas. Masyarakat umum tidak perlu masuk.
           </p>
@@ -115,7 +115,7 @@ export function LoginForm() {
             className="flex min-h-[44px] w-full cursor-pointer items-center justify-between rounded-lg border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-semibold tracking-wide text-[#334155] uppercase hover:bg-[#EEF1F4]"
           >
             <span className="inline-flex items-center gap-2">
-              <FontAwesomeIcon icon={faKey} className="h-3 w-3 text-[#0369A1]" />
+              <FontAwesomeIcon icon={faKey} className="h-3 w-3 text-[#0F766E]" />
               Akun Pengujian Demo (Dev Only)
             </span>
             <FontAwesomeIcon icon={faChevronDown} className={cn("h-3 w-3 transition-transform", showDemo && "rotate-180")} />
@@ -131,10 +131,10 @@ export function LoginForm() {
                     setUsername(d.username);
                     setPassword(d.password);
                   }}
-                  className="min-h-[44px] cursor-pointer rounded-xl border border-[#CBD5E1] bg-white p-3 text-left transition-colors hover:border-[#0369A1] hover:bg-[#EFF6FF]"
+                  className="min-h-[44px] cursor-pointer rounded-xl border border-[#CBD5E1] bg-white p-3 text-left transition-colors hover:border-[#0F766E] hover:bg-[#F0FDFA]"
                 >
-                  <p className="flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
-                    <FontAwesomeIcon icon={d.icon} className="h-3.5 w-3.5 text-[#0369A1]" />
+                  <p className="flex items-center gap-2 text-sm font-semibold text-[#0A1F3A]">
+                    <FontAwesomeIcon icon={d.icon} className="h-3.5 w-3.5 text-[#0F766E]" />
                     {d.username}
                     <span className="ml-auto rounded border border-[#CBD5E1] bg-[#EEF1F4] px-2 py-0.5 text-xs font-bold text-[#334155]">
                       {d.role}

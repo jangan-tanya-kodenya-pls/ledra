@@ -44,7 +44,7 @@ function MetricCell({
       {loading ? (
         <Skeleton className="mt-3 h-8 w-32" />
       ) : (
-        <p className="font-heading mt-2 text-2xl font-bold tracking-tight text-[#0F172A] tabular-nums sm:text-3xl">
+        <p className="font-heading mt-2 text-2xl font-bold tracking-tight text-[#0A1F3A] tabular-nums sm:text-3xl">
           {value}
         </p>
       )}
@@ -118,7 +118,7 @@ export function HomeView() {
       <section className="border-b border-[#CBD5E1] pb-8">
         <div className="grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]">
           <div>
-            <h1 className="font-heading text-3xl leading-tight font-bold tracking-tight text-[#0F172A] sm:text-4xl lg:text-[2.5rem]">
+            <h1 className="font-heading text-3xl leading-tight font-bold tracking-tight text-[#0A1F3A] sm:text-4xl lg:text-[2.5rem]">
               Pantau Anggaran &amp; Pembangunan Publik Secara Terbuka
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#334155]">
@@ -150,14 +150,14 @@ export function HomeView() {
             <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
               <Link
                 href="/verify"
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 font-semibold text-[#0369A1] hover:text-[#075985] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 font-semibold text-[#0F766E] hover:text-[#115E59] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
               >
                 <FontAwesomeIcon icon={faFileCircleCheck} className="h-4 w-4" />
                 Cek Keaslian Dokumen (PDF/Foto)
               </Link>
               <Link
                 href="/report"
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 font-semibold text-[#334155] hover:text-[#0F172A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 font-semibold text-[#334155] hover:text-[#0A1F3A] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
               >
                 Kirim Laporan Warga
                 <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
@@ -168,7 +168,7 @@ export function HomeView() {
           {/* Right Panel: Live Network Ledger Integrity Summary */}
           <Card className="p-5">
             <div className="flex items-center justify-between gap-2 border-b border-[#CBD5E1] pb-3">
-              <span className="font-heading text-sm font-bold text-[#0F172A]">Status Jaringan Pengawas</span>
+              <span className="font-heading text-sm font-bold text-[#0A1F3A]">Status Jaringan Pengawas</span>
               <span
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold tabular-nums",
@@ -182,13 +182,13 @@ export function HomeView() {
             <dl className="mt-4 grid grid-cols-2 gap-4 text-sm">
               <div>
                 <dt className="text-xs font-medium text-[#475569]">Tinggi Blok Terkini</dt>
-                <dd className="mt-1 font-mono text-xl font-bold text-[#0F172A] tabular-nums">
+                <dd className="mt-1 font-mono text-xl font-bold text-[#0A1F3A] tabular-nums">
                   {headHeight !== undefined ? `#${formatNumber(headHeight)}` : "-"}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs font-medium text-[#475569]">Kuorum Pengesahan</dt>
-                <dd className="mt-1 font-heading text-xl font-bold text-[#0F172A] tabular-nums">
+                <dd className="mt-1 font-heading text-xl font-bold text-[#0A1F3A] tabular-nums">
                   {validators.data
                     ? `${validators.data.quorum}/${validators.data.validators.length}`
                     : totalNodes > 0
@@ -199,12 +199,12 @@ export function HomeView() {
               <div className="col-span-2 border-t border-[#CBD5E1] pt-3">
                 <dt className="text-xs font-medium text-[#475569]">Node Pemimpin Giliran Saat Ini</dt>
                 <dd className="mt-1 flex items-center justify-between gap-2">
-                  <span className="font-mono text-sm font-semibold text-[#0F172A]">
+                  <span className="font-mono text-sm font-semibold text-[#0A1F3A]">
                     {validators.data?.slot_leader || nodeList.find((n) => n.leader)?.node_id || "-"}
                   </span>
                   <Link
                     href="/explorer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:underline"
                   >
                     Uji Keaslian Ledger
                     <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
@@ -283,11 +283,11 @@ export function HomeView() {
                 className="flex shrink-0 flex-col items-center justify-between self-stretch px-1.5 py-1"
                 title="Antrean pengesahan menuju rantai blok permanen"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0369A1]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0F766E]">
                   <FontAwesomeIcon icon={faArrowsUpDown} className="h-3 w-3" />
                 </span>
-                <div className="my-1.5 flex-1 border-l-2 border-dashed border-[#0369A1]/65" />
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0369A1]">
+                <div className="my-1.5 flex-1 border-l-2 border-dashed border-[#0F766E]/65" />
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#CBD5E1] bg-white text-[#0F766E]">
                   <FontAwesomeIcon icon={faArrowRightArrowLeft} className="h-3 w-3" />
                 </span>
               </div>
@@ -320,7 +320,7 @@ export function HomeView() {
       <section className="mt-10">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-heading text-2xl font-bold text-[#0F172A]">Daftar Proyek Anggaran Publik</h2>
+            <h2 className="font-heading text-2xl font-bold text-[#0A1F3A]">Daftar Proyek Anggaran Publik</h2>
             <p className="mt-1 text-sm text-[#475569]">
               Pilih proyek untuk melihat pagu, progres fisik lapangan, dokumen resmi, serta mengirim laporan warga.
             </p>
@@ -389,7 +389,7 @@ export function HomeView() {
       <section className="mt-12 border-t border-[#CBD5E1] pt-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
-            <h2 className="font-heading text-xl font-bold text-[#0F172A] sm:text-2xl">
+            <h2 className="font-heading text-xl font-bold text-[#0A1F3A] sm:text-2xl">
               Temukan Kejanggalan Lapangan atau Ingin Memeriksa Keaslian Berkas?
             </h2>
             <p className="mt-2 text-sm text-[#334155]">

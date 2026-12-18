@@ -176,8 +176,8 @@ function ProgressModalBody({
       <div className="space-y-5">
         <div>
           <div className="mb-2 flex items-end justify-between">
-            <span className="text-sm font-semibold text-[#0F172A]">Persentase Progres Fisik</span>
-            <span className="font-heading text-3xl font-bold text-[#0F172A] tabular-nums">{progress}%</span>
+            <span className="text-sm font-semibold text-[#0A1F3A]">Persentase Progres Fisik</span>
+            <span className="font-heading text-3xl font-bold text-[#0A1F3A] tabular-nums">{progress}%</span>
           </div>
           <input
             type="range"
@@ -185,7 +185,7 @@ function ProgressModalBody({
             max={100}
             value={progress}
             onChange={(e) => setProgress(Number(e.target.value))}
-            className="w-full cursor-pointer accent-[#0369A1]"
+            className="w-full cursor-pointer accent-[#0F766E]"
           />
           <div className="mt-1 flex justify-between text-xs font-medium text-[#475569] tabular-nums">
             <span>Tercatat saat ini: {milestone.progress}%</span>
@@ -210,13 +210,13 @@ function ProgressModalBody({
                 >
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-[#0369A1]"
+                    className="h-4 w-4 accent-[#0F766E]"
                     checked={evidence.includes(d.sha256)}
                     onChange={(e) =>
                       setEvidence((ev) => (e.target.checked ? [...ev, d.sha256] : ev.filter((x) => x !== d.sha256)))
                     }
                   />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#0F172A]">{d.file_name}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#0A1F3A]">{d.file_name}</span>
                   <span className="text-xs text-[#475569]">{DOC_TYPE_LABEL[d.doc_type] ?? d.doc_type}</span>
                 </label>
               ))}
@@ -397,7 +397,7 @@ function UploadDocumentModalBody({
         {file && (
           <div className="rounded-lg border border-[#CBD5E1] bg-[#F7F6F2] p-3 text-xs">
             <p className="font-semibold text-[#475569]">Sidik jari SHA-256 (dihitung di peramban)</p>
-            <p className="mt-1 font-mono break-all text-[#0F172A]">{hash ?? "menghitung…"}</p>
+            <p className="mt-1 font-mono break-all text-[#0A1F3A]">{hash ?? "menghitung…"}</p>
             {duplicate && (
               <p className="mt-2 font-semibold text-[#92400E]">
                 Berkas identik sudah terdaftar ({DOC_TYPE_LABEL[duplicate.doc_type]}, {duplicate.milestone_id}). Sistem akan menolak duplikasi.
@@ -443,11 +443,11 @@ function LivePaymentTracker({ paymentId }: { paymentId: string }) {
   return (
     <div className="space-y-3 rounded-xl border border-[#CBD5E1] bg-[#F7F6F2] p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-heading text-sm font-bold text-[#0F172A]">Pelacak Status Pembayaran Live</span>
+        <span className="font-heading text-sm font-bold text-[#0A1F3A]">Pelacak Status Pembayaran Live</span>
         <div className="flex items-center gap-2">
           {!final && (
             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#475569]">
-              <FontAwesomeIcon icon={faRotate} spin className="h-3 w-3 text-[#0369A1]" />
+              <FontAwesomeIcon icon={faRotate} spin className="h-3 w-3 text-[#0F766E]" />
               memperbarui otomatis
             </span>
           )}
@@ -461,18 +461,18 @@ function LivePaymentTracker({ paymentId }: { paymentId: string }) {
         <div className="space-y-1.5 border-t border-[#CBD5E1] pt-3 text-xs">
           {data.bank_reference && (
             <p className="text-[#334155]">
-              Referensi Bank: <span className="font-mono font-semibold text-[#0F172A]">{data.bank_reference}</span>
+              Referensi Bank: <span className="font-mono font-semibold text-[#0A1F3A]">{data.bank_reference}</span>
             </p>
           )}
           {data.bank_message && (
             <p className="text-[#334155]">
-              Keterangan Bank: <span className="font-semibold text-[#0F172A]">{data.bank_message}</span>
+              Keterangan Bank: <span className="font-semibold text-[#0A1F3A]">{data.bank_message}</span>
             </p>
           )}
           <div className="pt-1 space-y-1">
             {data.history.map((h, i) => (
               <div key={`${h.tx_hash}-${i}`} className="flex items-center justify-between text-[#475569]">
-                <span className="font-semibold text-[#0F172A]">{PAYMENT_STATUS_LABEL[h.status] ?? h.status}</span>
+                <span className="font-semibold text-[#0A1F3A]">{PAYMENT_STATUS_LABEL[h.status] ?? h.status}</span>
                 <span className="tabular-nums">{formatDateTime(h.at_ms)}</span>
               </div>
             ))}
@@ -648,7 +648,7 @@ function DisbursementModalBody({
             {result && result.status !== "REJECTED" && (
               <Link
                 href={`/payments/${result.payment_id}`}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#0369A1] px-4 text-sm font-semibold text-white hover:bg-[#075985]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#0F766E] px-4 text-sm font-semibold text-white hover:bg-[#115E59]"
               >
                 Buka Halaman Pelacakan Penuh
                 <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="h-3 w-3" />
@@ -673,7 +673,7 @@ function DisbursementModalBody({
               className={cn(
                 "flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm font-semibold",
                 active
-                  ? "border-[#0369A1] bg-[#EFF6FF] text-[#0369A1]"
+                  ? "border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]"
                   : done
                     ? "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
                     : "border-[#CBD5E1] bg-[#F7F6F2] text-[#475569]",
@@ -715,7 +715,7 @@ function DisbursementModalBody({
             />
           </Field>
           <fieldset className="rounded-xl border border-[#CBD5E1] p-4">
-            <legend className="px-1 text-sm font-semibold text-[#0F172A]">
+            <legend className="px-1 text-sm font-semibold text-[#0A1F3A]">
               Rekening Penerima (otomatis dari data kontraktor, aturan R05)
             </legend>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -758,7 +758,7 @@ function DisbursementModalBody({
                   >
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-[#0369A1]"
+                      className="h-4 w-4 accent-[#0F766E]"
                       checked={hashes.includes(d.sha256)}
                       onChange={(e) => {
                         setHashes((hs) => (e.target.checked ? [...hs, d.sha256] : hs.filter((x) => x !== d.sha256)));
@@ -766,7 +766,7 @@ function DisbursementModalBody({
                       }}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-[#0F172A]">{d.file_name}</span>
+                      <span className="block truncate text-sm font-semibold text-[#0A1F3A]">{d.file_name}</span>
                       <span className="font-mono text-xs text-[#475569]">
                         {shortHash(d.sha256, 10, 6)} · {formatBytes(d.size_bytes)}
                       </span>
@@ -782,7 +782,7 @@ function DisbursementModalBody({
 
           <p className="text-xs text-[#475569]">
             Total alokasi setelah pengajuan:{" "}
-            <span className="font-mono font-bold text-[#0F172A] tabular-nums">
+            <span className="font-mono font-bold text-[#0A1F3A] tabular-nums">
               {formatRupiah(project.committed + Number(amount || 0))}
             </span>{" "}
             dari pagu <span className="font-mono tabular-nums">{formatRupiah(project.budget_ceiling)}</span>.
@@ -830,7 +830,7 @@ function DisbursementModalBody({
                       className={cn("h-4 w-4 shrink-0", bad ? "text-[#991B1B]" : "text-[#065F46]")}
                     />
                     <span className="w-8 font-mono text-xs font-bold text-[#475569]">{r.rule}</span>
-                    <span className={cn("flex-1 text-xs sm:text-sm", bad ? "font-semibold text-[#991B1B]" : "text-[#0F172A]")}>
+                    <span className={cn("flex-1 text-xs sm:text-sm", bad ? "font-semibold text-[#991B1B]" : "text-[#0A1F3A]")}>
                       {r.title}
                     </span>
                   </li>
@@ -840,7 +840,7 @@ function DisbursementModalBody({
           </div>
 
           <p className="text-xs text-[#475569]">
-            <span className="font-semibold text-[#0F172A]">Idempotency-Key:</span>{" "}
+            <span className="font-semibold text-[#0A1F3A]">Idempotency-Key:</span>{" "}
             <span className="font-mono">{idemKey}</span> (menjaga agar pengajuan ulang tidak menggandakan pencairan).
           </p>
         </div>
@@ -991,7 +991,7 @@ export function QrModal({ open, onClose, project }: { open: boolean; onClose: ()
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qrSrc} alt={`QR ${project.code}`} width={224} height={224} className="h-56 w-56" />
         </div>
-        <p className="font-heading mt-4 font-bold text-[#0F172A]">{project.name}</p>
+        <p className="font-heading mt-4 font-bold text-[#0A1F3A]">{project.name}</p>
         <p className="font-mono text-xs text-[#475569]">{project.code}</p>
         <div className="mt-4 w-full rounded-lg border border-[#CBD5E1] bg-[#F7F6F2] p-3 text-left text-xs">
           <p className="font-semibold text-[#334155]">Tautan Halaman Warga</p>
@@ -1001,14 +1001,14 @@ export function QrModal({ open, onClose, project }: { open: boolean; onClose: ()
           <a
             href={qrSrc}
             download={`qr-${project.code}.png`}
-            className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0369A1] text-sm font-semibold text-white hover:bg-[#075985]"
+            className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0F766E] text-sm font-semibold text-white hover:bg-[#115E59]"
           >
             <FontAwesomeIcon icon={faDownload} className="h-3.5 w-3.5" />
             Unduh PNG
           </a>
           <Link
             href={`/p/${project.project_id}`}
-            className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] bg-white text-sm font-semibold text-[#0F172A] hover:bg-[#EEF1F4]"
+            className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#CBD5E1] bg-white text-sm font-semibold text-[#0A1F3A] hover:bg-[#EEF1F4]"
           >
             Buka Halaman
             <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="h-3 w-3" />

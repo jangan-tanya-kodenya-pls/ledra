@@ -106,7 +106,7 @@ function AdminInner() {
           <Card className="p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div className="flex-1 max-w-xl">
-                <label htmlFor="admin-project-select" className="mb-1.5 block text-sm font-semibold text-[#0F172A]">
+                <label htmlFor="admin-project-select" className="mb-1.5 block text-sm font-semibold text-[#0A1F3A]">
                   Pilih Proyek yang Dikelola
                 </label>
                 <Select
@@ -150,11 +150,11 @@ function AdminInner() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                   <div>
-                    <h2 className="font-heading text-lg font-bold text-[#0F172A]">{activeProject.name}</h2>
+                    <h2 className="font-heading text-lg font-bold text-[#0A1F3A]">{activeProject.name}</h2>
                     <p className="text-sm text-[#475569]">
-                      Kontraktor: <span className="font-semibold text-[#0F172A]">{activeProject.contractor.name}</span> ·{" "}
+                      Kontraktor: <span className="font-semibold text-[#0A1F3A]">{activeProject.contractor.name}</span> ·{" "}
                       Rekening penuh:{" "}
-                      <span className="font-mono font-semibold text-[#0F172A]">
+                      <span className="font-mono font-semibold text-[#0A1F3A]">
                         {activeProject.contractor.bank_code} / {activeProject.contractor.account_number}
                       </span>
                     </p>
@@ -171,7 +171,7 @@ function AdminInner() {
                 <div className="mb-4 grid gap-4 border-t border-[#CBD5E1] pt-4 sm:grid-cols-4">
                   <div>
                     <p className="text-xs font-medium text-[#475569]">Pagu Anggaran</p>
-                    <p className="font-heading font-bold text-[#0F172A] tabular-nums">
+                    <p className="font-heading font-bold text-[#0A1F3A] tabular-nums">
                       {formatRupiah(activeProject.budget_ceiling)}
                     </p>
                   </div>
@@ -189,7 +189,7 @@ function AdminInner() {
                   </div>
                   <div>
                     <p className="text-xs font-medium text-[#475569]">Sisa Pagu</p>
-                    <p className="font-heading font-bold text-[#0F172A] tabular-nums">
+                    <p className="font-heading font-bold text-[#0A1F3A] tabular-nums">
                       {formatRupiah(activeProject.remaining)}
                     </p>
                   </div>
@@ -202,7 +202,7 @@ function AdminInner() {
           {activeProject && (
             <>
               <section>
-                <h3 className="font-heading mb-3 text-lg font-bold text-[#0F172A]">
+                <h3 className="font-heading mb-3 text-lg font-bold text-[#0A1F3A]">
                   Manajemen Tahapan Termin ({activeProject.milestones.length})
                 </h3>
                 <MilestonesPanel

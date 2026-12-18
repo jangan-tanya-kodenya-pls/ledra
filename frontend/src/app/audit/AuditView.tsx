@@ -73,11 +73,11 @@ function Audit() {
                 return (
                   <div key={code}>
                     <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                      <span className="truncate font-medium text-[#0F172A]" title={describeCode(code)}>
+                      <span className="truncate font-medium text-[#0A1F3A]" title={describeCode(code)}>
                         {rule && <span className="mr-1.5 font-mono font-bold text-[#991B1B]">{rule}</span>}
                         {describeCode(code)}
                       </span>
-                      <span className="font-bold text-[#0F172A] tabular-nums">{n}</span>
+                      <span className="font-bold text-[#0A1F3A] tabular-nums">{n}</span>
                     </div>
                     <div className="h-2 rounded-full bg-[#EEF1F4]">
                       <div className="h-full rounded-full bg-[#991B1B]" style={{ width: `${(n / maxCount) * 100}%` }} />
@@ -94,7 +94,7 @@ function Audit() {
               {frozen.length === 0 && <li className="p-5 text-sm text-[#475569]">Tidak ada proyek yang dibekukan.</li>}
               {frozen.map((p) => (
                 <li key={p.project_id} className="p-4">
-                  <Link href={`/projects/${p.project_id}`} className="font-heading text-sm font-bold text-[#0F172A] hover:text-[#0369A1] hover:underline">
+                  <Link href={`/projects/${p.project_id}`} className="font-heading text-sm font-bold text-[#0A1F3A] hover:text-[#0F766E] hover:underline">
                     {p.name}
                   </Link>
                   <p className="mt-0.5 text-xs text-[#475569]">{p.freeze_reason}</p>

@@ -21,9 +21,8 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { APP_NAME } from "@/lib/constants";
 import { cn } from "@/lib/format";
-import { Logo } from "./Logo";
+import { LogoFull } from "./Logo";
 
 interface NavItem {
   href: string;
@@ -42,8 +41,7 @@ export function NavbarShell() {
     <header className="sticky top-0 z-40 border-b border-[#CBD5E1] bg-white">
       <div className="mx-auto flex h-16 max-w-7xl items-center px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-2.5">
-          <Logo />
-          <span className="font-heading text-base font-bold tracking-tight text-[#0F172A]">{APP_NAME}</span>
+          <LogoFull />
         </Link>
       </div>
     </header>
@@ -82,13 +80,9 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+          className="flex shrink-0 cursor-pointer items-center gap-2.5 rounded-lg py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
         >
-          <Logo />
-          <div className="leading-tight">
-            <span className="font-heading block text-base font-bold tracking-tight text-[#0F172A]">{APP_NAME}</span>
-            <span className="hidden text-xs font-medium text-[#475569] sm:block">Portal Transparansi Anggaran</span>
-          </div>
+          <LogoFull />
         </Link>
 
         <nav aria-label="Navigasi utama" className="hidden flex-1 items-center gap-1 lg:flex">
@@ -99,10 +93,10 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]",
+                  "flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]",
                   active
-                    ? "bg-[#EFF6FF] text-[#0369A1]"
-                    : "text-[#334155] hover:bg-[#EEF1F4] hover:text-[#0F172A]",
+                    ? "bg-[#F0FDFA] text-[#0F766E]"
+                    : "text-[#334155] hover:bg-[#EEF1F4] hover:text-[#0A1F3A]",
                 )}
               >
                 <FontAwesomeIcon icon={item.icon} className="h-3.5 w-3.5 shrink-0" />
@@ -119,13 +113,13 @@ export function Navbar() {
                 <span
                   className={cn(
                     "flex h-6 w-6 items-center justify-center rounded-md text-white",
-                    role === "ADMIN" ? "bg-[#0369A1]" : "bg-[#0F172A]",
+                    role === "ADMIN" ? "bg-[#0F766E]" : "bg-[#0A1F3A]",
                   )}
                 >
                   <FontAwesomeIcon icon={role === "ADMIN" ? faUserTie : faUserShield} className="h-3 w-3" />
                 </span>
                 <div className="leading-tight">
-                  <p className="text-xs font-semibold text-[#0F172A]">{username}</p>
+                  <p className="text-xs font-semibold text-[#0A1F3A]">{username}</p>
                   <p className="text-xs font-semibold tracking-wide text-[#475569] uppercase">{role}</p>
                 </div>
               </div>
@@ -135,7 +129,7 @@ export function Navbar() {
                   logout();
                   router.refresh();
                 }}
-                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-semibold text-[#334155] transition-colors hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[#CBD5E1] bg-white px-3 text-sm font-semibold text-[#334155] transition-colors hover:border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#991B1B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
                 title="Keluar dari akun petugas"
                 aria-label="Keluar dari akun petugas"
               >
@@ -146,7 +140,7 @@ export function Navbar() {
             ready && (
               <Link
                 href={`/login?next=${encodeURIComponent(pathname)}`}
-                className="hidden min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#1E293B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] sm:flex"
+                className="hidden min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#0A1F3A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#13304F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] sm:flex"
               >
                 <FontAwesomeIcon icon={faRightToBracket} className="h-3.5 w-3.5" />
                 Masuk Petugas
@@ -157,7 +151,7 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
-            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[#CBD5E1] text-[#0F172A] transition-colors hover:bg-[#EEF1F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] lg:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[#CBD5E1] text-[#0A1F3A] transition-colors hover:bg-[#EEF1F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] lg:hidden"
             aria-label="Buka menu navigasi"
             aria-expanded={open}
           >
@@ -176,7 +170,7 @@ export function Navbar() {
                 className={cn(
                   "flex min-h-[44px] cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold",
                   isActive(pathname, item.href)
-                    ? "bg-[#EFF6FF] text-[#0369A1]"
+                    ? "bg-[#F0FDFA] text-[#0F766E]"
                     : "text-[#334155] hover:bg-[#EEF1F4]",
                 )}
               >
@@ -189,7 +183,7 @@ export function Navbar() {
             {role ? (
               <div className="flex items-center justify-between">
                 <div className="text-sm">
-                  <p className="font-semibold text-[#0F172A]">{username}</p>
+                  <p className="font-semibold text-[#0A1F3A]">{username}</p>
                   <p className="text-xs font-medium text-[#475569]">{role}</p>
                 </div>
                 <button
@@ -204,7 +198,7 @@ export function Navbar() {
             ) : (
               <Link
                 href={`/login?next=${encodeURIComponent(pathname)}`}
-                className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-3 py-2.5 text-sm font-semibold text-white"
+                className="flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0A1F3A] px-3 py-2.5 text-sm font-semibold text-white"
               >
                 <FontAwesomeIcon icon={faRightToBracket} className="h-4 w-4" />
                 Masuk Petugas

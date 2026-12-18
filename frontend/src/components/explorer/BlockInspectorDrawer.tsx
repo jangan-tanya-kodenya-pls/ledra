@@ -63,7 +63,7 @@ export function BlockInspectorDrawer({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex justify-end">
-      <div className="fade-in absolute inset-0 bg-[#0F172A]/60" onClick={onClose} aria-hidden />
+      <div className="fade-in absolute inset-0 bg-[#0A1F3A]/60" onClick={onClose} aria-hidden />
       <aside
         ref={panelRef}
         role="dialog"
@@ -74,14 +74,14 @@ export function BlockInspectorDrawer({
       >
         {/* Header */}
         <div className="flex items-start gap-3 border-b border-[#CBD5E1] px-5 py-4">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] text-[#0369A1]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#99F6E4] bg-[#F0FDFA] text-[#0F766E]">
             <FontAwesomeIcon icon={isTx && tx ? (TX_ICON[tx.type] ?? faCube) : faCube} className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-xs font-semibold text-[#0369A1]">
+            <p className="font-mono text-xs font-semibold text-[#0F766E]">
               {isTx ? `Blok #${formatNumber(block.height)} · Transaksi #${selection.index + 1}` : `Blok #${formatNumber(block.height)}`}
             </p>
-            <h2 className="font-heading text-lg font-bold text-[#0F172A]">
+            <h2 className="font-heading text-lg font-bold text-[#0A1F3A]">
               {isTx && tx ? (TX_TYPE_LABEL[tx.type] ?? tx.type) : `Rincian Blok #${formatNumber(block.height)}`}
             </h2>
           </div>
@@ -89,7 +89,7 @@ export function BlockInspectorDrawer({
             type="button"
             onClick={onClose}
             aria-label="Tutup panel pemeriksa"
-            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-[#475569] hover:bg-[#EEF1F4] hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1]"
+            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-[#475569] hover:bg-[#EEF1F4] hover:text-[#0A1F3A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E]"
           >
             <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
           </button>
@@ -108,8 +108,8 @@ export function BlockInspectorDrawer({
               className={cn(
                 "-mb-px min-h-[44px] cursor-pointer border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors",
                 tab === t.key
-                  ? "border-[#0369A1] text-[#0369A1]"
-                  : "border-transparent text-[#475569] hover:text-[#0F172A]",
+                  ? "border-[#0F766E] text-[#0F766E]"
+                  : "border-transparent text-[#475569] hover:text-[#0A1F3A]",
               )}
             >
               {t.label}
@@ -142,8 +142,8 @@ export function BlockInspectorDrawer({
 
                 <dl className="grid gap-4 rounded-xl border border-[#CBD5E1] bg-[#F7F6F2] p-4 sm:grid-cols-2">
                   <KeyValue label="Pihak Pencatat" className="sm:col-span-2">
-                    <span className="inline-flex items-center gap-2 font-semibold text-[#0F172A]">
-                      <FontAwesomeIcon icon={faUserCheck} className="h-3.5 w-3.5 text-[#0369A1]" />
+                    <span className="inline-flex items-center gap-2 font-semibold text-[#0A1F3A]">
+                      <FontAwesomeIcon icon={faUserCheck} className="h-3.5 w-3.5 text-[#0F766E]" />
                       {tx.actor} · {ACTOR_ROLE_LABEL[tx.actor_role] ?? tx.actor_role}
                     </span>
                   </KeyValue>
@@ -155,7 +155,7 @@ export function BlockInspectorDrawer({
                   </KeyValue>
                   {amount !== undefined && (
                     <KeyValue label="Nominal Dana">
-                      <span className="font-mono font-bold text-[#0F172A] tabular-nums">
+                      <span className="font-mono font-bold text-[#0A1F3A] tabular-nums">
                         {formatRupiah(amount)}
                       </span>
                     </KeyValue>
@@ -169,7 +169,7 @@ export function BlockInspectorDrawer({
                   <KeyValue label="Disahkan di Blok">
                     <Link
                       href={`/explorer/blocks/${block.height}`}
-                      className="font-mono font-semibold text-[#0369A1] hover:underline"
+                      className="font-mono font-semibold text-[#0F766E] hover:underline"
                     >
                       #{formatNumber(block.height)}
                     </Link>
@@ -211,7 +211,7 @@ export function BlockInspectorDrawer({
                 </dl>
 
                 <div>
-                  <h3 className="font-heading mb-2 text-sm font-semibold text-[#0F172A]">
+                  <h3 className="font-heading mb-2 text-sm font-semibold text-[#0A1F3A]">
                     Daftar Catatan di Blok Ini ({block.transactions.length})
                   </h3>
                   {block.transactions.length === 0 ? (
@@ -235,7 +235,7 @@ export function BlockInspectorDrawer({
                             )}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-[#0F172A]">
+                              <span className="font-semibold text-[#0A1F3A]">
                                 {TX_TYPE_LABEL[item.type] ?? item.type}
                               </span>
                               <ReceiptBadge status={r.status} />
@@ -299,8 +299,8 @@ export function BlockInspectorDrawer({
               </dl>
 
               <div>
-                <h3 className="font-heading mb-2 flex items-center gap-2 text-sm font-semibold text-[#0F172A]">
-                  <FontAwesomeIcon icon={faFileSignature} className="h-3.5 w-3.5 text-[#0369A1]" />
+                <h3 className="font-heading mb-2 flex items-center gap-2 text-sm font-semibold text-[#0A1F3A]">
+                  <FontAwesomeIcon icon={faFileSignature} className="h-3.5 w-3.5 text-[#0F766E]" />
                   Tanda Tangan Validator ({block.signatures.length})
                 </h3>
                 {block.signatures.length === 0 ? (
@@ -309,7 +309,7 @@ export function BlockInspectorDrawer({
                   <ul className="divide-y divide-[#CBD5E1] rounded-xl border border-[#CBD5E1]">
                     {block.signatures.map((v) => (
                       <li key={v.validator_id} className="flex items-center gap-3 px-3.5 py-2.5 text-xs">
-                        <span className="flex items-center gap-1.5 font-semibold text-[#0F172A]">
+                        <span className="flex items-center gap-1.5 font-semibold text-[#0A1F3A]">
                           <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3 text-[#065F46]" />
                           {v.validator_id}
                         </span>
@@ -321,7 +321,7 @@ export function BlockInspectorDrawer({
               </div>
 
               <div>
-                <h3 className="font-heading mb-2 text-sm font-semibold text-[#0F172A]">
+                <h3 className="font-heading mb-2 text-sm font-semibold text-[#0A1F3A]">
                   {tx ? "Payload JSON Asli Transaksi" : "Daftar Transaksi & Receipt (JSON)"}
                 </h3>
                 <JsonView value={tx ? { tx, receipt } : { transactions: block.transactions, receipts: block.receipts }} />

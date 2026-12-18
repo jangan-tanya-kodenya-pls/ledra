@@ -84,7 +84,7 @@ function AuditorInner() {
           <Card className="p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div className="flex-1 max-w-xl">
-                <label htmlFor="auditor-project-select" className="mb-1.5 block text-sm font-semibold text-[#0F172A]">
+                <label htmlFor="auditor-project-select" className="mb-1.5 block text-sm font-semibold text-[#0A1F3A]">
                   Pilih Proyek yang Diaudit
                 </label>
                 <Select
@@ -114,11 +114,11 @@ function AuditorInner() {
               <div className="mt-5 border-t border-[#CBD5E1] pt-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-heading text-lg font-bold text-[#0F172A]">{activeProject.name}</h2>
+                    <h2 className="font-heading text-lg font-bold text-[#0A1F3A]">{activeProject.name}</h2>
                     <p className="text-sm text-[#475569]">
-                      Pagu: <span className="font-mono font-bold text-[#0F172A]">{formatRupiah(activeProject.budget_ceiling)}</span> ·{" "}
+                      Pagu: <span className="font-mono font-bold text-[#0A1F3A]">{formatRupiah(activeProject.budget_ceiling)}</span> ·{" "}
                       Rekening resmi (unmasked):{" "}
-                      <span className="font-mono font-semibold text-[#0F172A]">
+                      <span className="font-mono font-semibold text-[#0A1F3A]">
                         {activeProject.contractor.bank_code} / {activeProject.contractor.account_number}
                       </span>{" "}
                       ({activeProject.contractor.account_name})
